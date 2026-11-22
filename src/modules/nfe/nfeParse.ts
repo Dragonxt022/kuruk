@@ -47,6 +47,13 @@ export interface NfeDetItem {
   ean: string | null;
   description: string;
   ncm: string | null;
+  /** CEST declarado no item (7 dígitos), quando o fornecedor informa. */
+  cest: string | null;
+  /** Origem da mercadoria (0-8) do grupo de ICMS. */
+  origem: number | null;
+  /** CSOSN (Simples Nacional) e CST (Regime Normal) declarados no ICMS. */
+  csosn: string | null;
+  cst: string | null;
   cfop: string | null;
   unit: string | null;
   qty: number;
@@ -116,6 +123,18 @@ function requiredChildText(scope: ReturnType<typeof xmlChild>, field: string): s
   const v = xmlChildText(scope, field);
   if (!v) throw new NfeDocumentError(`Campo obrigatório ausente: ${field}.`);
   return v;
+}
+
+/** Normaliza um código fiscal numérico (NCM/CEST) — só aceita o tamanho esperado. */
+function fiscalDigits(raw: string | null | undefined, length: number): string | null {
+  const digits = (raw ?? '').replace(/\D/g, '');
+  return digits.length === length ? digits : null;
+}
+
+/** Texto de código tributário (CSOSN/CST): só dígitos, preserva zeros à esquerda. */
+function fiscalCode(raw: string | null | undefined, maxLength: number): string | null {
+  const digits = (raw ?? '').replace(/\D/g, '').slice(0, maxLength);
+  return digits || null;
 }
 
 export function parseNfeDocument(xml: string): NfeParsed {
@@ -189,12 +208,22 @@ export function parseNfeDocument(xml: string): NfeParsed {
     }
     if (unitCost == null || !(unitCost > 0)) throw new NfeDocumentError(`Item ${idx + 1}: custo unitário (vUnCom) inválido.`);
     const total = centsFromNumber(xmlNumberText(prod, 'vProd'));
+    // Bloco de ICMS: fica em <det><imposto><ICMS>, e o grupo interno varia com o
+    // regime (ICMS00, ICMSSN102, …) — lê o primeiro filho de <ICMS> em vez de fixar
+    // o nome da tag.
+    const icmsGroup = xmlChild(xmlChild(det, 'imposto'), 'ICMS')?.children[0] ?? null;
+    const origemRaw = icmsGroup ? Number(xmlChildText(icmsGroup, 'orig')) : NaN;
+    const origem = Number.isInteger(origemRaw) && origemRaw >= 0 && origemRaw <= 8 ? origemRaw : null;
     items.push({
       line: idx + 1,
       cProd,
       ean: normalizeEan(xmlChildText(prod, 'cEAN')),
       description,
-      ncm: xmlChildText(prod, 'NCM')?.trim() || null,
+      ncm: fiscalDigits(xmlChildText(prod, 'NCM'), 8),
+      cest: fiscalDigits(xmlChildText(prod, 'CEST'), 7),
+      origem,
+      csosn: icmsGroup ? fiscalCode(xmlChildText(icmsGroup, 'CSOSN'), 3) : null,
+      cst: icmsGroup ? fiscalCode(xmlChildText(icmsGroup, 'CST'), 3) : null,
       cfop: xmlChildText(prod, 'CFOP')?.trim() || null,
       unit: xmlChildText(prod, 'uCom')?.trim() || null,
       qty,

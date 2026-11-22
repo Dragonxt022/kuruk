@@ -64,6 +64,34 @@ function withKitchenFlags(rows: Record<string, unknown>[]): Record<string, unkno
 /** Campos fiscais aceitos na gravação em lote (módulo fiscal). */
 const FISCAL_FIELDS = ['ncm', 'cest', 'csosn', 'cst', 'origem', 'unit_fiscal'] as const;
 
+/**
+ * Normaliza os dados fiscais que vieram junto do cadastro do produto (aba Avançado).
+ * Campos ausentes ficam fora do patch; string vazia limpa. As mesmas regras de tamanho
+ * do endpoint em lote valem aqui, para o formulário não gravar NCM pela metade.
+ */
+function fiscalFieldsFromBody(b: Record<string, unknown>): { error?: string; patch: Record<string, unknown> } {
+  const patch: Record<string, unknown> = {};
+  if (b.ncm !== undefined) {
+    const ncm = String(b.ncm ?? '').replace(/\D/g, '');
+    if (ncm && ncm.length !== 8) return { error: 'NCM deve ter 8 dígitos.', patch: {} };
+    patch.ncm = ncm || null;
+  }
+  if (b.cest !== undefined) {
+    const cest = String(b.cest ?? '').replace(/\D/g, '');
+    if (cest && cest.length !== 7) return { error: 'CEST deve ter 7 dígitos.', patch: {} };
+    patch.cest = cest || null;
+  }
+  if (b.csosn !== undefined) patch.csosn = String(b.csosn ?? '').replace(/\D/g, '').slice(0, 3) || null;
+  if (b.cst !== undefined) patch.cst = String(b.cst ?? '').replace(/\D/g, '').slice(0, 3) || null;
+  if (b.origem !== undefined) {
+    patch.origem = b.origem === null || b.origem === '' ? null : Number(b.origem);
+  }
+  if (b.unitFiscal !== undefined) {
+    patch.unit_fiscal = String(b.unitFiscal ?? '').trim().toUpperCase().slice(0, 6) || null;
+  }
+  return { patch };
+}
+
 function autoSkuEnabled(): boolean {
   return settingsRepository.getBool('estoque.auto_sku', false);
 }
@@ -539,6 +567,12 @@ router.get('/products/catalog-image/:id', requirePermission('commercial.products
 router.post('/products', requirePermission('commercial.products.create'), validateBody(createProductSchema), (req, res) => {
   assertAuth(req);
   const b = req.body;
+  // Valida o fiscal antes de qualquer efeito colateral (ex.: gravar a foto enviada).
+  const fiscal = fiscalFieldsFromBody(b);
+  if (fiscal.error) {
+    res.status(400).json({ error: fiscal.error });
+    return;
+  }
   if (b.priceCents != null && !req.user.permissions.has('commercial.products.price')) {
     res.status(403).json({ error: 'Permissão negada: commercial.products.price (definir preço).' });
     return;
@@ -567,11 +601,14 @@ router.post('/products', requirePermission('commercial.products.create'), valida
   let info: { lastInsertRowid: number | bigint };
   try {
     info = productRepository.rawRun(
-      `INSERT INTO products (name, description, sku, barcode, category_id, unit, price_cents, cost_cents, track_stock, min_stock, image_url, catalog_image_id, product_type, controla_lote, uuid)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO products (name, description, sku, barcode, category_id, unit, price_cents, cost_cents, track_stock, min_stock, image_url, catalog_image_id, product_type, controla_lote, ncm, cest, csosn, cst, origem, unit_fiscal, uuid)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       b.name, b.description ?? null, b.sku ?? null, b.barcode ?? null, b.categoryId ?? null,
       b.unit ?? 'un', Math.round(b.priceCents ?? 0), Math.round(b.costCents ?? 0),
-      trackStock, b.minStock ?? 0, img.imageUrl ?? null, img.catalogImageId ?? null, productType, controlaLote, randomUUID(),
+      trackStock, b.minStock ?? 0, img.imageUrl ?? null, img.catalogImageId ?? null, productType, controlaLote,
+      fiscal.patch.ncm ?? null, fiscal.patch.cest ?? null, fiscal.patch.csosn ?? null,
+      fiscal.patch.cst ?? null, fiscal.patch.origem ?? null, fiscal.patch.unit_fiscal ?? null,
+      randomUUID(),
     );
   } catch (e) {
     const friendly = friendlyUniqueError(e);
@@ -683,6 +720,12 @@ router.put('/products/:id', requirePermission('commercial.products.edit'), valid
     return;
   }
   const b = req.body;
+  // Valida o fiscal antes de qualquer efeito colateral (ex.: gravar a foto enviada).
+  const fiscalUpdate = fiscalFieldsFromBody(b);
+  if (fiscalUpdate.error) {
+    res.status(400).json({ error: fiscalUpdate.error });
+    return;
+  }
   if (b.priceCents != null && Math.round(b.priceCents) !== before.price_cents
       && !req.user.permissions.has('commercial.products.price')) {
     res.status(403).json({ error: 'Permissão negada: commercial.products.price (alterar preço).' });
@@ -758,6 +801,16 @@ router.put('/products/:id', requirePermission('commercial.products.edit'), valid
     if (!friendly) throw e;
     res.status(409).json({ error: friendly });
     return;
+  }
+  // Dados fiscais do produto (aba Avançado): grava só o que veio no corpo. Campo
+  // ausente continua como está; string vazia limpa.
+  const fiscalEntries = Object.entries(fiscalUpdate.patch);
+  if (fiscalEntries.length) {
+    productRepository.rawRun(
+      `UPDATE products SET ${fiscalEntries.map(([column]) => `${column} = ?`).join(', ')},
+              updated_at = datetime('now') WHERE id = ?`,
+      ...fiscalEntries.map(([, value]) => value), id,
+    );
   }
   if (img.imageUrl !== undefined && img.imageUrl !== before.image_url) {
     deleteLocalImageIfOwned(before.image_url);

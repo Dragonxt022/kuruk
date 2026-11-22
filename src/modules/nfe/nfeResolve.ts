@@ -21,6 +21,11 @@ export interface CatalogProduct {
   barcode: string | null;
   unit: string | null;
   ncm: string | null;
+  cest: string | null;
+  csosn: string | null;
+  cst: string | null;
+  origem: number | null;
+  unitFiscal: string | null;
   costCents: number;
   priceCents: number;
   purchaseUnit: string | null;

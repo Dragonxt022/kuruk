@@ -1,5 +1,23 @@
 import { z } from 'zod';
 
+/**
+ * Campos fiscais do produto (os que precisam existir para emitir NFC-e).
+ *
+ * Ficam no schema do cadastro — e não só no endpoint em lote — para a aba
+ * "Avançado" do formulário de produto gravar NCM/CEST/CSOSN/origem/unidade
+ * fiscal na mesma requisição, com as permissões normais de criar/editar produto.
+ * String vazia é permitida e limpa o campo (o lojista precisa poder corrigir um
+ * CEST digitado por engano).
+ */
+const fiscalProductFields = {
+  ncm: z.string().nullable().optional(),
+  cest: z.string().nullable().optional(),
+  csosn: z.string().nullable().optional(),
+  cst: z.string().nullable().optional(),
+  origem: z.number().int().min(0).max(8).nullable().optional(),
+  unitFiscal: z.string().nullable().optional(),
+};
+
 export const createProductSchema = z.object({
   name: z.string().min(1, 'Campo obrigatório: name'),
   description: z.string().nullish(),
@@ -34,6 +52,9 @@ export const createProductSchema = z.object({
   catalogImageId: z.number().int().positive().nullish(),
   removeImage: z.boolean().optional(),
   submitToCatalog: z.boolean().optional(),
+  // Dados fiscais que saem no XML da NFC-e. Aceitos junto do cadastro para o
+  // formulário salvar tudo numa gravação só (aba Avançado).
+  ...fiscalProductFields,
 });
 
 export const updateProductSchema = z.object({
@@ -70,6 +91,7 @@ export const updateProductSchema = z.object({
   catalogImageId: z.number().int().positive().nullish(),
   removeImage: z.boolean().optional(),
   submitToCatalog: z.boolean().optional(),
+  ...fiscalProductFields,
 });
 
 export const stockMoveSchema = z.object({

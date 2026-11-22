@@ -75,12 +75,12 @@ function nfeXml(accessKey: string, firstEan: string): string {
       <dest><CNPJ>22333444000199</CNPJ><xNome>Mercado Dois Irmaos</xNome></dest>
       <det nItem="1"><prod>
         <cProd>001</cProd><cEAN>${firstEan}</cEAN><xProd>Refrigerante Cola Lata 350ml</xProd>
-        <NCM>22021000</NCM><CFOP>2101</CFOP><uCom>UN</uCom><qCom>20</qCom><vUnCom>24.00</vUnCom><vProd>480.00</vProd>
-      </prod></det>
+        <NCM>22021000</NCM><CFOP>2101</CFOP><uCom>UN</uCom><qCom>20</qCom><vUnCom>24.00</vUnCom><vProd>480.00</vProd><uTrib>UN</uTrib>
+      </prod><imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto></det>
       <det nItem="2"><prod>
         <cProd>050</cProd><cEAN>SEM GTIN</cEAN><xProd>Pao de Forma Integral</xProd>
-        <NCM>19059000</NCM><CFOP>2101</CFOP><uCom>UN</uCom><qCom>10</qCom><vUnCom>8.50</vUnCom><vProd>85.00</vProd>
-      </prod></det>
+        <NCM>19059000</NCM><CFOP>2101</CFOP><uCom>UN</uCom><qCom>10</qCom><vUnCom>8.50</vUnCom><vProd>85.00</vProd><uTrib>UN</uTrib>
+      </prod><imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto></det>
       <total><ICMSTot><vNF>565.00</vNF></ICMSTot></total>
     </infNFe>
   </NFe>
@@ -213,6 +213,21 @@ async function main(): Promise<void> {
 
     const novoProd = db.prepare("SELECT * FROM products WHERE name = 'Pao de Forma Integral'").get() as { id: number; unit: string; cost_cents: number; stock_qty: number };
     check('produto novo criado da linha 2', !!novoProd && novoProd.stock_qty === 10 && novoProd.cost_cents === 850, `id=${novoProd?.id}`);
+
+    // Classificação fiscal da nota acompanha o produto: é o dado que a tela
+    // "Dados fiscais dos produtos" e a emissão da NFC-e usam.
+    const linkedFiscal = db.prepare('SELECT ncm, csosn, origem, unit_fiscal FROM products WHERE id = ?')
+      .get(existingProductId) as { ncm: string | null; csosn: string | null; origem: number | null; unit_fiscal: string | null };
+    check('NCM da NF-e gravado no produto vinculado', linkedFiscal.ncm === '22021000', `ncm=${linkedFiscal.ncm}`);
+    check('CSOSN/origem da NF-e gravados no produto vinculado',
+      linkedFiscal.csosn === '102' && linkedFiscal.origem === 0, `csosn=${linkedFiscal.csosn} origem=${linkedFiscal.origem}`);
+    check('unidade fiscal da NF-e gravada no produto vinculado', linkedFiscal.unit_fiscal === 'UN', `unidade=${linkedFiscal.unit_fiscal}`);
+
+    const novoFiscal = db.prepare('SELECT ncm, csosn, origem FROM products WHERE id = ?').get(novoProd.id) as
+      { ncm: string | null; csosn: string | null; origem: number | null };
+    check('NCM/CSOSN da NF-e gravados no produto criado',
+      novoFiscal.ncm === '19059000' && novoFiscal.csosn === '102' && novoFiscal.origem === 0,
+      `ncm=${novoFiscal.ncm} csosn=${novoFiscal.csosn}`);
 
     const mapping = db.prepare('SELECT supplier_code, last_cost_cents FROM product_suppliers WHERE product_id = ? AND supplier_id = ?').get(existingProductId, invoice.supplier_id) as { supplier_code: string; last_cost_cents: number };
     check('vínculo produto × fornecedor com o cProd', mapping?.supplier_code === '001' && mapping.last_cost_cents === 2400);

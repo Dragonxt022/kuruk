@@ -1,0 +1,3 @@
+-- A migration é um preenchimento de dado (backfill): não há como distinguir, no
+-- rollback, o NCM que veio dela do que o lojista digitou depois. Por segurança o
+-- down não apaga nada.

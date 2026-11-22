@@ -211,6 +211,20 @@
     <dialog x-ref="dlg" class="dialog-fixed product-modal">
       <h1 x-text="form.id ? 'Editar produto' : 'Novo produto'"></h1>
       <div class="dialog-body">
+        <!-- Abas: o cadastro do dia a dia fica em Geral; os campos que a SEFAZ
+             exige na emissão (NCM, CEST, CSOSN/CST, origem, unidade fiscal) ficam
+             em Avançado, sem espremer o formulário principal. -->
+        <div class="pm-tabs" role="tablist" aria-label="Seções do cadastro do produto">
+          <button type="button" class="pm-tab" role="tab" :aria-selected="pmTab === 'geral'"
+                  :class="{ active: pmTab === 'geral' }" @click="pmTab = 'geral'">Geral</button>
+          <button type="button" class="pm-tab" role="tab" :aria-selected="pmTab === 'avancado'"
+                  :class="{ active: pmTab === 'avancado' }" @click="pmTab = 'avancado'">
+            Avançado
+            <span class="pm-tab-dot" x-show="fiscalPendente" title="NCM ainda não informado"></span>
+          </button>
+        </div>
+
+        <div x-show="pmTab === 'geral'">
         <!-- Linha superior: duas colunas (formulário | imagem) -->
         <div class="pm-top-row">
           <div class="pm-top-form">
@@ -705,6 +719,87 @@
         </template>
 
         <p x-show="!form.id" class="muted text-xs" style="margin-top:.5rem;text-align:center">Salve o produto primeiro para gerenciar variantes, componentes ou ficha técnica.</p>
+        </div><!-- /aba Geral -->
+
+        <!-- Aba Avançado: dados fiscais da emissão de nota. -->
+        <div x-show="pmTab === 'avancado'" x-cloak class="pm-advanced">
+          <div class="pm-section">
+            <div class="pm-section-head">
+              <h2 class="pm-section-title" style="margin:0">Dados para emissão de nota</h2>
+              <span class="pm-fiscal-status" :class="fiscalPendente ? 'pending' : 'ok'">
+                <span class="pm-fiscal-status-dot"></span>
+                <span x-text="fiscalPendente ? 'NCM pendente' : 'Pronto para emitir'"></span>
+              </span>
+            </div>
+            <p class="muted text-xs" style="margin:0 0 .9rem">
+              É o que sai no XML da NFC-e deste produto. O NCM é obrigatório; os demais campos,
+              quando vazios, herdam o padrão da configuração fiscal.
+            </p>
+
+            <div class="pm-grid">
+              <div class="pm-field">
+                <label>NCM *</label>
+                <input type="text" inputmode="numeric" class="pm-code" maxlength="8" placeholder="8 dígitos"
+                       :class="{ 'pm-fiscal-field-invalid': ncmInvalido }"
+                       x-model="form.ncm" @input="form.ncm = onlyDigits($event.target.value, 8)" />
+                <span class="muted text-xs" x-show="ncmInvalido" style="color:var(--danger)">O NCM precisa ter 8 dígitos.</span>
+              </div>
+              <div class="pm-field">
+                <label>CEST</label>
+                <input type="text" inputmode="numeric" class="pm-code" maxlength="7" placeholder="opcional"
+                       :class="{ 'pm-fiscal-field-invalid': cestInvalido }"
+                       x-model="form.cest" @input="form.cest = onlyDigits($event.target.value, 7)" />
+                <span class="muted text-xs" x-show="cestInvalido" style="color:var(--danger)">O CEST precisa ter 7 dígitos.</span>
+              </div>
+              <div class="pm-field">
+                <label>Origem da mercadoria</label>
+                <select x-model="form.origem">
+                  <option value="">Padrão da configuração</option>
+                  <option value="0">0 — Nacional</option>
+                  <option value="1">1 — Estrangeira, importação direta</option>
+                  <option value="2">2 — Estrangeira, mercado interno</option>
+                  <option value="3">3 — Nacional, importação &gt; 40%</option>
+                  <option value="4">4 — Nacional, processos produtivos básicos</option>
+                  <option value="5">5 — Nacional, importação ≤ 40%</option>
+                  <option value="6">6 — Estrangeira sem similar, importação direta</option>
+                  <option value="7">7 — Estrangeira sem similar, mercado interno</option>
+                  <option value="8">8 — Nacional, importação &gt; 70%</option>
+                </select>
+              </div>
+              <div class="pm-field">
+                <label>Unidade fiscal</label>
+                <input type="text" maxlength="6" placeholder="UN"
+                       x-model="form.unitFiscal"
+                       @input="form.unitFiscal = String(form.unitFiscal || '').toUpperCase().slice(0, 6)" />
+              </div>
+            </div>
+
+            <div class="pm-grid" style="margin-top:.65rem">
+              <div class="pm-field">
+                <label>CSOSN (Simples Nacional)</label>
+                <input type="text" inputmode="numeric" class="pm-code" maxlength="3" placeholder="ex.: 102"
+                       x-model="form.csosn" @input="form.csosn = onlyDigits($event.target.value, 3)" />
+              </div>
+              <div class="pm-field">
+                <label>CST (Regime Normal)</label>
+                <input type="text" inputmode="numeric" class="pm-code" maxlength="3" placeholder="ex.: 00"
+                       x-model="form.cst" @input="form.cst = onlyDigits($event.target.value, 3)" />
+              </div>
+            </div>
+            <p class="muted text-xs" style="margin:.7rem 0 0">
+              Preencha <strong>CSOSN</strong> se a empresa é do Simples Nacional, ou <strong>CST</strong> se é
+              do Regime Normal. O campo que não se aplica pode ficar vazio.
+            </p>
+
+            <p class="hint" x-show="fiscalPendente && form.productType !== 'servico'" style="margin:.8rem 0 0">
+              Sem NCM este produto não entra numa nota fiscal. Você pode preencher vários de uma vez em
+              <strong>Fiscal › Dados fiscais dos produtos</strong>.
+            </p>
+            <p class="hint" x-show="form.productType === 'servico'" style="margin:.8rem 0 0">
+              Serviço não sai em NFC-e (é NFS-e municipal), então estes campos ficam apenas como referência.
+            </p>
+          </div>
+        </div>
 
         <div class="error" x-text="dlgError"></div>
       </div>
@@ -1649,6 +1744,25 @@
     .fill-imgs-btn { color: var(--text-muted); }
     .fill-imgs-btn:hover { color: var(--text); }
     .fill-imgs-btn:disabled { opacity: .55; cursor: progress; }
+
+    /* Abas do cadastro: Geral (operação) e Avançado (dados que saem na nota). */
+    .pm-tabs { display:flex; gap:.15rem; padding:.22rem; background:var(--surface-hover);
+      border:1px solid var(--border-light); border-radius:10px; align-self:flex-start; }
+    .pm-tab { border:0; background:transparent; color:var(--text-secondary); font:inherit;
+      font-size:.85rem; font-weight:600; padding:.45rem .9rem; border-radius:8px; cursor:pointer;
+      display:inline-flex; align-items:center; gap:.4rem; }
+    .pm-tab:hover { color:var(--text); }
+    .pm-tab.active { background:var(--surface); color:var(--text); box-shadow:var(--shadow-xs); }
+    .pm-tab-dot { width:7px; height:7px; border-radius:50%; background:var(--warning-text); flex:none; }
+
+    .pm-fiscal-status { display:inline-flex; align-items:center; gap:.35rem; font-size:.76rem;
+      font-weight:600; padding:.2rem .55rem; border-radius:9999px; white-space:nowrap; }
+    .pm-fiscal-status.ok { background:var(--success-bg); color:var(--success-text); }
+    .pm-fiscal-status.pending { background:var(--warning-bg); color:var(--warning-text); }
+    .pm-fiscal-status-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .pm-fiscal-field-invalid { border-color:var(--danger) !important; }
+    .pm-advanced { display:flex; flex-direction:column; gap:1rem; }
+    .pm-code { font-family:var(--font-mono,monospace); letter-spacing:.04em; }
   </style>
   <script nonce="<%= cspNonce %>" src="/js/tour.js"></script>
   <script nonce="<%= cspNonce %>" src="/js/masks.js"></script>
@@ -1665,6 +1779,7 @@
         compCsv: '', compFileName: '', compReport: null, compError: '', compLoading: false, compSaving: false,
         compFilter: 'todos', compDragging: false,
         rows: [], productTab: 'vendaveis', form: {}, move: {}, categories: [], newCat: '', q: '', error: '', dlgError: '', mvError: '',
+        pmTab: 'geral', _deepLinkDone: false,
         catEditId: null, catEditName: '', catDelId: null, catDelAction: 'unset', catDelMigrateTo: null, appSettings: [], typeConfigs: [], barcodeHint: '',
         imgSearchResults: [], imgSearching: false, imgSearchOffline: false, imgSearchError: '',
         aiDesc: { loading: false, error: '', status: null },
@@ -1953,8 +2068,23 @@
           if (c.ok) this.categories = await c.json();
           if (s.ok) this.appSettings = await s.json();
           if (pt.ok) this.typeConfigs = await pt.json();
+          // Link vindo da tela de dados fiscais: ?editar=<id>&aba=avancado abre o
+          // cadastro direto na aba fiscal, sem o lojista procurar o produto na lista.
+          this.openDeepLinkedProduct();
           // Avisa o tour guiado que a lista carregou (ver o script no fim desta página).
           window.dispatchEvent(new Event('kuruk-products-loaded'));
+        },
+
+        openDeepLinkedProduct() {
+          if (this._deepLinkDone) return;
+          const params = new URLSearchParams(window.location.search);
+          const id = Number(params.get('editar'));
+          if (!Number.isInteger(id) || id <= 0) { this._deepLinkDone = true; return; }
+          const row = this.rows.find((p) => Number(p.id) === id);
+          if (!row) return;
+          this._deepLinkDone = true;
+          this.openEdit(row);
+          if (params.get('aba') === 'avancado') this.pmTab = 'avancado';
         },
         /**
          * Prévia da imagem da categoria escolhida.
@@ -2195,8 +2325,29 @@
           return `Margem: ${this.brl(Math.round(lucro * 100))} (${String(pct).replace('.', ',')}% do preço)`;
         },
 
+        // ---- Aba Avançado (dados fiscais) ----
+        onlyDigits(value, maxLength) {
+          return String(value ?? '').replace(/\D/g, '').slice(0, maxLength);
+        },
+        get ncmInvalido() {
+          const ncm = String(this.form.ncm ?? '').replace(/\D/g, '');
+          return ncm.length > 0 && ncm.length !== 8;
+        },
+        get cestInvalido() {
+          const cest = String(this.form.cest ?? '').replace(/\D/g, '');
+          return cest.length > 0 && cest.length !== 7;
+        },
+        /** Produto físico sem NCM não entra em nota — sinaliza na aba e bloqueia a gravação. */
+        get fiscalPendente() {
+          if (!this.form || this.form.productType === 'servico') return false;
+          return !String(this.form.ncm ?? '').replace(/\D/g, '');
+        },
+
         openNew() {
-          this.form = { unit: 'un', productType: 'fisico', noStockControl: false, controlaLote: false, unitCustom: null }; this.dlgError = ''; this.resetImageState();
+          this.form = { unit: 'un', productType: 'fisico', noStockControl: false, controlaLote: false, unitCustom: null,
+            ncm: '', cest: '', csosn: '', cst: '', origem: '', unitFiscal: '' };
+          this.pmTab = 'geral';
+          this.dlgError = ''; this.resetImageState();
           this.selectedCategoryImage = '';
           const autoSku = this.appSettings?.find(s => s.key === 'estoque.auto_sku')?.value;
           if (autoSku === '1') this.form.sku = 'SKU-' + String(Date.now()).slice(-8);
@@ -2216,7 +2367,11 @@
             price: (p.price_cents / 100).toFixed(2).replace('.', ','), cost: (p.cost_cents / 100).toFixed(2).replace('.', ','),
             minStock: p.min_stock, productType: p.product_type ?? 'fisico', noStockControl: !p.track_stock,
             controlaLote: !!p.controla_lote,
-            stockQty: p.stock_qty, description: p.description ?? '' };
+            stockQty: p.stock_qty, description: p.description ?? '',
+            // Dados fiscais (aba Avançado). Vêm da listagem — PRODUCT_COLS já os expõe.
+            ncm: p.ncm ?? '', cest: p.cest ?? '', csosn: p.csosn ?? '', cst: p.cst ?? '',
+            origem: p.origem ?? '', unitFiscal: p.unit_fiscal ?? '' };
+          this.pmTab = 'geral';
           // Produto antigo pode ter sido gravado como serviço COM controle de estoque (o
           // tipo não existia no formulário). Normalizar na abertura evita a chave aparecer
           // desligada e travada ao mesmo tempo — e salvar já acerta o dado.
@@ -2270,6 +2425,20 @@
           else { this.dlgError = (await r.json()).error ?? 'Erro ao gerar código.'; showToast(this.dlgError, 'error'); }
         },
         async save() {
+          const ncm = this.onlyDigits(this.form.ncm, 8);
+          if (ncm && ncm.length !== 8) {
+            this.pmTab = 'avancado';
+            this.dlgError = 'O NCM precisa ter 8 dígitos.';
+            showToast(this.dlgError, 'error');
+            return;
+          }
+          const cest = this.onlyDigits(this.form.cest, 7);
+          if (cest && cest.length !== 7) {
+            this.pmTab = 'avancado';
+            this.dlgError = 'O CEST precisa ter 7 dígitos.';
+            showToast(this.dlgError, 'error');
+            return;
+          }
           const unit = this.form.unit === '__custom__'
             ? (String(this.form.unitCustom || '').trim() || 'un')
             : (this.form.unit || 'un');
@@ -2280,7 +2449,15 @@
             productType: this.form.productType || 'fisico',
             trackStock: !this.form.noStockControl,
             controlaLote: !this.form.noStockControl && this.form.controlaLote === true,
-            initialStock: !this.form.id && this.form.initialStock ? Number(this.form.initialStock) : undefined };
+            initialStock: !this.form.id && this.form.initialStock ? Number(this.form.initialStock) : undefined,
+            // Aba Avançado: vai junto do cadastro para valer no mesmo clique em Salvar.
+            ncm: ncm || null,
+            cest: cest || null,
+            csosn: this.onlyDigits(this.form.csosn, 3) || null,
+            cst: this.onlyDigits(this.form.cst, 3) || null,
+            origem: this.form.origem === '' || this.form.origem == null ? null : Number(this.form.origem),
+            unitFiscal: String(this.form.unitFiscal || '').trim().toUpperCase() || null,
+          };
           const price = this.toCents(this.form.price); if (price != null) body.priceCents = price;
           const cost = this.toCents(this.form.cost); if (cost != null) body.costCents = cost;
           if (this.form.removeImage) body.removeImage = true;

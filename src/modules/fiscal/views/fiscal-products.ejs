@@ -9,21 +9,77 @@
   <link rel="stylesheet" href="/css/app.css" />
   <script nonce="<%= cspNonce %>" defer src="/vendor/alpine.min.js"></script>
   <style>
-    .fp-table-wrap { overflow-x:auto; }
-    .fp-table { width:100%; border-collapse:collapse; font-size:.9rem; }
-    .fp-table th { text-align:left; font-weight:600; font-size:.8rem; color:var(--text-muted);
-      padding:.5rem .5rem; border-bottom:1px solid var(--border); white-space:nowrap; }
-    .fp-table td { padding:.4rem .5rem; border-bottom:1px solid var(--border-light); vertical-align:middle; }
-    .fp-table tr:last-child td { border-bottom:none; }
-    .fp-name { min-width:200px; }
-    .fp-input { width:100%; min-width:88px; padding:.35rem .5rem; border:1px solid var(--border);
-      border-radius:8px; background:var(--surface); color:var(--text); font:inherit; font-size:.86rem; }
+    main { --fp-accent-text: color-mix(in srgb, var(--primary) 68%, #000); }
+    :root[data-theme='dark'] main { --fp-accent-text: color-mix(in srgb, var(--primary) 72%, #fff); }
+
+    /* Visão geral: números e progresso numa faixa só, sem ocupar meia tela. */
+    .fp-overview { display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; padding:.9rem 1.15rem; }
+    .fp-metrics { display:flex; align-items:baseline; gap:.9rem; flex-wrap:wrap; flex:1 1 320px; }
+    .fp-metric { display:flex; align-items:baseline; gap:.35rem; white-space:nowrap; }
+    .fp-metric strong { font-size:1.05rem; font-variant-numeric:tabular-nums; }
+    .fp-metric span { font-size:.78rem; color:var(--text-muted); }
+    .fp-metric + .fp-metric { padding-left:.9rem; border-left:1px solid var(--border-light); }
+    .fp-bar { flex:1 1 140px; min-width:110px; height:6px; border-radius:99px; background:var(--border-light); overflow:hidden; }
+    .fp-bar span { display:block; height:100%; border-radius:99px; background:var(--primary); transition:width .3s; }
+    .fp-overview .btn { flex:none; }
+
+    /* Barra de filtros/comando */
+    .fp-toolbar { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin-bottom:.85rem; }
+    .fp-filters { display:inline-flex; gap:.15rem; padding:.22rem; background:var(--surface-hover);
+      border:1px solid var(--border-light); border-radius:9px; }
+    .fp-filter { border:0; background:transparent; color:var(--text-secondary); font:inherit; font-size:.8rem;
+      font-weight:600; padding:.4rem .75rem; border-radius:7px; cursor:pointer; display:inline-flex;
+      align-items:center; gap:.35rem; }
+    .fp-filter:hover { color:var(--text); }
+    .fp-filter.active { background:var(--surface); color:var(--text); box-shadow:var(--shadow-xs); }
+    .fp-filter-count { font-size:.72rem; opacity:.65; font-variant-numeric:tabular-nums; }
+    .fp-search { flex:1 1 240px; min-width:180px; max-width:360px; }
+    .fp-toolbar-hint { margin-left:auto; font-size:.78rem; color:var(--text-muted); }
+
+    /* Lote: aparece só com seleção e usa controles compactos. */
+    .fp-batch { display:flex; align-items:flex-end; gap:.65rem; flex-wrap:wrap; padding:.85rem 1.15rem; }
+    .fp-batch-title { font-size:.85rem; font-weight:700; margin-right:.25rem; align-self:center; }
+    .fp-batch-title span { color:var(--text-muted); font-weight:500; }
+    .fp-batch .field { margin:0; }
+    .fp-batch .field label { font-size:.72rem; }
+    .fp-batch .input { padding:.42rem .55rem; font-size:.84rem; }
+    .fp-batch-actions { display:flex; gap:.4rem; margin-left:auto; }
+
+    /* Tabela */
+    .fp-table-card { background:var(--surface); border:1px solid var(--border-light);
+      border-radius:var(--radius); overflow:hidden; }
+    .fp-table-wrap { overflow:auto; max-height:min(64vh, 720px); scrollbar-width:thin; }
+    .fp-table { width:100%; min-width:900px; border-collapse:separate; border-spacing:0; font-size:.86rem; }
+    .fp-table thead th { position:sticky; top:0; z-index:2; text-align:left; font-weight:600;
+      font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted);
+      padding:.6rem .7rem; background:var(--surface-hover); border-bottom:1px solid var(--border); white-space:nowrap; }
+    .fp-table td { padding:.45rem .7rem; border-bottom:1px solid var(--border-light); vertical-align:middle; }
+    .fp-table tbody tr:last-child td { border-bottom:none; }
+    .fp-table tbody tr:hover td { background:color-mix(in srgb, var(--surface-hover) 55%, transparent); }
+    .fp-name { min-width:230px; }
+    .fp-name-text { font-weight:600; }
+    .fp-status { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:.45rem;
+      vertical-align:middle; flex:none; }
+    .fp-status.ok { background:var(--success-text); }
+    .fp-status.pending { background:var(--warning-text); }
+    .fp-input { width:100%; min-width:82px; padding:.36rem .5rem; border:1px solid var(--border);
+      border-radius:7px; background:var(--surface); color:var(--text); font:inherit; font-size:.82rem; }
+    .fp-input:focus { outline:none; border-color:var(--primary);
+      box-shadow:0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent); }
+    .fp-input.mono { font-family:var(--font-mono,monospace); letter-spacing:.03em; }
     .fp-input.dirty { border-color:var(--primary); background:var(--primary-bg); }
     .fp-input.invalid { border-color:var(--danger); }
-    .fp-bulk { display:flex; gap:.6rem; align-items:flex-end; flex-wrap:wrap; }
-    .fp-progress { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-bottom:1rem; }
-    .fp-bar { flex:1; min-width:160px; height:8px; border-radius:4px; background:var(--border-light); overflow:hidden; }
-    .fp-bar span { display:block; height:100%; background:var(--primary); transition:width .3s; }
+    .fp-edit { font-size:.78rem; color:var(--fp-accent-text); text-decoration:none; white-space:nowrap; }
+    .fp-edit:hover { text-decoration:underline; }
+    .fp-col-check { width:34px; }
+    .fp-col-action { width:64px; text-align:right; }
+
+    @media (max-width: 720px) {
+      .fp-overview { gap:.75rem; }
+      .fp-metrics { flex-basis:100%; }
+      .fp-toolbar-hint { display:none; }
+      .fp-batch-actions { width:100%; margin-left:0; }
+    }
   </style>
 </head>
 <body>
@@ -37,66 +93,89 @@
       que sai na nota; marque as que compartilham a mesma classificação e preencha todas de uma vez.
     </p>
 
-    <section class="panel">
-      <div class="fp-progress">
-        <strong x-text="preenchidos + ' de ' + produtos.length + ' produtos com NCM'"></strong>
-        <div class="fp-bar"><span :style="'width:' + (produtos.length ? Math.round(preenchidos / produtos.length * 100) : 0) + '%'"></span></div>
-        <a class="btn secondary small" href="/app/fiscal/configuracao">Voltar à configuração</a>
+    <section class="panel fp-overview">
+      <div class="fp-metrics">
+        <div class="fp-metric"><strong x-text="preenchidos"></strong><span>com NCM</span></div>
+        <div class="fp-metric"><strong x-text="pendentes"></strong><span>pendentes</span></div>
+        <div class="fp-bar" :title="(produtos.length ? Math.round(preenchidos / produtos.length * 100) : 0) + '% dos produtos com NCM'">
+          <span :style="'width:' + (produtos.length ? Math.round(preenchidos / produtos.length * 100) : 0) + '%'"></span>
+        </div>
       </div>
-
-      <div class="toolbar">
-        <input class="input input-search" type="search" x-model="busca" placeholder="Buscar produto por nome ou SKU…">
-        <label class="label-checkbox">
-          <input type="checkbox" x-model="soPendentes" /> Mostrar só os que faltam
-        </label>
-      </div>
+      <a class="btn secondary small" href="/app/fiscal/configuracao">Configuração fiscal</a>
     </section>
 
-    <section class="panel" x-show="selecionados.length">
-      <h2>Aplicar aos <span x-text="selecionados.length"></span> selecionados</h2>
-      <p class="hint mt-0">Útil quando vários produtos compartilham a mesma classificação (ex.: todos os refrigerantes).</p>
-      <div class="fp-bulk">
-        <div class="field" style="margin:0">
-          <label>NCM</label>
-          <input class="input input-narrow" type="text" x-model="lote.ncm" maxlength="8" placeholder="22021000">
-        </div>
-        <div class="field" style="margin:0">
-          <label>CEST</label>
-          <input class="input input-narrow" type="text" x-model="lote.cest" maxlength="7" placeholder="opcional">
-        </div>
-        <div class="field" style="margin:0">
-          <label>Origem</label>
-          <select class="select input-narrow" x-model="lote.origem">
-            <option value="">manter</option>
-            <option value="0">0 — Nacional</option>
-            <option value="1">1 — Estrangeira (importação direta)</option>
-            <option value="2">2 — Estrangeira (mercado interno)</option>
-          </select>
-        </div>
-        <button class="btn" :disabled="saving || !loteTemAlgo" @click="aplicarLote()">
-          <span x-text="saving ? 'Aplicando…' : 'Aplicar'"></span>
+    <div class="fp-toolbar">
+      <div class="fp-filters" role="tablist" aria-label="Filtrar produtos">
+        <button type="button" class="fp-filter" :class="{ active: filtro === 'pendentes' }"
+                @click="filtro = 'pendentes'">
+          Pendentes <span class="fp-filter-count" x-text="pendentes"></span>
         </button>
-        <button class="btn secondary" @click="limparSelecao()">Limpar seleção</button>
+        <button type="button" class="fp-filter" :class="{ active: filtro === 'todos' }"
+                @click="filtro = 'todos'">
+          Todos <span class="fp-filter-count" x-text="produtos.length"></span>
+        </button>
+        <button type="button" class="fp-filter" :class="{ active: filtro === 'preenchidos' }"
+                @click="filtro = 'preenchidos'">
+          Preenchidos <span class="fp-filter-count" x-text="preenchidos"></span>
+        </button>
+      </div>
+      <input class="input-search fp-search" type="search" x-model="busca" placeholder="Buscar produto por nome ou SKU…">
+      <span class="fp-toolbar-hint" x-text="visiveis.length + ' produto(s) nesta visão'"></span>
+    </div>
+
+    <section class="panel fp-batch" x-show="selecionados.length" x-cloak>
+      <span class="fp-batch-title"><span x-text="selecionados.length"></span> selecionado(s)</span>
+      <div class="field">
+        <label>NCM</label>
+        <input class="input input-narrow mono" type="text" x-model="lote.ncm" maxlength="8" placeholder="22021000">
+      </div>
+      <div class="field">
+        <label>CEST</label>
+        <input class="input input-narrow mono" type="text" x-model="lote.cest" maxlength="7" placeholder="opcional">
+      </div>
+      <div class="field">
+        <label x-text="crt === 3 ? 'CST' : 'CSOSN'"></label>
+        <input class="input input-narrow mono" type="text" maxlength="3" placeholder="padrão"
+               x-model="lote.tributo">
+      </div>
+      <div class="field">
+        <label>Origem</label>
+        <select class="select input-narrow" x-model="lote.origem">
+          <option value="">manter</option>
+          <option value="0">0 — Nacional</option>
+          <option value="1">1 — Estrangeira (importação direta)</option>
+          <option value="2">2 — Estrangeira (mercado interno)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Un. fiscal</label>
+        <input class="input input-narrow" type="text" x-model="lote.unit_fiscal" maxlength="6" placeholder="padrão">
+      </div>
+      <div class="fp-batch-actions">
+        <button class="btn secondary small" @click="limparSelecao()">Limpar</button>
+        <button class="btn small" :disabled="saving || !loteTemAlgo" @click="aplicarLote()">
+          <span x-text="saving ? 'Aplicando…' : 'Aplicar aos selecionados'"></span>
+        </button>
       </div>
     </section>
 
-    <section class="panel">
-      <p class="hint" x-show="loading">Carregando produtos…</p>
-      <template x-if="!loading && !visiveis.length">
-        <%- include('partials/empty-state', { message: 'Nenhum produto para mostrar aqui.' }) %>
+    <section class="fp-table-card" x-show="!loading" x-cloak>
+      <template x-if="!visiveis.length">
+        <%- include('partials/empty-state', { message: 'Nenhum produto nesta visão.' }) %>
       </template>
 
-      <div class="fp-table-wrap" x-show="!loading && visiveis.length" x-cloak>
+      <div class="fp-table-wrap" x-show="visiveis.length">
         <table class="fp-table">
           <thead>
             <tr>
-              <th class="col-checkbox"><input type="checkbox" :checked="todosSelecionados" @change="alternarTodos($event)" /></th>
+              <th class="fp-col-check"><input type="checkbox" :checked="todosSelecionados" @change="alternarTodos($event)" /></th>
               <th class="fp-name">Produto</th>
               <th>NCM *</th>
               <th>CEST</th>
               <th x-text="crt === 3 ? 'CST' : 'CSOSN'"></th>
               <th>Origem</th>
               <th>Un. fiscal</th>
+              <th class="fp-col-action"></th>
             </tr>
           </thead>
           <tbody>
@@ -104,33 +183,47 @@
               <tr>
                 <td><input type="checkbox" :value="p.id" x-model.number="selecionados" /></td>
                 <td class="fp-name">
-                  <div x-text="p.name"></div>
+                  <div>
+                    <span class="fp-status" :class="(p.ncm || '').trim() ? 'ok' : 'pending'"
+                          :title="(p.ncm || '').trim() ? 'NCM informado' : 'NCM pendente'"></span>
+                    <span class="fp-name-text" x-text="p.name"></span>
+                  </div>
                   <div class="muted-sm" x-show="p.sku" x-text="p.sku"></div>
                 </td>
                 <td>
-                  <input class="fp-input" :class="classeNcm(p)" type="text" maxlength="8" placeholder="8 dígitos"
+                  <input class="fp-input mono" :class="classeNcm(p)" type="text" maxlength="8" placeholder="8 dígitos"
                          :value="p.ncm || ''" @input="editar(p, 'ncm', $event.target.value)" @blur="salvar(p)">
                 </td>
                 <td>
-                  <input class="fp-input" :class="p._dirty?.cest ? 'dirty' : ''" type="text" maxlength="7" placeholder="—"
+                  <input class="fp-input mono" :class="p._dirty?.cest ? 'dirty' : ''" type="text" maxlength="7" placeholder="—"
                          :value="p.cest || ''" @input="editar(p, 'cest', $event.target.value)" @blur="salvar(p)">
                 </td>
                 <td>
-                  <input class="fp-input" :class="p._dirty?.[campoTributo] ? 'dirty' : ''" type="text" placeholder="padrão"
+                  <input class="fp-input mono" :class="p._dirty?.[campoTributo] ? 'dirty' : ''" type="text" maxlength="3" placeholder="padrão"
                          :value="p[campoTributo] || ''" @input="editar(p, campoTributo, $event.target.value)" @blur="salvar(p)">
                 </td>
                 <td>
                   <select class="fp-input" :class="p._dirty?.origem ? 'dirty' : ''"
                           :value="p.origem ?? ''" @change="editar(p, 'origem', $event.target.value); salvar(p)">
                     <option value="">padrão</option>
-                    <option value="0">0</option>
-                    <option value="1">1</option>
-                    <option value="2">2</option>
+                    <option value="0">0 — Nacional</option>
+                    <option value="1">1 — Estrangeira (direta)</option>
+                    <option value="2">2 — Estrangeira (mercado interno)</option>
+                    <option value="3">3 — Nacional, imp. &gt; 40%</option>
+                    <option value="4">4 — Nacional, processo básico</option>
+                    <option value="5">5 — Nacional, imp. ≤ 40%</option>
+                    <option value="6">6 — Estrangeira sem similar (direta)</option>
+                    <option value="7">7 — Estrangeira sem similar (interno)</option>
+                    <option value="8">8 — Nacional, imp. &gt; 70%</option>
                   </select>
                 </td>
                 <td>
-                  <input class="fp-input" :class="p._dirty?.unit_fiscal ? 'dirty' : ''" type="text" placeholder="UN"
+                  <input class="fp-input" :class="p._dirty?.unit_fiscal ? 'dirty' : ''" type="text" maxlength="6" placeholder="UN"
                          :value="p.unit_fiscal || ''" @input="editar(p, 'unit_fiscal', $event.target.value)" @blur="salvar(p)">
+                </td>
+                <td class="fp-col-action">
+                  <a class="fp-edit" :href="'/app/commercial/produtos?editar=' + p.id + '&aba=avancado'"
+                     title="Abrir o cadastro deste produto na aba fiscal">Abrir</a>
                 </td>
               </tr>
             </template>
@@ -138,6 +231,8 @@
         </table>
       </div>
     </section>
+
+    <p class="hint" x-show="loading">Carregando produtos…</p>
   </main>
 
   <script nonce="<%= cspNonce %>">
@@ -147,19 +242,24 @@
         saving: false,
         produtos: [],
         busca: '',
-        soPendentes: true,
+        filtro: 'pendentes',
         selecionados: [],
         crt: 1,
-        lote: { ncm: '', cest: '', origem: '' },
+        lote: { ncm: '', cest: '', tributo: '', origem: '', unit_fiscal: '' },
 
         get campoTributo() { return this.crt === 3 ? 'cst' : 'csosn'; },
         get preenchidos() { return this.produtos.filter((p) => (p.ncm || '').trim()).length; },
-        get loteTemAlgo() { return !!(this.lote.ncm || this.lote.cest || this.lote.origem !== ''); },
+        get pendentes() { return this.produtos.length - this.preenchidos; },
+        get loteTemAlgo() {
+          return !!(this.lote.ncm || this.lote.cest || this.lote.tributo || this.lote.unit_fiscal || this.lote.origem !== '');
+        },
 
         get visiveis() {
           const q = this.busca.trim().toLowerCase();
           return this.produtos.filter((p) => {
-            if (this.soPendentes && (p.ncm || '').trim()) return false;
+            const temNcm = !!(p.ncm || '').trim();
+            if (this.filtro === 'pendentes' && temNcm) return false;
+            if (this.filtro === 'preenchidos' && !temNcm) return false;
             if (!q) return true;
             return (p.name || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q);
           });
@@ -241,8 +341,10 @@
 
         async aplicarLote() {
           const patch = {};
-          if (this.lote.ncm) patch.ncm = this.lote.ncm;
-          if (this.lote.cest) patch.cest = this.lote.cest;
+          if (this.lote.ncm) patch.ncm = this.lote.ncm.replace(/\D/g, '');
+          if (this.lote.cest) patch.cest = this.lote.cest.replace(/\D/g, '');
+          if (this.lote.tributo) patch[this.campoTributo] = this.lote.tributo.replace(/\D/g, '');
+          if (this.lote.unit_fiscal) patch.unit_fiscal = this.lote.unit_fiscal;
           if (this.lote.origem !== '') patch.origem = Number(this.lote.origem);
           this.saving = true;
           const r = await fetch('/api/commercial/products/fiscal', {
@@ -259,7 +361,7 @@
           }
           window.showToast(body.updated + ' produto(s) atualizados.', 'success');
           this.selecionados = [];
-          this.lote = { ncm: '', cest: '', origem: '' };
+          this.lote = { ncm: '', cest: '', tributo: '', origem: '', unit_fiscal: '' };
         },
       };
     }

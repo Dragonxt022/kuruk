@@ -19,41 +19,65 @@
     .doc-status.contingencia { background:var(--warning-bg); color:var(--warning-text); }
     .doc-status.inutilizada { background:var(--border-light); color:var(--text-muted); }
     .doc-motive { font-size:.82rem; color:var(--text-secondary); }
-    .env-pill { display:inline-flex; align-items:center; gap:.4rem; padding:.5rem .85rem; border-radius:var(--radius);
-      font-size:.86rem; margin-bottom:1rem; }
+    .env-pill { display:inline-flex; align-items:center; gap:.4rem; padding:.35rem .7rem; border-radius:9999px;
+      font-size:.78rem; font-weight:600; margin-bottom:1rem; }
     .env-pill.homolog { background:var(--warning-bg); color:var(--warning-text); }
     .env-pill.producao { background:var(--success-bg); color:var(--success-text); }
+
+    /* Cabeçalho e filtros compactos: a página é de consulta; os atalhos de
+       configuração não precisam competir com o botão de emitir. */
+    .nf-page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin-bottom:.35rem; }
+    .nf-page-head h1 { margin:0; }
+    .nf-head-actions { display:flex; gap:.45rem; flex-wrap:wrap; padding-top:.35rem; }
+    .nf-emit { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+      padding:1rem 1.15rem; }
+    .nf-emit h2 { margin:0 0 .25rem; font-size:.98rem; }
+    .nf-emit .hint { margin:0; max-width:56ch; font-size:.82rem; }
+    .nf-emit-actions { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
+    .nf-emit-actions select { min-width:240px; }
+    .nf-filters { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; margin-bottom:1rem; }
+    .nf-period { display:inline-flex; align-items:center; gap:.4rem; font-size:.82rem; color:var(--text-secondary); }
+    .nf-period input[type='date'] { width:9.5rem; }
+    .nf-empty-card { padding:2rem 1.5rem; }
   </style>
 </head>
 <body>
   <%- include('partials/nav', { user, page: 'fiscal' }) %>
   <main x-data="fiscalDocumentsPage()" x-init="load()">
-    <h1>Notas fiscais</h1>
-
-    <div class="env-pill" :class="ambiente === 1 ? 'producao' : 'homolog'" x-cloak x-show="!loading">
-      <span x-text="ambiente === 1 ? 'Emitindo em PRODUÇÃO — as notas têm valor fiscal.' : 'Emitindo em HOMOLOGAÇÃO — as notas são de teste e não têm valor fiscal.'"></span>
+    <div class="nf-page-head">
+      <h1>Notas fiscais</h1>
+      <div class="nf-head-actions">
+        <a class="btn secondary small" href="/app/fiscal/configuracao">Configuração</a>
+        <a class="btn secondary small" href="/app/fiscal/produtos">Dados fiscais dos produtos</a>
+      </div>
     </div>
 
-    <section class="panel" x-show="!loading" x-cloak>
-      <h2>Emitir nota de uma venda</h2>
-      <p class="hint mt-0">
-        O emissor simulado assina o XML com o certificado instalado e devolve um protocolo
-        de homologação. Nada é transmitido à SEFAZ.
-      </p>
-      <div class="toolbar">
+    <div class="env-pill" :class="ambiente === 1 ? 'producao' : 'homolog'" x-cloak x-show="!loading">
+      <span x-text="ambiente === 1 ? 'Emissão em PRODUÇÃO — as notas têm valor fiscal.' : 'Emissão em HOMOLOGAÇÃO — as notas são de teste e não têm valor fiscal.'"></span>
+    </div>
+
+    <section class="panel nf-emit" x-show="!loading" x-cloak>
+      <div>
+        <h2>Emitir nota de uma venda</h2>
+        <p class="hint">
+          O emissor simulado assina o XML com o certificado instalado e devolve um protocolo
+          de homologação. Nada é transmitido à SEFAZ.
+        </p>
+      </div>
+      <div class="nf-emit-actions">
         <select class="input-search" x-model.number="saleId">
           <option value="">Escolha uma venda concluída…</option>
           <template x-for="s in vendas" :key="s.id">
             <option :value="s.id" x-text="textoVenda(s)"></option>
           </template>
         </select>
-        <button class="btn secondary" @click="carregarVendas()" :disabled="carregandoVendas"
+        <button class="btn secondary small" @click="carregarVendas()" :disabled="carregandoVendas"
                 x-text="carregandoVendas ? 'Carregando…' : 'Atualizar vendas'"></button>
-        <button class="btn" @click="emitir()" :disabled="emitindo || !saleId"
+        <button class="btn small" @click="emitir()" :disabled="emitindo || !saleId"
                 x-text="emitindo ? 'Emitindo…' : 'Emitir nota'"></button>
-        <span class="muted text-sm" x-show="emitMsg" x-text="emitMsg"></span>
       </div>
-      <p class="hint" x-show="!vendas.length && !carregandoVendas">
+      <span class="error" x-show="emitMsg" x-text="emitMsg" style="flex-basis:100%"></span>
+      <p class="hint" x-show="!vendas.length && !carregandoVendas" style="flex-basis:100%;margin:0">
         Nenhuma venda concluída sem nota no momento.
       </p>
     </section>
@@ -66,19 +90,14 @@
       <label>Motivo do cancelamento (mín. 15 caracteres)</label>
       <input class="input" x-model="cancelMotivo" maxlength="255" placeholder="Ex.: Erro de digitação na venda" />
       <div class="toolbar">
-        <button class="btn" @click="confirmarCancelamento()" :disabled="cancelando || cancelMotivo.trim().length < 15"
+        <button class="btn small" @click="confirmarCancelamento()" :disabled="cancelando || cancelMotivo.trim().length < 15"
                 x-text="cancelando ? 'Cancelando…' : 'Confirmar cancelamento'"></button>
-        <button class="btn secondary" @click="cancelTarget = null; cancelMotivo = ''">Voltar</button>
+        <button class="btn secondary small" @click="cancelTarget = null; cancelMotivo = ''">Voltar</button>
       </div>
     </section>
 
-    <div class="toolbar">
-      <a class="btn secondary" href="/app/fiscal/configuracao">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        Configuração
-      </a>
-      <a class="btn secondary" href="/app/fiscal/produtos">Dados fiscais dos produtos</a>
-      <label class="muted text-sm" style="display:inline-flex;align-items:center;gap:.35rem">
+    <div class="nf-filters">
+      <label class="nf-period">
         Período
         <input type="date" data-picker x-model="from" @change="load()" class="input-search" />
         até <input type="date" data-picker x-model="to" @change="load()" class="input-search" />
@@ -92,8 +111,9 @@
         <option value="contingencia">Em contingência</option>
         <option value="inutilizada">Inutilizadas</option>
       </select>
-      <a class="btn secondary" :href="exportUrl()">Exportar CSV</a>
-      <button class="btn secondary" @click="load()">Atualizar</button>
+      <span class="toolbar-spacer"></span>
+      <a class="btn secondary small" :href="exportUrl()">Exportar CSV</a>
+      <button class="btn secondary small" @click="load()">Atualizar</button>
     </div>
 
     <div class="toolbar" x-show="summary && summary.totals.count" x-cloak style="gap:1rem">
@@ -106,9 +126,9 @@
     <p class="hint" x-show="loading">Carregando…</p>
 
     <template x-if="!loading && !docs.length">
-      <section class="panel">
+      <section class="panel nf-empty-card">
         <%- include('partials/empty-state', { message: 'Nenhuma nota emitida ainda.' }) %>
-        <p class="hint text-center">
+        <p class="hint text-center" style="margin-bottom:0">
           Termine a configuração e emita uma nota de teste para ver o resultado aqui.
         </p>
       </section>

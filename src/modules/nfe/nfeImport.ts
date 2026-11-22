@@ -102,6 +102,11 @@ export interface SerializedProduct {
   barcode: string | null;
   unit: string | null;
   ncm: string | null;
+  cest: string | null;
+  csosn: string | null;
+  cst: string | null;
+  origem: number | null;
+  unitFiscal: string | null;
   costCents: number;
   priceCents: number;
   purchaseUnit: string | null;
@@ -177,14 +182,23 @@ function resolveMarkupBps(supplierId: number | null): number {
 function serializeProduct(p: CatalogProduct): SerializedProduct {
   return {
     id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, unit: p.unit, ncm: p.ncm,
+    cest: p.cest, csosn: p.csosn, cst: p.cst, origem: p.origem, unitFiscal: p.unitFiscal,
     costCents: p.costCents, priceCents: p.priceCents,
     purchaseUnit: p.purchaseUnit, purchaseUnitQty: p.purchaseUnitQty,
   };
 }
 
 function loadCatalogRows(): CatalogProduct[] {
+  // Alias explícito: `raw()` devolve o nome da coluna como veio do SQLite, mas
+  // CatalogProduct (e o preview da importação) usa camelCase. Sem o alias,
+  // costCents/purchaseUnit ficavam undefined e a conversão já cadastrada do
+  // produto era ignorada na conferência.
   return productRepository.raw(
-    `SELECT id, name, sku, barcode, unit, ncm, cost_cents, price_cents, purchase_unit, purchase_unit_qty, controla_lote
+    `SELECT id, name, sku, barcode, unit, ncm, cest, csosn, cst, origem,
+            unit_fiscal AS unitFiscal,
+            cost_cents AS costCents, price_cents AS priceCents,
+            purchase_unit AS purchaseUnit, purchase_unit_qty AS purchaseUnitQty,
+            controla_lote
        FROM products
       WHERE deleted_at IS NULL
         AND product_type != 'complemento'
@@ -350,6 +364,56 @@ function recordSecondaryBarcodes(productId: number, plan: LinePlan, supplierId: 
   if (plan.eanBox && validateBarcode(plan.eanBox)) {
     productBarcodeRepository.addIfMissing(productId, plan.eanBox, 'caixa', plan.conversionQty ?? null, supplierId);
   }
+}
+
+interface FiscalPrefill {
+  ncm: string | null;
+  cest: string | null;
+  csosn: string | null;
+  cst: string | null;
+  origem: number | null;
+  unit_fiscal: string | null;
+}
+
+/** Dados fiscais que a NF-e traz para o produto (só os que vieram preenchidos). */
+function fiscalPrefillFromItem(item: NfeDetItem): FiscalPrefill {
+  return {
+    ncm: item.ncm,
+    cest: item.cest,
+    csosn: item.csosn,
+    cst: item.cst,
+    origem: item.origem,
+    unit_fiscal: item.unitTrib && item.unitTrib.trim() ? item.unitTrib.trim().toUpperCase() : null,
+  };
+}
+
+/**
+ * Completa o cadastro fiscal do produto com o que a NF-e trouxe, mas SÓ nos campos que
+ * ainda estão vazios. A nota é uma pista forte (o fornecedor declarou o NCM daquela
+ * mercadoria), não uma ordem: um NCM/CEST já revisado pelo lojista nunca é sobrescrito
+ * por uma nota posterior.
+ */
+function adoptFiscalIfEmpty(productId: number, product: CatalogProduct, prefill: FiscalPrefill): void {
+  const sets: string[] = [];
+  const params: unknown[] = [];
+  const fill = (column: keyof FiscalPrefill, current: string | number | null | undefined): void => {
+    const value = prefill[column];
+    const isEmpty = current == null || String(current).trim() === '';
+    if (!isEmpty || value == null || String(value).trim() === '') return;
+    sets.push(`${column} = ?`);
+    params.push(value);
+  };
+  fill('ncm', product.ncm);
+  fill('cest', product.cest);
+  fill('csosn', product.csosn);
+  fill('cst', product.cst);
+  fill('origem', product.origem);
+  fill('unit_fiscal', product.unitFiscal);
+  if (!sets.length) return;
+  productRepository.rawRun(
+    `UPDATE products SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ?`,
+    ...params, productId,
+  );
 }
 
 /* ─────────────────────────── Preview ─────────────────────────── */
@@ -600,6 +664,7 @@ export function applyImportCore(
             const primaryEan = plan.eanUnit && validateBarcode(plan.eanUnit) && !products.some((p) => (p.barcode ?? '').trim() === plan.eanUnit)
               ? plan.eanUnit
               : null;
+            const fiscal = fiscalPrefillFromItem(item);
             productId = productRepository.create({
               name: item.description.trim(),
               sku: null,
@@ -615,6 +680,15 @@ export function applyImportCore(
               // Nota com rastro (lote/validade) já nasce controlando lote: é o sinal mais
               // forte de que o produto é perecível/rastreável.
               controla_lote: item.rastros.length ? 1 : 0,
+              // O XML da NF-e já declara a classificação fiscal da mercadoria. Sem isso o
+              // produto nascia com NCM vazio e a tela "Dados fiscais dos produtos" pedia
+              // para digitar de novo exatamente o que a nota acabou de informar.
+              ncm: fiscal.ncm,
+              cest: fiscal.cest,
+              csosn: fiscal.csosn,
+              cst: fiscal.cst,
+              origem: fiscal.origem,
+              unit_fiscal: fiscal.unit_fiscal,
               purchase_unit: factor > 1 ? item.unit : null,
               purchase_unit_qty: factor > 1 ? factor : null,
               uuid: randomUUID(),
@@ -625,7 +699,9 @@ export function applyImportCore(
             createdByNameUnit.set(nameKey, productId);
             createdProducts.set(productId, {
               id: productId, name: item.description.trim(), sku: null, barcode: primaryEan,
-              unit: plan.saleUnit, ncm: item.ncm, costCents: 0, priceCents: salePriceCents,
+              unit: plan.saleUnit, ncm: fiscal.ncm, cest: fiscal.cest, csosn: fiscal.csosn,
+              cst: fiscal.cst, origem: fiscal.origem, unitFiscal: fiscal.unit_fiscal,
+              costCents: 0, priceCents: salePriceCents,
               purchaseUnit: factor > 1 ? item.unit : null, purchaseUnitQty: factor > 1 ? factor : null,
               controla_lote: item.rastros.length ? 1 : 0,
             });
@@ -637,6 +713,9 @@ export function applyImportCore(
         } else {
           // link: adota EAN de unidade se estiver livre e grava preço/conversão.
           adoptEanIfFree(productId!, plan.eanUnit, products);
+          // A nota também completa NCM/CEST/CSOSN/origem/unidade fiscal que o produto
+          // ainda não tem — é o caso mais comum de quem importa a primeira compra.
+          adoptFiscalIfEmpty(productId!, product!, fiscalPrefillFromItem(item));
           productRepository.rawRun(
             "UPDATE products SET price_cents = ?, updated_at = datetime('now') WHERE id = ?",
             salePriceCents, productId,

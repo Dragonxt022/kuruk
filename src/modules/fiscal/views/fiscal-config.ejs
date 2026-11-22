@@ -13,7 +13,10 @@
     /* O wizard do projeto foi desenhado para <dialog>; aqui ele vive na página, porque o
        lojista volta a esta tela para ajustar. Só o enquadramento muda. */
     .fiscal-wizard { border:1px solid var(--border-light); border-radius:var(--radius-lg); background:var(--surface); overflow:hidden; }
-    .fiscal-wizard .wizard-step { max-height:none; padding:1.75rem; }
+    .fiscal-wizard .wizard-step { max-height:min(62vh, 640px); padding:1.5rem 1.75rem; }
+    /* A introdução tem menos conteúdo que os formulários seguintes. Centralizar
+       evita aquele vazio grande embaixo do texto, que fazia a tela parecer inacabada. */
+    .fiscal-wizard .wizard-step-intro { display:flex; flex-direction:column; justify-content:center; }
     .fiscal-wizard .wizard-title { text-align:left; }
     .fiscal-wizard .wizard-subtitle { text-align:left; margin-bottom:1.25rem; }
 
@@ -50,6 +53,36 @@
     .env-strip.producao { background:var(--success-bg); color:var(--success-text); }
     .env-strip strong { letter-spacing:.03em; }
     .field-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0 1rem; }
+
+    /* Painel: status do ambiente e ações numa faixa compacta; o conteúdo vira
+       duas colunas (pendências | atalhos) em vez de uma pilha de painéis largos. */
+    .fiscal-topbar { display:flex; align-items:center; justify-content:space-between; gap:.9rem 1.25rem;
+      flex-wrap:wrap; padding:.8rem 1rem; border:1px solid var(--border-light); border-radius:var(--radius);
+      background:var(--surface); margin-bottom:1rem; }
+    .fiscal-env { display:flex; align-items:center; gap:.65rem; min-width:0; }
+    .fiscal-env-dot { width:9px; height:9px; border-radius:50%; flex:none; }
+    .fiscal-env.homolog .fiscal-env-dot { background:var(--warning-text); }
+    .fiscal-env.producao .fiscal-env-dot { background:var(--success-text); box-shadow:0 0 0 3px var(--success-bg); }
+    .fiscal-env strong { display:block; font-size:.88rem; letter-spacing:.03em; }
+    .fiscal-env span { font-size:.8rem; color:var(--text-muted); }
+    .fiscal-topbar-actions { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
+    .fiscal-topbar-sep { width:1px; height:22px; background:var(--border-light); margin:0 .2rem; }
+    @media (max-width: 640px) { .fiscal-topbar-sep { display:none; } }
+    .fiscal-columns { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(250px, .85fr);
+      gap:1rem; align-items:start; }
+    @media (max-width: 900px) { .fiscal-columns { grid-template-columns:1fr; } }
+    .fiscal-section-head { display:flex; align-items:flex-start; justify-content:space-between;
+      gap:.75rem; flex-wrap:wrap; margin-bottom:.35rem; }
+    .fiscal-section-head h2 { margin:0 0 .2rem; }
+    .fiscal-count { display:inline-flex; align-items:center; gap:.35rem; font-size:.75rem; font-weight:600;
+      padding:.2rem .55rem; border-radius:9999px; background:var(--surface-hover); color:var(--text-secondary);
+      white-space:nowrap; }
+    .fiscal-count.ok { background:var(--success-bg); color:var(--success-text); }
+    .fiscal-count.warn { background:var(--warning-bg); color:var(--warning-text); }
+    .fiscal-side { display:flex; flex-direction:column; gap:1rem; }
+    .fiscal-side .panel { margin-bottom:0; padding:1rem 1.15rem; }
+    .fiscal-side .panel h2 { margin-bottom:.45rem; }
+    .fiscal-side .hint { margin-top:0; font-size:.82rem; }
   </style>
 </head>
 <body>
@@ -71,69 +104,83 @@
 
     <!-- ═════════ PAINEL (depois de configurado) ═════════ -->
     <div x-show="!loading && mode === 'painel'" x-cloak>
-      <div class="env-strip" :class="config.ambiente === 1 ? 'producao' : 'homolog'">
-        <span>
-          Ambiente: <strong x-text="config.ambiente === 1 ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO'"></strong>
-          <span x-text="config.ambiente === 1 ? '— as notas têm valor fiscal.' : '— as notas são de teste e não têm valor fiscal.'"></span>
-        </span>
-        <span class="flex-row" style="gap:.5rem">
-          <button class="btn small" x-show="config.ambiente === 2" :disabled="!readiness.podeAtivarProducao || saving" @click="ativarProducao()"
+      <div class="fiscal-topbar">
+        <div class="fiscal-env" :class="config.ambiente === 1 ? 'producao' : 'homolog'">
+          <span class="fiscal-env-dot"></span>
+          <div>
+            <strong x-text="config.ambiente === 1 ? 'Emissão em produção' : 'Emissão em homologação'"></strong>
+            <span x-text="config.ambiente === 1
+              ? 'As notas têm valor fiscal. Confira cada emissão.'
+              : 'Notas de teste, sem valor fiscal, até você ativar a produção.'"></span>
+          </div>
+        </div>
+        <div class="fiscal-topbar-actions">
+          <button class="btn secondary small" x-show="config.ambiente === 1" @click="voltarHomologacao()">
+            Voltar para teste
+          </button>
+          <button class="btn small" x-show="config.ambiente === 2" :disabled="!readiness.podeAtivarProducao || saving"
+                  @click="ativarProducao()"
                   :title="readiness.podeAtivarProducao ? '' : 'Emita uma nota de teste aprovada antes de ativar a produção.'">
             Ativar produção
           </button>
-          <button class="btn secondary small" x-show="config.ambiente === 1" @click="voltarHomologacao()">Voltar para teste</button>
-        </span>
+          <span class="fiscal-topbar-sep"></span>
+          <button class="btn secondary small" @click="mode = 'wizard'; step = 0">Revisar configuração</button>
+          <a class="btn secondary small" href="/app/fiscal/notas">Ver notas emitidas</a>
+          <a class="btn small" href="/app/fiscal/notas">Emitir nota de teste</a>
+        </div>
       </div>
 
-      <section class="panel">
-        <h2>O que falta para emitir</h2>
-        <p class="hint mt-0">Resolva os itens em vermelho — sem eles a SEFAZ recusa a nota.</p>
-        <template x-for="c in readiness.checks" :key="c.id">
-          <div class="check-row">
-            <span class="check-mark" :class="c.status">
-              <template x-if="c.status === 'ok'">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-              </template>
-              <template x-if="c.status === 'warn'">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 17h.01"/></svg>
-              </template>
-              <template x-if="c.status === 'fail'">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 9-6 6M9 9l6 6"/></svg>
-              </template>
-            </span>
-            <div class="check-body">
-              <div class="check-label" x-text="c.label"></div>
-              <div class="check-detail" x-text="c.detail"></div>
+      <div class="fiscal-columns">
+        <section class="panel">
+          <div class="fiscal-section-head">
+            <div>
+              <h2>O que falta para emitir</h2>
+              <p class="hint mt-0" style="margin-bottom:.5rem">Resolva os itens em vermelho — sem eles a SEFAZ recusa a nota.</p>
             </div>
-            <template x-if="c.actionLabel">
-              <a class="btn secondary small" :href="c.actionHref || '#'"
-                 @click="if (!c.actionHref) { $event.preventDefault(); abrirPasso(c.step); }" x-text="c.actionLabel"></a>
-            </template>
+            <span class="fiscal-count" :class="readiness.ready ? 'ok' : 'warn'"
+                  x-text="readiness.ready ? 'Tudo pronto' : readinessPendencias + ' pendência(s)'"></span>
           </div>
-        </template>
-      </section>
+          <template x-for="c in readiness.checks" :key="c.id">
+            <div class="check-row">
+              <span class="check-mark" :class="c.status">
+                <template x-if="c.status === 'ok'">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </template>
+                <template x-if="c.status === 'warn'">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 17h.01"/></svg>
+                </template>
+                <template x-if="c.status === 'fail'">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 9-6 6M9 9l6 6"/></svg>
+                </template>
+              </span>
+              <div class="check-body">
+                <div class="check-label" x-text="c.label"></div>
+                <div class="check-detail" x-text="c.detail"></div>
+              </div>
+              <template x-if="c.actionLabel">
+                <a class="btn secondary small" :href="c.actionHref || '#'"
+                   @click="if (!c.actionHref) { $event.preventDefault(); abrirPasso(c.step); }" x-text="c.actionLabel"></a>
+              </template>
+            </div>
+          </template>
+        </section>
 
-      <section class="panel">
-        <h2>Emissão de teste</h2>
-        <p class="hint mt-0">
-          O emissor <strong>simulado</strong> assina a nota com o certificado instalado e devolve
-          um protocolo de homologação. Nada é enviado à SEFAZ e a nota não tem valor fiscal.
-        </p>
-        <div class="toolbar">
-          <a class="btn" href="/app/fiscal/notas">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            Emitir nota de teste
-          </a>
-          <span class="muted">Escolha uma venda na tela de notas. O fluxo inteiro é simulado.</span>
-        </div>
-      </section>
+        <aside class="fiscal-side">
+          <section class="panel">
+            <h2>Produtos na nota</h2>
+            <p class="hint">Cada item precisa de NCM. Dá para revisar e preencher vários produtos de uma vez.</p>
+            <a class="btn secondary small" href="/app/fiscal/produtos">Dados fiscais dos produtos</a>
+          </section>
 
-      <div class="toolbar">
-        <button class="btn secondary" @click="mode = 'wizard'; step = 0">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          Revisar configuração passo a passo
-        </button>
-        <a class="btn secondary" href="/app/fiscal/notas">Ver notas emitidas</a>
+          <section class="panel">
+            <h2>Emissão de teste</h2>
+            <p class="hint">
+              O emissor <strong>simulado</strong> assina a nota com o certificado instalado e devolve um
+              protocolo de homologação. Nada é enviado à SEFAZ.
+            </p>
+            <a class="btn small" href="/app/fiscal/notas">Emitir nota de teste</a>
+          </section>
+        </aside>
       </div>
     </div>
 
@@ -149,7 +196,7 @@
         <div class="wizard-track" :style="'transform: translateX(-' + (step * 100) + '%)'">
 
           <!-- 0 · Boas-vindas -->
-          <div class="wizard-step">
+          <div class="wizard-step wizard-step-intro">
             <div class="wizard-icon">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8M16 17H8M10 9H8"/></svg>
             </div>
@@ -528,6 +575,11 @@
         get cnpjValido() {
           const d = String(this.empresa.cnpj || '').replace(/\D/g, '');
           return d.length === 14;
+        },
+
+        /** Itens que realmente bloqueiam a emissão (vermelhos). */
+        get readinessPendencias() {
+          return (this.readiness?.checks ?? []).filter((c) => c.status === 'fail').length;
         },
 
         async load() {
