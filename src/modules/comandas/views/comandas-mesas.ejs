@@ -459,17 +459,21 @@
   <style>
     /* Filtro por estado + ordem */
     .mesas-vista { display: flex; align-items: center; justify-content: space-between; gap: .6rem .9rem; flex-wrap: wrap; margin: .1rem 0 .8rem; }
-    .mesas-chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .mesas-chips { display: flex; gap: .3rem; flex-wrap: wrap; }
     .mesas-chip {
-      display: inline-flex; align-items: center; gap: .4rem; min-height: 38px; padding: 0 .8rem;
+      display: inline-flex; align-items: center; gap: .3rem; min-height: 30px; padding: 0 .6rem;
       border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface);
-      font: inherit; font-size: .84rem; font-weight: 600; color: var(--text-secondary); cursor: pointer;
+      font: inherit; font-size: .76rem; font-weight: 600; color: var(--text-secondary); cursor: pointer;
     }
-    .mesas-chip b { min-width: 1.4rem; padding: .05rem .4rem; border-radius: 999px; background: var(--surface-hover); font-size: .76rem; text-align: center; font-variant-numeric: tabular-nums; }
+    .mesas-chip b { min-width: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: var(--surface-hover); font-size: .68rem; text-align: center; font-variant-numeric: tabular-nums; }
     .mesas-chip.ativo { border-color: var(--primary); background: var(--primary-bg); color: var(--primary); }
     .mesas-chip.chip-alerta b { background: var(--primary); color: #fff; }
-    .mesas-ordem { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; color: var(--text-muted); font-weight: 600; }
-    .mesas-ordem select { min-height: 38px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; padding: 0 .6rem; }
+    .mesas-ordem { display: inline-flex; align-items: center; gap: .45rem; font-size: .72rem; color: var(--text-muted); font-weight: 600; }
+    .mesas-ordem select { min-height: 30px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: .76rem; padding: 0 .4rem; }
+    /* Barra de ações mais enxuta (tablet/celular) */
+    main > .toolbar .btn { min-height: 34px; padding: 0 .8rem; font-size: .85rem; }
+    main > .toolbar .icon-btn { width: 34px; height: 34px; min-height: 34px; }
+    main > .toolbar .icon-btn svg { width: 15px; height: 15px; }
     .mesas-vazio-filtro { padding: 1.2rem 0; text-align: center; }
     /* Informação rápida da mesa: tempo aberta + total, logo abaixo do selo. */
     .table-info { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .4rem; font-size: .78rem; flex-wrap: wrap; }
@@ -798,6 +802,7 @@
         telaAtiva: false,
         onKeepAwake: null,
         knownReady: null,
+        knownQr: null,
         flashIds: [],
         eventSource: null,
         reloadTimer: null,
@@ -880,9 +885,29 @@
             // e a aba em segundo plano — aqui só fica o destaque visual da grade.
             this.flashTables(novos);
           }
+          // Pedido novo do cliente (QR): pisca a mesa, toca um aviso e mostra um toast.
+          const qrAgora = {};
+          for (const t of next) qrAgora[t.id] = Number(t.qr_pending_count || 0);
+          if (this.knownQr !== null) {
+            const novosQr = next.filter((t) => qrAgora[t.id] > (this.knownQr[t.id] || 0));
+            if (novosQr.length) {
+              this.flashTables(novosQr.map((t) => t.id));
+              this.avisarPedidoQr(novosQr);
+            }
+          }
+          this.knownQr = qrAgora;
           this.tables = next;
           // Lista separada: a grade só tem mesas, e as comandas da divisão não têm mesa.
           void this.loadAvulsas();
+        },
+        avisarPedidoQr(mesas) {
+          const nomes = mesas.map((t) => t.label || ('#' + t.id)).join(', ');
+          if (typeof showToast === 'function') showToast('Novo pedido do cliente — ' + nomes, 'success');
+          if (!this.somProntoAtivo) return;
+          try {
+            const a = new Audio('/sons/' + (this.somArquivo || 'pedido.mp3'));
+            a.play().catch(() => {});
+          } catch { /* sem áudio: fica o destaque visual */ }
         },
         async loadAvulsas() {
           try {
