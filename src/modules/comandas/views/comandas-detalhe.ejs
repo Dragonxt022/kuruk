@@ -74,55 +74,63 @@
 
     <div class="panel comanda-panel">
       <div class="comanda-items" x-show="items.length">
-        <template x-for="(item, idx) in items" :key="item.id">
-          <div class="comanda-item" :class="{ 'is-open': isOpen, 'is-complement': isComplement(idx) }">
-            <div class="comanda-item-qty" x-show="!isOpen" x-text="fmtQty(item.qty) + 'x'"></div>
-            <button type="button" class="comanda-item-qty qty-badge-btn" x-show="isOpen && isComplement(idx)"
-                    @click="openQtyDlg(item)" :title="'Alterar quantidade de ' + item.product_name"
-                    x-text="fmtQty(item.qty) + 'x'"></button>
-            <div class="qty-wrap" x-show="isOpen && !isComplement(idx)">
-              <button type="button" class="qty-btn" @click="changeItemQty(item, -1)" title="Diminuir">−</button>
-              <%# A quantidade agora abre uma modal com teclado grande (toque). O antigo
-                  <input type="number"> recusava "0,240": o navegador não aceita vírgula
-                  no tipo number e o x-model.number virava NaN, então a edição "zerava". %>
-              <button type="button" class="qty-open-btn" @click="openQtyDlg(item)"
-                      :title="isFractionalUnit(item.unit) ? 'Qtd em ' + item.unit + ' — clique para digitar' : 'Qtd inteira — clique para digitar'"
-                      x-text="fmtQty(item.qty)"></button>
-              <button type="button" class="qty-btn" @click="changeItemQty(item, 1)" title="Aumentar">+</button>
+        <%# Um cartão por PEDIDO (principal + complementos). Os complementos viram etiquetas
+            dentro do cartão em vez de uma linha cada, e as ações ficam numa fileira só —
+            com muitos itens a lista continua legível. O preço do cartão é o do pedido todo. %>
+        <template x-for="ped in pedidos" :key="ped.main.id">
+          <article class="ped" :class="{ 'is-open': isOpen }">
+            <div class="ped-head">
+              <span class="ped-qty" x-show="!isOpen" x-text="fmtQty(ped.main.qty) + '×'"></span>
+              <div class="ped-title">
+                <span class="comanda-item-name ped-name" x-text="ped.main.product_name"></span>
+                <span class="kitchen-tag" :class="{ sent: ped.main.kitchen_sent }" x-show="ped.main.goes_to_kitchen" x-cloak
+                      x-text="kitchenStatusLabel(ped.main)"></span>
+                <span class="kitchen-tag qr-tag" x-show="ped.main.origem === 'cliente_qr'" x-cloak>Cliente (QR)</span>
+                <span class="kitchen-tag takeaway-tag sent" x-show="!isOpen && ped.main.para_viagem" x-cloak>Viagem</span>
+              </div>
+              <div class="ped-price" x-text="brl(pedidoTotal(ped))"></div>
             </div>
-            <div class="comanda-item-mark" x-show="isComplement(idx)" style="color:var(--text-muted)">↳</div>
-            <div class="comanda-item-info">
-              <span class="comanda-item-name" x-text="item.product_name"></span>
-              <div class="comanda-item-tags" x-show="item.goes_to_kitchen" x-cloak>
-                <span class="kitchen-tag" :class="{ sent: item.kitchen_sent }" x-text="kitchenStatusLabel(item)"></span>
+
+            <div class="ped-comps" x-show="ped.comps.length" x-cloak>
+              <template x-for="c in ped.comps" :key="c.item.id">
+                <span class="ped-comp">
+                  <button type="button" class="ped-comp-name" :disabled="!isOpen" @click="openQtyDlg(c.item)"
+                          :title="isOpen ? 'Alterar quantidade de ' + c.item.product_name : ''"
+                          x-text="'+ ' + (Number(c.item.qty) !== 1 ? fmtQty(c.item.qty) + '× ' : '') + c.item.product_name + (c.item.unit_price_cents > 0 ? ' · ' + brl(c.item.unit_price_cents * c.item.qty) : '')"></button>
+                  <button type="button" class="ped-comp-x" x-show="isOpen" @click="voidItem(c.item.id, c.idx)"
+                          :aria-label="'Remover ' + c.item.product_name">×</button>
+                </span>
+              </template>
+            </div>
+
+            <%# Observação em vermelho, igual ao destaque que a cozinha vê. %>
+            <div class="ped-obs" x-show="ped.main.notes" x-cloak x-text="'⚠ Obs.: ' + ped.main.notes"></div>
+
+            <div class="ped-actions" x-show="isOpen" x-cloak>
+              <div class="qty-wrap">
+                <button type="button" class="qty-btn" @click="changeItemQty(ped.main, -1)" title="Diminuir" aria-label="Diminuir quantidade">−</button>
+                <%# A quantidade abre uma modal com teclado grande (aceita vírgula, ex.: 0,240 kg). %>
+                <button type="button" class="qty-open-btn" @click="openQtyDlg(ped.main)"
+                        :title="isFractionalUnit(ped.main.unit) ? 'Qtd em ' + ped.main.unit + ' — clique para digitar' : 'Qtd inteira — clique para digitar'"
+                        x-text="fmtQty(ped.main.qty)"></button>
+                <button type="button" class="qty-btn" @click="changeItemQty(ped.main, 1)" title="Aumentar" aria-label="Aumentar quantidade">+</button>
               </div>
-              <div class="comanda-item-tags" x-show="item.origem === 'cliente_qr' || item.para_viagem || (isOpen && !isComplement(idx))" x-cloak>
-                <span class="kitchen-tag qr-tag" x-show="item.origem === 'cliente_qr'">Cliente (QR)</span>
-                <button type="button" class="kitchen-tag takeaway-tag"
-                        :class="{ sent: item.para_viagem }"
-                        x-show="isOpen && !isComplement(idx)"
-                        @click="toggleTakeaway(item)"
-                        :title="item.para_viagem ? 'Voltar para consumo no local' : 'Marcar este item para viagem'"
-                        x-text="item.para_viagem ? 'Para viagem ✓' : 'Marcar viagem'"></button>
-                <span class="kitchen-tag takeaway-tag sent" x-show="isComplement(idx) && item.para_viagem">Viagem</span>
-              </div>
-              <%# Botão de observação visível e grande, só no item PRINCIPAL: o cozinheiro lê a
-                  observação do prato, e o complemento (granola, leite) viaja junto com ele —
-                  observação em complemento não fazia sentido. Com observação o botão fica
-                  vermelho e mostra o texto, igual ao destaque do painel da cozinha. %>
-              <button type="button" class="obs-btn" :class="{ 'obs-btn-on': item.notes }"
-                      x-show="isOpen && !isComplement(idx)" @click="openNotes(item)"
-                      :aria-label="item.notes ? 'Editar observação de ' + item.product_name : 'Adicionar observação a ' + item.product_name">
+              <button type="button" class="ped-btn" :class="{ 'ped-btn-obs': ped.main.notes }" @click="openNotes(ped.main)"
+                      :aria-label="ped.main.notes ? 'Editar observação de ' + ped.main.product_name : 'Adicionar observação a ' + ped.main.product_name">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span class="obs-btn-text" x-text="item.notes ? item.notes : 'Observação'"></span>
+                <span x-text="ped.main.notes ? 'Editar obs.' : 'Observação'"></span>
               </button>
-              <div class="comanda-item-meta" x-show="item.notes && !isOpen && !isComplement(idx)" x-text="'Obs.: ' + item.notes"></div>
+              <button type="button" class="ped-btn" :class="{ 'ped-btn-on': ped.main.para_viagem }" @click="toggleTakeaway(ped.main)"
+                      :aria-pressed="ped.main.para_viagem ? 'true' : 'false'"
+                      :title="ped.main.para_viagem ? 'Voltar para consumo no local' : 'Marcar este pedido para viagem'">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                <span x-text="ped.main.para_viagem ? 'Viagem ✓' : 'Viagem'"></span>
+              </button>
+              <button type="button" class="icon-btn active ped-del" @click="voidItem(ped.main.id, ped.mainIdx)" title="Remover pedido" aria-label="Remover pedido">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
             </div>
-            <div class="comanda-item-price" x-text="brl(item.unit_price_cents * item.qty)"></div>
-            <button type="button" class="icon-btn active" @click="voidItem(item.id, idx)" :disabled="!isOpen" title="Remover item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-            </button>
-          </div>
+          </article>
         </template>
       </div>
       <div x-show="!items.length" x-cloak>
@@ -218,6 +226,13 @@
       Conta enviada ao caixa. Pode continuar lançando itens — se lançar, avise o caixa de novo.
     </p>
     <div class="close-bar-spacer"></div>
+    <div class="add-fab-spacer" x-show="isOpen" x-cloak></div>
+    <%# Botão flutuante à direita: abre o modal de produtos de qualquer ponto da comanda, sem
+        rolar até "Adicionar item". Fica acima do botão de suporte para não sobrepor. %>
+    <button type="button" class="add-fab" x-show="isOpen" x-cloak @click="openBrowse()" aria-label="Adicionar produtos">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      <span>Produto</span>
+    </button>
 
     <!-- Dialog Transferir -->
     <dialog x-ref="transferDlg">
@@ -341,7 +356,7 @@
       <textarea class="input obs-input" rows="2" maxlength="500" x-model="notesDraft" x-ref="notesInput"
                 placeholder="Ou escreva aqui: ponto da carne, alergia…"></textarea>
       <%# Observação vai para a cozinha em DESTAQUE vermelho no painel — vale caprichar. %>
-      <p class="muted text-sm">Essa observação aparece em destaque no painel da cozinha.</p>
+      <p class="muted text-sm obs-help">Essa observação aparece em destaque no painel da cozinha.</p>
       <div class="toolbar" style="justify-content:flex-end;gap:.5rem;margin-top:.75rem">
         <button type="button" class="btn secondary" @click="$refs.notesDlg.close()">Cancelar</button>
         <button type="button" class="btn" :disabled="salvandoObs" @click="salvarObs()"
@@ -429,6 +444,7 @@
     <!-- ─── Modal: Procurar produtos (grade visual com foto) ─── -->
     <dialog x-ref="browseDlg" style="width:min(960px, 94vw)">
       <h1>Adicionar produtos</h1>
+      <p class="muted text-sm browse-hint">Toque em quantos produtos quiser — o modal continua aberto. Toque em <strong>Concluir</strong> quando terminar.</p>
       <input type="text" x-ref="browseInput" x-model="browseQ"
              @input.debounce.250ms="searchBrowse()"
              placeholder="Buscar por nome, código de barras ou SKU…" />
@@ -459,7 +475,8 @@
 
       <div class="prod-grid" x-show="browseView === 'grid'">
         <template x-for="p in browseFiltered()" :key="p.id">
-          <button type="button" class="prod-card" @click="addItem(p); $refs.browseDlg.close()">
+          <button type="button" class="prod-card" :class="{ 'is-added': browseAdded[p.id] }" @click="addItem(p)">
+            <span class="added-badge" x-show="browseAdded[p.id]" x-cloak x-text="'✓ ' + browseAdded[p.id]"></span>
             <span class="prod-thumb">
               <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" />
               <template x-if="!p.image_url">
@@ -483,7 +500,8 @@
 
       <div class="prod-list" x-show="browseView === 'list'" x-cloak>
         <template x-for="p in browseFiltered()" :key="p.id">
-          <button type="button" class="prod-list-item" @click="addItem(p); $refs.browseDlg.close()">
+          <button type="button" class="prod-list-item" :class="{ 'is-added': browseAdded[p.id] }" @click="addItem(p)">
+            <span class="added-badge" x-show="browseAdded[p.id]" x-cloak x-text="'✓ ' + browseAdded[p.id]"></span>
             <span class="prod-list-thumb">
               <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" />
               <template x-if="!p.image_url">
@@ -511,10 +529,11 @@
         </template>
         <p class="browse-empty" x-show="!browseFiltered().length">Nenhum produto encontrado.</p>
       </div>
-      <div class="actions">
-        <button class="btn secondary" @click="$refs.browseDlg.close()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
-          Fechar
+      <div class="browse-footer">
+        <span class="browse-added-summary" x-text="browseAddedCount() ? browseAddedCount() + (browseAddedCount() === 1 ? ' item adicionado' : ' itens adicionados') : 'Nenhum item adicionado ainda'"></span>
+        <button type="button" class="btn" @click="$refs.browseDlg.close()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <span x-text="browseAddedCount() ? 'Concluir (' + browseAddedCount() + ')' : 'Fechar'"></span>
         </button>
       </div>
     </dialog>
@@ -533,32 +552,6 @@
     .back-link:hover { color: var(--primary); }
     .comanda-panel { padding: 0; overflow: hidden; }
     .comanda-items { display: flex; flex-direction: column; }
-    .comanda-item {
-      display: flex; align-items: center; gap: .85rem; padding: .85rem 1.25rem;
-      border-bottom: 1px solid var(--border-light);
-    }
-    .comanda-item:last-child { border-bottom: 0; }
-    .comanda-item-qty {
-      font-weight: 700; min-width: 2.4rem; text-align: center; color: var(--primary);
-      background: var(--primary-bg); border-radius: 8px; padding: .2rem 0; font-size: .85rem;
-    }
-    .comanda-item-info { flex: 1; min-width: 0; }
-    /* Botão de observação: alvo de toque de 44 px (uso por horas, com pressa) e legível.
-       Vazio = contorno tracejado discreto; com observação = vermelho com o texto, o mesmo
-       destaque que a cozinha vê. */
-    .obs-btn {
-      display: inline-flex; align-items: center; gap: .4rem; max-width: 100%;
-      min-height: 44px; margin-top: .35rem; padding: .35rem .8rem; cursor: pointer;
-      border: 1.5px dashed var(--border); border-radius: 12px; background: transparent;
-      color: var(--text-secondary); font: inherit; font-size: .88rem; font-weight: 600; text-align: left;
-    }
-    .obs-btn svg { flex: none; }
-    .obs-btn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .obs-btn:hover { border-color: var(--primary); color: var(--primary); }
-    .obs-btn.obs-btn-on {
-      border-style: solid; border-color: var(--danger-text);
-      background: var(--danger-bg); color: var(--danger-text);
-    }
     .sug-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border-light); }
     .sug-label { font-size: .8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
     .sug-chip { display: inline-flex; align-items: stretch; border: 1.5px solid var(--primary); border-radius: 999px; background: var(--primary-bg); overflow: hidden; max-width: 100%; }
@@ -566,6 +559,28 @@
     .sug-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
     .sug-price { color: var(--primary); white-space: nowrap; }
     .sug-x { min-width: 40px; border: 0; border-left: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); background: none; cursor: pointer; font-size: 1.1rem; color: var(--text-muted); }
+    .add-fab-spacer { height: 7rem; }
+    .add-fab {
+      position: fixed; right: 28px; bottom: 94px; z-index: 85;
+      display: inline-flex; align-items: center; gap: .5rem; height: 56px; padding: 0 1.3rem 0 1.1rem;
+      border: 0; border-radius: 999px; background: var(--primary-btn); color: #fff;
+      font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+      box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 40%, transparent);
+    }
+    .add-fab:active { transform: scale(.96); }
+    @media (max-width: 720px) {
+      .add-fab { right: 16px; bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom) + 16px + 52px + 12px); }
+      body:has(.close-bar:not([style*='display: none'])) .add-fab {
+        bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom) + 4.5rem + 14px + 52px + 12px);
+      }
+    }
+    .prod-card, .prod-list-item { position: relative; }
+    .added-badge { position: absolute; top: 6px; right: 6px; z-index: 1; min-width: 28px; padding: .1rem .5rem; border-radius: 999px; background: var(--success-text); color: #fff; font-size: .8rem; font-weight: 800; text-align: center; }
+    .prod-card.is-added, .prod-list-item.is-added { border-color: var(--success-text); }
+    .browse-hint { margin: .1rem 0 .6rem; }
+    .browse-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .75rem; padding: .6rem 0 .1rem; background: var(--surface); border-top: 1px solid var(--border-light); }
+    .browse-added-summary { font-weight: 600; font-size: .9rem; color: var(--text-secondary); }
+    .browse-footer .btn { min-height: 48px; padding: 0 1.4rem; font-weight: 700; }
     .obs-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 .2rem; max-width: 460px; }
     .obs-chip {
       min-height: 44px; padding: .4rem .9rem; border-radius: 999px; cursor: pointer;
@@ -574,10 +589,14 @@
     }
     .obs-chip.on { background: var(--danger-bg); border-color: var(--danger-text); color: var(--danger-text); }
     .obs-input { width: 100%; resize: vertical; margin-top: .5rem; }
+    /* Tela baixa (tablet/celular deitado, ainda mais com o teclado aberto): compacta. */
+    @media (max-height: 600px) {
+      .obs-chips { gap: .3rem; margin: .4rem 0 .1rem; }
+      .obs-chip { min-height: 38px; padding: .25rem .7rem; font-size: .84rem; }
+      .obs-help { display: none; }
+      .obs-input { margin-top: .35rem; }
+    }
     .comanda-item-name { font-weight: 500; }
-    .comanda-item-meta { font-size: .82rem; color: var(--text-muted); margin-top: .1rem; }
-    .comanda-item-price { font-weight: 600; font-size: .92rem; white-space: nowrap; }
-    .comanda-item.is-complement { background: var(--surface-hover); padding-left: 2.2rem; }
     .qty-wrap { display:flex;align-items:center;gap:.2rem; }
     .qty-open-btn {
       min-width:64px;height:36px;padding:0 .45rem;text-align:center;
@@ -666,29 +685,6 @@
       .header-actions .btn svg { margin-right: 0; }
     }
 
-    /* ─── Toque/mobile: alvos maiores nos itens da comanda ─── */
-    @media (hover: none), (max-width: 560px) {
-      .comanda-item { padding: .95rem 1rem; }
-      .comanda-item .icon-btn { width: 40px; height: 40px; }
-      .qty-btn { width: 40px; height: 40px; font-size: 1.05rem; }
-      .qty-open-btn { min-width: 72px; height: 44px; font-size: 1.05rem; }
-
-      /* Comanda aberta no celular: o stepper (− qtd +) + nome + preço + lixeira não cabem
-         numa linha só e o preço acabava por cima do nome (print do garçom). Aqui o item
-         vira duas linhas: nome/lixeira em cima, stepper/preço embaixo. A comanda fechada
-         (só o selo "2x") continua numa linha — é leitura, não operação. */
-      .comanda-item.is-open { flex-wrap: wrap; row-gap: .55rem; column-gap: .6rem; }
-      .comanda-item.is-open .comanda-item-info { order: 1; flex: 1 1 60%; }
-      .comanda-item.is-open > .icon-btn { order: 2; }
-      .comanda-item.is-open .qty-wrap,
-      .comanda-item.is-open .comanda-item-qty,
-      .comanda-item.is-open .comanda-item-mark { order: 3; }
-      .comanda-item.is-open .comanda-item-price { order: 4; margin-left: auto; }
-
-      /* Nome de produto comprido quebra dentro do cartão em vez de empurrar o preço. */
-      .comanda-item-name { overflow-wrap: anywhere; }
-      .comanda-item-info { min-width: 0; }
-    }
 
     /* O botão flutuante de suporte fica na mesma faixa da barra fixa "Fechar comanda".
        Sobe enquanto a barra estiver visível, como já acontece no PDV. */
@@ -720,42 +716,47 @@
     }
     .comanda-item-tags { margin-top: .2rem; }
 
-    /* ─── Legibilidade e toque (tablet + celular) ─── */
+    /* ─── Lista de pedidos: um cartão por pedido ─── */
     /* O brilho de vidro do .panel (::before, posicionado) era pintado POR CIMA do conteúdo e
-       clareava o topo da lista: o 1º item parecia desabilitado. Nesta tela quem opera por
-       horas precisa de texto nítido, então o brilho sai daqui. */
+       clareava o topo da lista. Aqui quem opera por horas precisa de texto nítido. */
     .comanda-panel::before, .comanda-add-panel::before { display: none; }
-    .comanda-item-info .comanda-item-name { font-size: 1rem; font-weight: 700; color: var(--text); }
-    .comanda-item.is-complement .comanda-item-info .comanda-item-name { font-size: .92rem; font-weight: 500; }
-    .takeaway-tag { min-height: 32px; }
+    .ped { padding: .7rem 1.1rem .75rem; border-bottom: 1px solid var(--border-light); }
+    .ped:last-child { border-bottom: 0; }
+    .ped-head { display: flex; align-items: flex-start; gap: .6rem; }
+    .ped-qty { flex: none; font-weight: 800; color: var(--primary); background: var(--primary-bg); border-radius: 8px; padding: .1rem .5rem; font-size: .9rem; }
+    .ped-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
+    .ped-name { font-size: 1.02rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+    .ped-title .kitchen-tag { margin: 0; }
+    .ped-price { flex: none; font-weight: 700; font-size: 1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ped-comps { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+    .ped-comp { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-hover); overflow: hidden; max-width: 100%; }
+    .ped-comp-name { min-height: 34px; padding: .15rem .65rem; border: 0; background: none; font: inherit; font-size: .84rem; color: var(--text-secondary); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ped-comp-name:disabled { cursor: default; }
+    .ped-comp-x { min-width: 34px; border: 0; border-left: 1px solid var(--border); background: none; color: var(--danger-text); font-size: 1.05rem; cursor: pointer; }
+    .ped-obs { margin-top: .4rem; padding: .3rem .6rem; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); font-weight: 700; font-size: .85rem; overflow-wrap: anywhere; }
+    .ped-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-top: .55rem; }
+    .ped-btn {
+      display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .3rem .8rem;
+      border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-secondary);
+      font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer;
+    }
+    .ped-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .ped-btn.ped-btn-obs { border-color: var(--danger-text); color: var(--danger-text); background: var(--danger-bg); }
+    .ped-btn.ped-btn-on { border-color: var(--success-text); color: var(--success-text); background: var(--success-bg); }
+    .ped-del { margin-left: auto; }
 
     /* Tablet e celular: alvos de toque de pelo menos 44 px. */
     @media (hover: none), (max-width: 1024px) {
-      .comanda-item .icon-btn { width: 44px; height: 44px; }
+      .ped .icon-btn { width: 44px; height: 44px; }
       .qty-btn { width: 44px; height: 44px; font-size: 1.1rem; }
-      .qty-open-btn { height: 44px; }
+      .qty-open-btn { height: 44px; min-width: 56px; }
     }
 
-    /* Celular: item principal vira um cartão em grade — nome/obs/tags + preço em cima,
-       quantidade + lixeira embaixo. Complemento fica numa linha só e enxuta. */
     @media (max-width: 720px) {
-      .comanda-item.is-open:not(.is-complement) {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "info price" "qty trash";
-        align-items: start; row-gap: .6rem; column-gap: .75rem;
-      }
-      .comanda-item.is-open:not(.is-complement) .comanda-item-info { grid-area: info; }
-      .comanda-item.is-open:not(.is-complement) .comanda-item-price { grid-area: price; margin: 0; font-size: 1.05rem; }
-      .comanda-item.is-open:not(.is-complement) .qty-wrap { grid-area: qty; }
-      .comanda-item.is-open:not(.is-complement) > .icon-btn { grid-area: trash; justify-self: end; align-self: center; }
-      .comanda-item:not(.is-complement) .obs-btn { width: 100%; justify-content: flex-start; }
-
-      .comanda-item.is-complement { padding: .6rem 1rem; }
-      .comanda-item.is-complement.is-open { flex-wrap: nowrap; gap: .5rem; align-items: center; }
-      .comanda-item.is-complement.is-open > *,
-      .comanda-item.is-complement.is-open .comanda-item-info { order: 0; }
-      .comanda-item.is-complement.is-open .comanda-item-info { flex: 1 1 auto; }
-      .comanda-item.is-complement.is-open .comanda-item-price { margin-left: 0; }
+      .ped { padding: .65rem .85rem .7rem; }
+      /* Quantidade ocupa a fileira; observação/viagem dividem o resto; lixeira à direita. */
+      .ped-actions .qty-wrap { flex: none; }
+      .ped-btn span { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
       /* "Enviar p/ cozinha" é a ação principal: largura total e com texto; as demais
          seguem em ícones logo abaixo. */
@@ -837,6 +838,14 @@
         pollTimer: null,
         browseQ: '',
         browseResults: [],
+        // Itens lançados nesta sessão do modal (id do produto → vezes), para o selo ✓ e o
+        // contador do rodapé: o toast fica por trás do modal, então o aviso precisa estar nele.
+        browseAdded: {},
+        browseAddedCount() { return Object.values(this.browseAdded).reduce((a, n) => a + n, 0); },
+        noteBrowseAdded(p) {
+          if (!this.$refs.browseDlg?.open) return;
+          this.browseAdded = { ...this.browseAdded, [p.id]: (this.browseAdded[p.id] || 0) + 1 };
+        },
         browseCategories: [],
         browseCategoryId: '',
         browseView: 'grid',
@@ -882,6 +891,7 @@
           const data = raw.data ?? raw;
           this.comanda = data;
           this.items = this.groupItems(data.items || []);
+          this.pedidos = this.agruparPedidos();
           this.qrPending = data.qr_pending || [];
           this.isOpen = data.status === 'aberta';
           // Só busca sugestão quando os produtos da comanda mudaram (o poll de 5 s não deve
@@ -1125,6 +1135,7 @@
         },
         async openBrowse() {
           this.browseQ = '';
+          this.browseAdded = {};
           this.browseResults = [];
           this.browseCategoryId = '';
           this.$refs.browseDlg.showModal();
@@ -1186,6 +1197,20 @@
             }
           }
           return flat;
+        },
+        // Um cartão por pedido: o principal + seus complementos (mesma line_group_uuid).
+        pedidos: [],
+        agruparPedidos() {
+          const out = [];
+          this.items.forEach((item, idx) => {
+            if (this.isComplement(idx) && out.length) out[out.length - 1].comps.push({ item, idx });
+            else out.push({ main: item, mainIdx: idx, comps: [] });
+          });
+          return out;
+        },
+        pedidoTotal(ped) {
+          return [ped.main, ...ped.comps.map((c) => c.item)]
+            .reduce((a, i) => a + i.unit_price_cents * i.qty, 0);
         },
         isComplement(idx) {
           const item = this.items[idx];
@@ -1317,7 +1342,7 @@
             void this.load().catch(() => {});
             return;
           }
-          if (r.ok) { this.searchQ = ''; this.itemNotes = ''; this.searchResults = []; this.pendingQty = 1; this.pendingQtyRaw = '1'; await this.load(); this.$refs.searchInput?.focus(); showToast(`${p.name} adicionado.`, 'success'); }
+          if (r.ok) { this.noteBrowseAdded(p); this.searchQ = ''; this.itemNotes = ''; this.searchResults = []; this.pendingQty = 1; this.pendingQtyRaw = '1'; await this.load(); this.$refs.searchInput?.focus(); showToast(`${p.name} adicionado.`, 'success'); }
           else showToast((await r.json().catch(()=>({}))).error ?? 'Erro ao adicionar item.', 'error');
         },
         openComplementDlg(product, groups) {
@@ -1380,7 +1405,7 @@
             this.$refs.complementDlg.close();
             this.searchQ=''; this.itemNotes=''; this.searchResults=[];
             this.pendingQty = 1; this.pendingQtyRaw = '1';
-            await this.load(); showToast(`${p.name} adicionado com complementos.`, 'success');
+            this.noteBrowseAdded(p); await this.load(); showToast(`${p.name} adicionado com complementos.`, 'success');
           } catch(e) { showToast(e.message || 'Erro ao adicionar complementos.', 'error'); }
         },
         async changeItemQty(item, dir) {
@@ -1413,13 +1438,22 @@
         obsUsadas() {
           try { return JSON.parse(localStorage.getItem('kuruk-obs-usadas') || '{}') || {}; } catch { return {}; }
         },
-        /** Base + o que a casa mais usa (aprendido no aparelho), mais usados primeiro. */
+        /**
+         * Poucos chips, sempre: base + até 3 que a casa REPETE (2+ usos — texto digitado uma
+         * vez só, como um nome ou "mesa 3", nunca vira chip). Em tela baixa (tablet deitado
+         * com teclado) cabem menos, para a caixa de texto e o botão Salvar não ficarem
+         * espremidos contra o teclado.
+         */
         chipsObs() {
           const usadas = this.obsUsadas();
-          const todas = [...new Set([...Object.keys(usadas), ...this.obsBase])];
-          const ordem = (t) => { const i = this.obsBase.indexOf(t); return i < 0 ? 999 : i; };
-          todas.sort((a, b) => (usadas[b] || 0) - (usadas[a] || 0) || ordem(a) - ordem(b));
-          return todas.slice(0, 12);
+          const baseNorm = new Set(this.obsBase.map((t) => t.toLowerCase()));
+          const max = window.innerHeight < 600 ? 6 : 9;
+          const aprendidas = Object.entries(usadas)
+            .filter(([t, n]) => n >= 2 && !baseNorm.has(t.toLowerCase()))
+            .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t);
+          const ordem = (t) => this.obsBase.indexOf(t);
+          const base = [...this.obsBase].sort((a, b) => (usadas[b] || 0) - (usadas[a] || 0) || ordem(a) - ordem(b));
+          return [...aprendidas, ...base].slice(0, max);
         },
         partesObs() {
           return this.notesDraft.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
