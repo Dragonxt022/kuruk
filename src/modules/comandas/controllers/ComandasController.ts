@@ -132,9 +132,47 @@ export const comandasController = {
     }
     if (corrigidas) notifyTableEvents();
 
+    // Informação rápida de cada mesa ocupada: há quanto tempo a comanda está aberta e quanto
+    // já foi pedido. A hora vem do histórico (`abrir_comanda`) porque `comandas` não guarda a
+    // data de abertura; sem o registro (dado antigo/sync) o campo vai nulo e a tela só omite.
+    const comandaIdsAbertas = tables
+      .map((t) => Number(t.comanda_id))
+      .filter((id) => Number.isFinite(id) && id > 0);
+    const openedAtByComanda = new Map<number, string>();
+    const totalByComanda = new Map<number, number>();
+    const itemsByComanda = new Map<number, number>();
+    if (comandaIdsAbertas.length) {
+      const marks = comandaIdsAbertas.map(() => '?').join(',');
+      const opened = storeTableRepository.raw(
+        `SELECT entity_id, MIN(created_at) AS at FROM audit_logs
+          WHERE entity = 'comanda' AND action = 'abrir_comanda' AND entity_id IN (${marks})
+          GROUP BY entity_id`,
+        ...comandaIdsAbertas.map((id) => String(id)),
+      ) as { entity_id: string; at: string }[];
+      for (const row of opened) openedAtByComanda.set(Number(row.entity_id), String(row.at));
+      const totals = storeTableRepository.raw(
+        `SELECT comanda_id, ROUND(SUM(qty * unit_price_cents)) AS total, COUNT(*) AS n
+           FROM comanda_items
+          WHERE comanda_id IN (${marks}) AND voided_at IS NULL AND deleted_at IS NULL
+          GROUP BY comanda_id`,
+        ...comandaIdsAbertas,
+      ) as { comanda_id: number; total: number; n: number }[];
+      for (const row of totals) {
+        totalByComanda.set(Number(row.comanda_id), Number(row.total) || 0);
+        itemsByComanda.set(Number(row.comanda_id), Number(row.n) || 0);
+      }
+    }
+
     res.json(tables.map((t) => {
       const comandaId = Number(t.comanda_id);
-      return { ...t, kitchen_ready_count: Number.isFinite(comandaId) && comandaId > 0 ? (readyByComanda.get(comandaId) ?? 0) : 0 };
+      const temComanda = Number.isFinite(comandaId) && comandaId > 0;
+      return {
+        ...t,
+        kitchen_ready_count: temComanda ? (readyByComanda.get(comandaId) ?? 0) : 0,
+        opened_at: temComanda ? (openedAtByComanda.get(comandaId) ?? null) : null,
+        total_cents: temComanda ? (totalByComanda.get(comandaId) ?? 0) : 0,
+        items_count: temComanda ? (itemsByComanda.get(comandaId) ?? 0) : 0,
+      };
     }));
   },
 

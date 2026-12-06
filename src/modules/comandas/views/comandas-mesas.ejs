@@ -96,11 +96,22 @@
               <%# No modo balcão não existe mesa: o mesmo ícone de balcão do menu/cards. %>
               <%- svgIcon('counter', 26, 26) %>
               <% } else { %>
-              <template x-if="t.status === 'livre'">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+              <%# Um ícone por estado, na ordem de urgência: prato pronto na mesa > quer pagar >
+                  pedido do cliente (QR) > ocupada > livre. Dá para ler a grade sem ler os selos. %>
+              <template x-if="mesaIcone(t) === 'pronto'">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M12 7v2"/><path d="M10.5 6h3"/><path d="M3 21h18"/></svg>
               </template>
-              <template x-if="t.status === 'ocupada'">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <template x-if="mesaIcone(t) === 'conta'">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+              </template>
+              <template x-if="mesaIcone(t) === 'qr'">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v3M14 21h3M21 21h.01"/></svg>
+              </template>
+              <template x-if="mesaIcone(t) === 'ocupada'">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+              </template>
+              <template x-if="mesaIcone(t) === 'livre'">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>
               </template>
               <% } %>
             </div>
@@ -120,6 +131,15 @@
             <template x-if="!kitchenReady(t) && !t.ready_for_payment_at && !(t.qr_pending_count > 0)">
               <span class="badge" :class="t.status === 'livre' ? 'ok' : 'off'" x-text="t.status === 'livre' ? 'Livre' : 'Ocupada'"></span>
             </template>
+            <%# Informação rápida: há quanto tempo a mesa está aberta e quanto já foi pedido.
+                Tempo longo ganha cor (âmbar 2 h, vermelho 1 dia) para achar comanda esquecida. %>
+            <div class="table-info" x-show="t.status !== 'livre' && (t.opened_at || t.total_cents > 0)" x-cloak>
+              <span class="table-info-time" :class="'idade-' + idadeNivel(t)" x-show="t.opened_at">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <span x-text="tempoAberta(t)"></span>
+              </span>
+              <strong class="table-info-total" x-text="brl(t.total_cents || 0)"></strong>
+            </div>
           </button>
         </div>
       </template>
@@ -415,6 +435,12 @@
     </div>
   </main>
   <style>
+    /* Informação rápida da mesa: tempo aberta + total, logo abaixo do selo. */
+    .table-info { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .4rem; font-size: .78rem; flex-wrap: wrap; }
+    .table-info-time { display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; color: var(--text-muted); }
+    .table-info-time.idade-media { color: var(--warning-text, #b45309); }
+    .table-info-time.idade-alta { color: var(--danger-text, #dc2626); }
+    .table-info-total { color: var(--primary); font-variant-numeric: tabular-nums; font-size: .9rem; }
     /* Verde de "pedido pronto": nem o vermelho de ocupada, nem o laranja de quer pagar. */
     :root { --mesa-pronto: #16a34a; --mesa-pronto-bg: color-mix(in srgb, #16a34a 13%, transparent); }
     :root[data-theme="dark"] { --mesa-pronto: #4ade80; --mesa-pronto-bg: color-mix(in srgb, #4ade80 15%, transparent); }
@@ -714,6 +740,7 @@
         generating: false,
         history: { loading: false, tableId: '', sessions: [], error: '' },
         pollTimer: null,
+        agora: Date.now(),
         canManage: !!canManage,
         dragId: null,
         dropOverId: null,
@@ -763,7 +790,7 @@
           // Reserva do SSE: se a conexão cair, a grade ainda se atualiza sozinha.
           // Em aba oculta o navegador estrangula timers; ao voltar, o listener abaixo
           // recarrega na hora em vez de esperar o próximo ciclo.
-          this.pollTimer = setInterval(() => { if (!document.hidden) this.load(); }, 5000);
+          this.pollTimer = setInterval(() => { this.agora = Date.now(); if (!document.hidden) this.load(); }, 5000);
           this.onVisible = () => { if (!document.hidden) this.load(); };
           document.addEventListener('visibilitychange', this.onVisible);
           window.addEventListener('focus', this.onVisible);
@@ -831,6 +858,40 @@
           } catch { /* mantém a última lista; o poll tenta de novo */ }
         },
         kitchenReady(t) { return (t.kitchen_ready_count || 0) > 0; },
+        // Estado que decide o ícone da mesa (do mais urgente ao menos).
+        mesaIcone(t) {
+          if (t.status === 'livre') return 'livre';
+          if (this.kitchenReady(t)) return 'pronto';
+          if (t.ready_for_payment_at) return 'conta';
+          if ((t.qr_pending_count || 0) > 0) return 'qr';
+          return 'ocupada';
+        },
+        brl(c) { return window.brl(c); },
+        // `opened_at` vem do servidor em UTC ("AAAA-MM-DD HH:MM:SS").
+        minutosAberta(t) {
+          this.agora; // dependência reativa: o texto acompanha o relógio
+          if (!t.opened_at) return null;
+          const d = new Date(String(t.opened_at).replace(' ', 'T') + 'Z');
+          if (Number.isNaN(d.getTime())) return null;
+          return Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
+        },
+        tempoAberta(t) {
+          const m = this.minutosAberta(t);
+          if (m === null) return '';
+          if (m < 1) return 'agora';
+          if (m < 60) return m + ' min';
+          const h = Math.floor(m / 60);
+          if (h < 24) return h + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '');
+          const dias = Math.floor(h / 24);
+          return dias + (dias === 1 ? ' dia' : ' dias');
+        },
+        idadeNivel(t) {
+          const m = this.minutosAberta(t);
+          if (m === null) return 'ok';
+          if (m >= 1440) return 'alta';
+          if (m >= 120) return 'media';
+          return 'ok';
+        },
         flashReady(t) { return this.flashIds.includes(t.id); },
         flashTables(ids) {
           ids.forEach((id) => {
