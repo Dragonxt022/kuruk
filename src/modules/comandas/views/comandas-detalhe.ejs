@@ -1942,6 +1942,12 @@
             this.salvandoObs = false;
           }
         },
+        // Depois de mandar tudo para a cozinha o garçom já quer a próxima mesa: volta para a
+        // grade. Fica na comanda se ainda sobrou item a enviar (ex.: lançado durante o envio).
+        voltarParaMesas() {
+          if (this.kitchenPendingCount() > 0) return;
+          window.location.href = '/app/comandas/mesas';
+        },
         async enviarCozinha() {
           // Segundo disparo enquanto o primeiro voa (duplo clique/toque, Enter): o servidor
           // responderia "nada novo" e esse retorno fecharia o modal da animação na hora.
@@ -1978,6 +1984,7 @@
                 const n = antes - this.kitchenPendingCount();
                 showToast(n === 1 ? '1 item enviado para a cozinha.' : n + ' itens enviados para a cozinha.', 'success');
                 await this.concluirEnvioAnim();
+                this.voltarParaMesas();
                 return;
               }
             }
@@ -2002,7 +2009,10 @@
             }
             // Sem recarregar, os selos continuariam "a enviar" até o próximo poll.
             await this.load().catch(() => {});
-            if (entregou) await this.concluirEnvioAnim();
+            if (entregou) {
+              await this.concluirEnvioAnim();
+              if (!unrouted.length) this.voltarParaMesas();
+            }
           } catch {
             this.fecharEnvioAnim();
             showToast('Sem conexão com o Kuruk. Tente de novo.', 'error');
