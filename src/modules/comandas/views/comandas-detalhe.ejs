@@ -129,7 +129,7 @@
         </template>
       </table>
       <div x-show="!items.length" x-cloak>
-        <%- include('partials/empty-state', { message: 'Comanda vazia — busque um produto abaixo para adicionar.' }) %>
+        <%- include('partials/empty-state', { message: 'Comanda vazia — toque em Produtos para adicionar.' }) %>
       </div>
 
       <div class="comanda-total" x-show="items.length">
@@ -154,71 +154,27 @@
       </div>
     </div>
 
-    <div class="panel comanda-add-panel" x-show="isOpen" x-cloak>
-      <h2>Adicionar item</h2>
-      <div class="combo-wrap">
-        <%# `min-width:0` no input: item flex não encolhe abaixo do tamanho intrínseco
-            por padrão, e era isso que empurrava o botão "Procurar" para fora do cartão
-            no celular (o print do garçom mostra ele colado na borda). %>
-        <div style="display:flex;gap:.5rem;min-width:0">
-          <input type="text" class="input" style="flex:1;min-width:0" x-model="searchQ"
-                 @input.debounce.60ms="searchProducts" @focus="mostrarRecentes()" @keydown.enter.prevent="quickAdd"
-                 autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
-                 placeholder="Buscar produto…" x-ref="searchInput" />
-          <button type="button" class="btn secondary" @click="openBrowse()" title="Procurar produtos">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            <span class="btn-label">Procurar</span>
-          </button>
-        </div>
-        <div class="combo-results" x-show="searchResults.length" x-cloak>
-          <template x-for="p in searchResults" :key="p.id">
-            <button type="button" class="combo-result" @click="addItem(p)">
-              <span class="combo-thumb">
-                <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" decoding="async" />
-                <template x-if="!p.image_url">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                </template>
-              </span>
-              <span style="flex:1;min-width:0;text-align:left">
-                <span style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;font-weight:600;font-size:.92rem">
-                  <span x-text="p.name"></span>
-                  <span class="kitchen-tag" x-show="p.goes_to_kitchen" x-cloak>Cozinha</span>
-                </span>
-                <span class="muted text-sm" x-text="(p.category ? p.category + ' · ' : '') + (p.sku || '')"></span>
-              </span>
-              <strong style="color:var(--primary);white-space:nowrap" x-text="brl(p.price_cents)"></strong>
-            </button>
-          </template>
-        </div>
-        <div class="comanda-qty-notes">
-          <input type="text" class="input comanda-qty-input" x-model="pendingQtyRaw" @input="pendingQty = parseQty(pendingQtyRaw)" min="0.001" step="0.001" placeholder="Qtd" title="Quantidade (ex: 0,350 kg)" />
-          <input type="text" class="input comanda-notes-input" x-model="itemNotes"
-                 maxlength="500" placeholder="Observação" title="Observação do próximo item (opcional)" />
-        </div>
-        <p class="muted text-sm" style="margin:.35rem 0 0" x-show="pendingQty !== 1">Qtd para o próximo lançamento: <strong x-text="pendingQty"></strong></p>
-      </div>
-    </div>
-
     <%# Barra flutuante UNICA do modo garçom: Produtos -> Cozinha -> Conta, nessa ordem, que é a
         ordem do atendimento. Cada ação tem um nome só e um lugar só (antes "Enviar p/ cozinha" ficava
         no topo e sumia ao rolar, "+ Produto" flutuava noutro canto e "Fechar" ficava numa terceira barra).
         Duas saídas para a conta, decididas pela permissão de venda: quem opera o caixa
         (`store.sales.create`) fecha aqui; o garçom, que não tem essa permissão, pede a conta ao caixa. %>
-    <div class="waiter-dock" x-show="isOpen" x-cloak role="toolbar" aria-label="Ações da comanda">
+    <div class="waiter-dock" :class="{ 'is-compact': dockCompacto }" x-show="isOpen" x-cloak role="toolbar" aria-label="Ações da comanda"
+         @mouseenter="expandirDock(0)" @mouseleave="expandirDock(1200)" @focusin="expandirDock(0)" @focusout="expandirDock(1200)">
       <div class="dock-total" x-show="items.length" x-cloak>
         <span x-text="items.length + (items.length === 1 ? ' item' : ' itens')"></span>
         <span class="dock-total-sep">·</span>
         <span>Total</span>
         <strong x-text="brl(total())"></strong>
       </div>
-      <button type="button" class="dock-btn dock-add" @click="openBrowse()" aria-label="Adicionar produtos">
+      <button type="button" class="dock-btn dock-add" @click="openBrowse()" aria-label="Adicionar produtos" title="Produtos">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         <span>Produtos</span>
       </button>
       <button type="button" class="dock-btn dock-kitchen" x-show="items.some((i) => i.goes_to_kitchen)" x-cloak
               :class="kitchenPendingCount() > 0 ? 'is-primary' : 'is-done'"
               @click="enviarCozinha()" :disabled="enviandoCozinha || kitchenPendingCount() === 0"
-              :aria-label="kitchenPendingCount() > 0 ? 'Enviar ' + kitchenPendingCount() + ' item(ns) novo(s) para a cozinha' : 'Todos os itens já foram para a cozinha'">
+              title="Cozinha" :aria-label="kitchenPendingCount() > 0 ? 'Enviar ' + kitchenPendingCount() + ' item(ns) novo(s) para a cozinha' : 'Todos os itens já foram para a cozinha'">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" x-show="kitchenPendingCount() > 0"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" x-show="kitchenPendingCount() === 0"><path d="M20 6 9 17l-5-5"/></svg>
         <span x-text="enviandoCozinha ? 'Enviando…' : (kitchenPendingCount() > 0 ? 'Enviar p/ cozinha' : 'Cozinha em dia')"></span>
@@ -226,13 +182,13 @@
       </button>
       <% if (user.permissions.has('store.sales.create')) { %>
       <button type="button" class="dock-btn dock-close" x-show="items.length" x-cloak
-              :class="kitchenPendingCount() > 0 ? 'is-muted' : 'is-primary'" @click="tentarConta('fechar')">
+              :class="kitchenPendingCount() > 0 ? 'is-muted' : 'is-primary'" @click="tentarConta('fechar')" title="Fechar conta" aria-label="Fechar conta">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
         <span>Fechar conta</span>
       </button>
       <% } else { %>
       <button type="button" class="dock-btn dock-close" x-show="items.length" x-cloak
-              :class="kitchenPendingCount() > 0 ? 'is-muted' : 'is-primary'" :disabled="chamandoCaixa || prontaParaPagamento" @click="tentarConta('pedir')">
+              :class="kitchenPendingCount() > 0 ? 'is-muted' : 'is-primary'" :disabled="chamandoCaixa || prontaParaPagamento" @click="tentarConta('pedir')" title="Pedir a conta" aria-label="Pedir a conta">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
         <span x-text="prontaParaPagamento ? 'Conta pedida' : (chamandoCaixa ? 'Enviando…' : 'Pedir a conta')"></span>
       </button>
@@ -1129,6 +1085,30 @@
       .ped-comps-row { display: block; background: var(--surface-hover); border-bottom: 1px solid var(--border-light); }
       .ped-comps-row td { display: block; padding: .4rem .75rem .5rem 1.1rem; border: 0; }
     }
+
+    /* Tablet/desktop: UM bloco só (botões colados, divididos por linha fina). Abre com texto e,
+       passados ~2 s, encolhe para uma pílula só de ícones; volta ao passar o mouse. */
+    @media (min-width: 721px) {
+      .waiter-dock {
+        gap: 0; width: 216px; overflow: hidden; border-radius: 28px;
+        background: var(--surface); border: 1.5px solid var(--border);
+        box-shadow: 0 8px 24px rgba(0,0,0,.16);
+        transition: width .35s ease;
+      }
+      .waiter-dock.is-compact { width: 58px; }
+      .dock-btn { width: 100%; height: 56px; border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 0 1.2rem; justify-content: center; transition: padding .35s ease, gap .35s ease, background-color .15s ease; }
+      .dock-btn + .dock-btn { border-top: 1px solid var(--border-light); }
+      .dock-btn:hover:not(:disabled):not(.is-primary) { background: var(--surface-hover); }
+      .dock-btn.is-primary { background: var(--primary-btn, var(--primary)); color: #fff; box-shadow: none; }
+      .dock-btn.is-done { background: var(--success-bg); box-shadow: none; }
+      .dock-btn.is-muted { background: transparent; }
+      .dock-btn > span:not(.dock-badge) { max-width: 170px; overflow: hidden; white-space: nowrap; transition: max-width .35s ease, opacity .2s ease; }
+      .waiter-dock.is-compact .dock-btn { padding: 0; gap: 0; }
+      .waiter-dock.is-compact .dock-btn > span:not(.dock-badge) { max-width: 0; opacity: 0; }
+      .waiter-dock.is-compact .dock-badge { position: absolute; top: 5px; right: 5px; min-width: 20px; height: 20px; font-size: .72rem; background: var(--danger, #dc2626); color: #fff; }
+      main:has(.waiter-dock.is-compact:not([style*='display: none'])) { padding-right: 96px; transition: padding-right .35s ease; }
+    }
+    @media (prefers-reduced-motion: reduce) { .dock-btn, .dock-btn > span { transition: none !important; } }
     /* Tela muito estreita: some o texto longo, fica o essencial. */
     @media (max-width: 359px) {
       .dock-btn { font-size: .7rem; }
@@ -1259,7 +1239,18 @@
         qtyDlg: { item: null, name: '', unit: 'un', fractional: false, raw: '', error: '', saving: false },
         complementDlg: { product:null, groups:[], selections:{}, mainNotes:'', errors:{} },
 
+        // Barra flutuante: abre com texto e, passados ~2 s, encolhe para só o ícone (tablet/desktop).
+        dockCompacto: false,
+        _dockTimer: null,
+        expandirDock(recolherEm) {
+          clearTimeout(this._dockTimer);
+          this.dockCompacto = false;
+          this._dockTimer = setTimeout(() => { this.dockCompacto = true; }, recolherEm || 2200);
+        },
         async init() {
+          this.expandirDock(2200);
+          // Mudou o que falta enviar: reabre por instantes para o garçom notar o novo estado.
+          this.$watch(() => this.kitchenPendingCount(), () => this.expandirDock(2200));
           this.$watch('browseResults', () => this.atualizarBrowse());
           this.$watch('browseCategoryId', () => this.atualizarBrowse());
           void this.carregarCatalogo();
