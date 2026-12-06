@@ -949,13 +949,6 @@
          suporte. Em linha ela caía no meio da lista e cobria os itens. */
       right: 20px; bottom: 96px; width: 216px;
     }
-    @media (min-width: 721px) {
-      /* Reserva a faixa da coluna: o conteúdo nunca fica por baixo dos botões. */
-      main:has(.waiter-dock:not([style*='display: none'])) { padding-right: 252px; }
-    }
-    @media (min-width: 1700px) {
-      main:has(.waiter-dock:not([style*='display: none'])) { padding-right: 0; }
-    }
     .dock-btn {
       position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
       height: 56px; padding: 0 1.2rem; border-radius: 999px; font: inherit; font-size: .98rem; font-weight: 700;
@@ -1106,7 +1099,6 @@
       .waiter-dock.is-compact .dock-btn { padding: 0; gap: 0; }
       .waiter-dock.is-compact .dock-btn > span:not(.dock-badge) { max-width: 0; opacity: 0; }
       .waiter-dock.is-compact .dock-badge { position: absolute; top: 5px; right: 5px; min-width: 20px; height: 20px; font-size: .72rem; background: var(--danger, #dc2626); color: #fff; }
-      main:has(.waiter-dock.is-compact:not([style*='display: none'])) { padding-right: 96px; transition: padding-right .35s ease; }
     }
     @media (prefers-reduced-motion: reduce) { .dock-btn, .dock-btn > span { transition: none !important; } }
     /* Tela muito estreita: some o texto longo, fica o essencial. */
