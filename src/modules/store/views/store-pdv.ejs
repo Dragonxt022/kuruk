@@ -954,6 +954,10 @@
           acima e basta escolher a próxima forma para continuar. %>
       <p class="pay-partial-hint" x-show="payments.length && remaining() > 0" x-cloak
          x-text="'Falta ' + brl(remaining()) + ' — adicione outra forma de pagamento ou volte ao PDV.'"></p>
+      <%# Excesso também merece explicação: sem esta linha o campo de valor abria vazio
+          (o restante é zero) e o operador não entendia por que não conseguia lançar. %>
+      <p class="pay-partial-hint" x-show="payments.length && remaining() < 0" x-cloak
+         x-text="'Pagamentos somam ' + brl(paidSum()) + ' — ' + brl(Math.abs(remaining())) + ' acima do total. Edite ou remova um pagamento para finalizar.'"></p>
 
       <%# Pagamentos já lançados: permite conferir, corrigir ou remover sem sair da
           modal. A lista é curta de propósito — o resumo completo fica no PDV. %>
@@ -1960,6 +1964,8 @@
           for (let i = 0; i < prices.length && i < lines.length; i++) {
             lines[i].price_cents = prices[i].unitCents;
           }
+          // Mudança de cliente/tabela pode baixar o total com pagamentos já lançados.
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
         },
 
@@ -1984,6 +1990,7 @@
           const step = this.qtyUnitStep(i.unit);
           const min = this.isFractionalUnit(i.unit) ? 0.001 : 1;
           i.qty = Math.max(min, Math.round((Number(i.qty) - step) * 1000) / 1000);
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
           this.repriceCart();
         },
@@ -2105,6 +2112,7 @@
           // Antes o total usava 0,2345 kg enquanto a tela mostrava 0,235 kg, e o
           // valor saía alguns centavos diferente do que o operador via.
           item.qty = this.qtyDlg.fractional ? Math.round(qty * 1000) / 1000 : qty;
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
           this.repriceCart();
           this.$refs.qtyDlg.close();
@@ -2186,6 +2194,7 @@
           if (this.pinRequiredForRemove()) { this.openPinConfirm(idx); return; }
           this.cart.splice(idx, 1);
           this.resetPaymentsIfEmpty();
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
         },
         // Pagamentos lançados não podem sobreviver ao carrinho vazio: sem isso a tela
@@ -2215,6 +2224,7 @@
           if (body.ok) {
             this.cart.splice(this.pendingRemoveIdx, 1);
             this.resetPaymentsIfEmpty();
+            this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
             this.persistSlots();
             this.$refs.pinDlg.close();
           } else {
@@ -2277,6 +2287,10 @@
           }
           this.discountReason = reason;
           this.$refs.value.close();
+          // O novo total pode ficar abaixo do que já foi lançado (desconto ou
+          // acréscimo reduzido). Devolve a diferença aos pagamentos antes de voltar
+          // ao PDV, senão o resumo fica em "Excedente" e a venda trava.
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.focusSearch();
           this.persistSlots();
         },
@@ -2341,6 +2355,37 @@
         moneyInput(cents) { return (Math.max(0, Math.round(cents || 0)) / 100).toFixed(2).replace('.', ','); },
         paidSum() { return this.payments.reduce((a, p) => a + p.amountCents, 0); },
         remaining() { return this.total() - this.paidSum(); },
+        // Desconto (ou redução de preço de uma linha) aplicado depois de lançar os
+        // pagamentos deixava o total menor que a soma paga: o resumo virava "Excedente"
+        // e o botão de finalizar ficava desabilitado, como se o operador tivesse errado
+        // a conta. Aqui a diferença volta para os pagamentos, do último para o primeiro,
+        // até fechar o novo total. Em dinheiro o valor recebido fica intacto — a
+        // diferença aparece como troco. Cobrança aprovada na maquininha (Point) e pontos
+        // de fidelidade não são mexidos: o valor veio de uma cobrança/saldo reais.
+        reconcilePaymentsToTotal() {
+          let excess = this.paidSum() - this.total();
+          if (excess <= 0) return { adjusted: 0, excess: 0 };
+          let adjusted = 0;
+          for (let i = this.payments.length - 1; i >= 0 && excess > 0; i--) {
+            const p = this.payments[i];
+            if (!p || p.pointOrderUuid || this.methodType(p.methodId) === 'fidelidade') continue;
+            const take = Math.min(Number(p.amountCents) || 0, excess);
+            if (take <= 0) continue;
+            p.amountCents -= take;
+            excess -= take;
+            adjusted += take;
+            if (p.amountCents <= 0) this.payments.splice(i, 1);
+          }
+          return { adjusted, excess: Math.max(0, excess) };
+        },
+        notifyReconciledPayments({ adjusted, excess }) {
+          if (adjusted > 0) {
+            showToast('Pagamentos ajustados em ' + this.brl(adjusted) + ' para fechar o novo total.', 'info');
+          }
+          if (excess > 0) {
+            showToast('Ainda há ' + this.brl(excess) + ' pagos além do total. Edite ou estorne esse pagamento para finalizar.', 'warning');
+          }
+        },
         customerRequiredType(type) {
           return type === 'prazo' || type === 'convenio' || type === 'credito_loja' || type === 'fidelidade';
         },
@@ -2361,7 +2406,7 @@
         finalizeHint() {
           if (!this.cart.length) return 'Adicione itens à venda.';
           if (this.remaining() > 0) return 'Faltam ' + this.brl(this.remaining()) + ' para finalizar.';
-          if (this.remaining() < 0) return 'Há excedente de ' + this.brl(-this.remaining()) + '. Ajuste o pagamento.';
+          if (this.remaining() < 0) return 'Há excedente de ' + this.brl(-this.remaining()) + '. Edite ou remova um pagamento.';
           if (this.payments.some((p) => this.customerRequiredType(this.methodType(p.methodId)) && !this.customerId)) {
             return 'Selecione o cliente para esta forma de pagamento.';
           }
@@ -2630,6 +2675,9 @@
           if (cents < 0) { this.priceDlg.error = 'Valor inválido.'; return; }
           i.price_cents = cents;
           i.priceOverridden = true;
+          // Preço por item também é desconto: se a linha baixar depois do pagamento
+          // lançado, o excedente precisa voltar para os pagamentos.
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
           this.$refs.priceDlg.close();
           this.focusSearch();

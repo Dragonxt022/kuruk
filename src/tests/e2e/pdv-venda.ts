@@ -34,6 +34,7 @@ interface ProdutoRow {
 interface SaleRow {
   id: number;
   total_cents: number;
+  discount_cents: number;
   status: string;
 }
 
@@ -124,7 +125,7 @@ async function main(): Promise<void> {
       'pagamento parcial mantém a modal aberta',
       (await page.locator('dialog[x-ref="pay"]').getAttribute('open')) !== null,
     );
-    const falta = (await page.locator('.pay-partial-hint').innerText()).trim();
+    const falta = (await page.locator('.pay-partial-hint:visible').innerText()).trim();
     reporter.check('modal mostra o valor que falta', falta.includes('4,00'), falta);
     await snap(page, SHOTS, 'pagamento-parcial');
 
@@ -143,6 +144,29 @@ async function main(): Promise<void> {
     reporter.check('botão finalizar venda habilita', await confirmar.isEnabled());
     await snap(page, SHOTS, 'pagamento-dinheiro');
 
+    // ─── Desconto depois do pagamento ───
+    // Regressão: o desconto reduz o total, mas os pagamentos já lançados ficavam com o
+    // valor antigo. O resumo virava "Excedente" e o botão de finalizar desabilitava,
+    // mesmo com a conta certa. O PDV precisa devolver a diferença aos pagamentos.
+    reporter.section('Desconto depois do pagamento');
+    const DESCONTO_CENTS = 100;
+    await page.locator('button[aria-label="Aplicar desconto"]').click();
+    await page.waitForSelector('dialog[x-ref="value"][open]', { state: 'visible', timeout: 8000 });
+    await page.locator('dialog[x-ref="value"] input[type="text"]').first().fill('1,00');
+    await page.locator('dialog[x-ref="value"] button:has-text("Aplicar")').click();
+    await wait(page, 500);
+
+    const totalComDesconto = (await page.locator('.pdv-total-row.final .value').innerText()).trim();
+    reporter.check(
+      'total reflete o desconto',
+      totalComDesconto === 'R$ 6,00',
+      `${totalComDesconto} (esperado R$ 6,00 a partir de ${PRECO_CENTS})`,
+    );
+    const restanteComDesconto = (await page.locator('.pdv-total-row.remaining .value').innerText()).trim();
+    reporter.check('desconto não deixa excedente', restanteComDesconto === 'R$ 0,00', restanteComDesconto);
+    reporter.check('botão finalizar continua habilitado após o desconto', await confirmar.isEnabled());
+    await snap(page, SHOTS, 'desconto-apos-pagamento');
+
     await confirmar.click();
     await page.waitForSelector('dialog[x-ref="postSale"][open]', { state: 'visible', timeout: 10000 });
     reporter.check(
@@ -156,8 +180,10 @@ async function main(): Promise<void> {
     // ─── Conferência pela API ───
     reporter.section('Conferência na API');
     const vendas = await unwrap<SaleRow[]>(await api(base, '/api/store/sales', {}, admin));
-    const venda = vendas.find((v) => v.total_cents === PRECO_CENTS && v.status === 'concluida');
+    const VENDA_CENTS = PRECO_CENTS - DESCONTO_CENTS;
+    const venda = vendas.find((v) => v.total_cents === VENDA_CENTS && v.status === 'concluida');
     reporter.check('venda registrada com o total correto', !!venda, `total=${venda?.total_cents}`);
+    reporter.check('desconto registrado na venda', venda?.discount_cents === DESCONTO_CENTS, String(venda?.discount_cents));
     const carrinhoVazio = await page.locator('.cart-items').innerText();
     reporter.check('carrinho é limpo após a venda', !carrinhoVazio.includes('Refrigerante Lata'));
 
@@ -167,7 +193,7 @@ async function main(): Promise<void> {
     reporter.check('caixa continua aberto', caixa.open === true);
     reporter.check(
       'esperado na gaveta = fundo + venda',
-      caixa.expectedCents === FUNDO_CENTS + PRECO_CENTS,
+      caixa.expectedCents === FUNDO_CENTS + VENDA_CENTS,
       `${caixa.expectedCents}`,
     );
 
