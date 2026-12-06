@@ -78,7 +78,7 @@
             dentro do cartão em vez de uma linha cada, e as ações ficam numa fileira só —
             com muitos itens a lista continua legível. O preço do cartão é o do pedido todo. %>
         <template x-for="ped in pedidos" :key="ped.main.id">
-          <article class="ped" :class="{ 'is-open': isOpen }">
+          <article class="ped" :class="{ 'is-open': isOpen, 'is-pending': ped.main.goes_to_kitchen && !ped.main.kitchen_sent, 'is-obs': ped.main.notes }">
             <div class="ped-head">
               <span class="ped-qty" x-show="!isOpen" x-text="fmtQty(ped.main.qty) + '×'"></span>
               <div class="ped-title">
@@ -675,7 +675,12 @@
       animation: envio-pop .28s cubic-bezier(.2,.9,.3,1.2);
     }
     dialog.envio-dlg::backdrop { background: rgba(15,23,42,.55); }
+    /* No celular o app.css transforma todo <dialog> em folha inferior; este é uma cena, fica no meio. */
+    @media (max-width: 540px) {
+      dialog.envio-dlg[open] { inset: 0; margin: auto; width: min(440px, 92vw) !important; max-width: 92vw !important; max-height: none; border: 1px solid var(--border-light); border-radius: 24px; padding: 0; height: fit-content; }
+    }
     @keyframes envio-pop { from { opacity: 0; transform: scale(.85) translateY(10px); } to { opacity: 1; transform: none; } }
+    dialog.envio-dlg, dialog.envio-dlg:focus, dialog.envio-dlg:focus-visible { outline: none; }
     .envio-body { padding: 1.4rem 1.2rem 1rem; text-align: center; color: var(--text-secondary); }
     .envio-scene { width: 100%; height: auto; display: block; color: var(--text); }
     .envio-check {
@@ -722,7 +727,7 @@
     .prod-card, .prod-list-item { cursor: pointer; text-align: left; font: inherit; color: inherit; }
     .card-minus { position: absolute; top: 6px; left: 6px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--danger-text, #dc2626); background: var(--surface); color: var(--danger-text, #dc2626); font-size: 1.7rem; line-height: 1; font-weight: 800; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: 0 0 .2rem; }
     .card-minus:active { transform: scale(.92); }
-    .prod-list-right { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
+    .browse-dlg .prod-list-right { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: .45rem; }
     .prod-list-right .prod-price { min-width: 5.2rem; text-align: right; }
     .card-minus.in-list, .added-badge.in-list { position: static; box-shadow: none; flex: none; }
     .card-minus.in-list { width: 44px; height: 44px; }
@@ -957,6 +962,80 @@
     }
     @media (max-width: 560px) {
       .comanda-qr-pending { flex-direction: column; align-items: stretch; }
+    }
+
+    /* ═══ Acabamento profissional: celular e tablet ═══ */
+    /* Pedidos viram cartões separados (borda + raio + sombra leve), não uma lista de linhas soltas. */
+    .comanda-panel { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+    .comanda-items { gap: .6rem; padding: 0; }
+    .ped { position: relative; background: var(--surface); border: 1px solid var(--border-light); border-radius: 16px; padding: .85rem 1rem .9rem; box-shadow: 0 1px 2px rgba(0,0,0,.04); overflow: hidden; }
+    .ped:last-child { border-bottom: 1px solid var(--border-light); }
+    /* Faixa de estado à esquerda: âmbar = ainda não foi para a cozinha. Leitura de relance. */
+    .ped.is-pending::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--warning-text, #d97706); }
+    .ped.is-pending { padding-left: 1.2rem; }
+    .ped-name { font-size: 1.06rem; line-height: 1.25; }
+    .ped-price { font-size: 1.06rem; }
+    .ped-actions { display: grid; grid-template-columns: auto 1fr 1fr auto; grid-template-areas: "qty obs via del"; align-items: center; gap: .5rem; margin-top: .7rem; padding-top: .7rem; border-top: 1px dashed var(--border-light); }
+    .ped-actions > .qty-wrap { grid-area: qty; justify-self: start; }
+    .ped-actions > .ped-btn:nth-of-type(1) { grid-area: obs; }
+    .ped-actions > .ped-btn:nth-of-type(2) { grid-area: via; }
+    .ped-actions > .ped-del { grid-area: del; margin-left: 0; }
+    .ped-btn { justify-content: center; min-width: 0; }
+    .ped-btn span { max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qty-wrap { background: var(--surface-hover); border-radius: 12px; padding: 2px; gap: 0; }
+    .qty-wrap .qty-btn, .qty-wrap .qty-open-btn { border-color: transparent; background: transparent; }
+    .qty-wrap .qty-open-btn { min-width: 44px; font-size: 1.05rem; }
+    .comanda-total { margin-top: .6rem; border: 1px solid var(--border-light); border-radius: 16px; background: var(--surface); padding: .9rem 1.1rem; }
+    .comanda-total strong { font-size: 1.4rem; }
+    /* Sugestões: uma fileira rolável (não quebra em 3 linhas e não empurra a tela). */
+    .sug-bar { flex-wrap: nowrap; overflow-x: auto; margin-top: .6rem; padding: .1rem 0 .3rem; border-top: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .sug-bar::-webkit-scrollbar { display: none; }
+    .sug-label, .sug-chip { flex: none; }
+    .comanda-add-panel { border-radius: 16px; }
+
+    /* Tablet: dois pedidos por linha aproveitam a largura em vez de linhas esticadas. */
+    @media (min-width: 721px) and (max-width: 1099px) {
+      /* Tablet em pé: uma coluna, mas botões com largura fixa (não esticam por 700 px). */
+      .ped-actions { grid-template-columns: auto minmax(0, 190px) minmax(0, 190px) 1fr; }
+      .ped-actions > .ped-del { justify-self: end; }
+    }
+    @media (min-width: 1100px) and (max-width: 1500px) {
+      /* Tablet deitado / tela média: dois pedidos por linha. */
+      .comanda-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    }
+    @media (min-width: 721px) {
+      /* O "+ Produto" flutuante ocupa o canto direito; a ação fica à esquerda dele. */
+      .close-bar { padding-right: 11rem; }
+    }
+    /* Celular: duas fileiras de ação, botões largos com texto inteiro. */
+    @media (max-width: 720px) {
+      .ped { padding: .8rem .9rem .85rem; }
+      .ped.is-pending { padding-left: 1.1rem; }
+      .ped-actions { grid-template-columns: 1fr 1fr; grid-template-areas: "qty del" "obs via"; row-gap: .55rem; }
+      .ped-actions > .ped-del { justify-self: end; }
+      .ped-btn { min-height: 46px; }
+      .comanda-header h1 { font-size: 1.5rem; }
+      /* Ações secundárias do cabeçalho: grade de 4, ícone + rótulo curto. */
+      .header-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+      .header-actions .btn:first-child { grid-column: 1 / -1; }
+      .header-actions .btn:not(:first-child) { width: auto; height: 56px; flex-direction: column; gap: .15rem; padding: .3rem .1rem; font-size: .72rem; font-weight: 600; }
+      .header-actions .btn:not(:first-child) .btn-label { display: block; }
+      .header-actions .btn:not(:first-child) svg { margin: 0; }
+    }
+    /* Celular: "+ Produto" vira botão da barra de baixo, ao lado de "Fechar comanda" — não flutua
+       mais por cima das ações dos cartões. */
+    @media (max-width: 720px) {
+      body:has(.close-bar:not([style*='display: none'])) .add-fab {
+        left: 1rem; right: auto; height: 50px; padding: 0 1rem; border-radius: 12px; z-index: 90; font-size: .95rem;
+        bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom) + .75rem);
+        box-shadow: none; background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary);
+      }
+      body:has(.close-bar:not([style*='display: none'])) .close-bar { padding-left: 9.2rem; }
+      body:has(.close-bar:not([style*='display: none'])) .close-bar .btn { min-height: 50px; }
+    }
+    @media (max-width: 560px) {
+      .header-actions .btn:not(:first-child) .btn-label { display: block; }
+      .header-actions .btn:not(:first-child) { width: auto; height: 56px; }
     }
   </style>
   <script nonce="<%= cspNonce %>">
