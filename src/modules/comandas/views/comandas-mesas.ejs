@@ -69,11 +69,33 @@
       </div>
     </div>
 
-    <div class="tables-grid" x-ref="grid" x-show="tables.length">
-      <template x-for="t in tables" :key="t.id">
+    <%# Filtro e ordem da grade (preferência do aparelho). Em qualquer vista diferente da
+        padrão o arrastar-para-reordenar fica desligado, para não gravar uma ordem filtrada. %>
+    <div class="mesas-vista" x-show="tables.length" x-cloak>
+      <div class="mesas-chips" role="group" aria-label="Filtrar por estado">
+        <template x-for="f in filtros" :key="f.id">
+          <button type="button" class="mesas-chip" :class="{ ativo: vista.filtro === f.id, 'chip-alerta': f.alerta && contar(f.id) > 0 }"
+                  :aria-pressed="vista.filtro === f.id ? 'true' : 'false'" @click="setFiltro(f.id)">
+            <span x-text="f.label"></span><b x-text="contar(f.id)"></b>
+          </button>
+        </template>
+      </div>
+      <label class="mesas-ordem">
+        <span>Ordem</span>
+        <select x-model="vista.ordem" @change="salvarVista()" aria-label="Ordem das mesas">
+          <option value="padrao">Padrão</option>
+          <option value="tempo">Mais tempo aberta</option>
+          <option value="urgencia">Mais urgentes primeiro</option>
+        </select>
+      </label>
+    </div>
+    <p class="muted text-sm mesas-vazio-filtro" x-show="tables.length && !visibleTables().length" x-cloak>Nenhuma mesa neste filtro.</p>
+
+    <div class="tables-grid" x-ref="grid" x-show="tables.length && visibleTables().length">
+      <template x-for="t in visibleTables()" :key="t.id">
         <div class="table-card"
              :data-id="t.id"
-             :class="[t.status === 'livre' ? 'table-livre' : 'table-ocupada', t.ready_for_payment_at ? 'table-quer-pagar' : '', kitchenReady(t) ? 'table-pedido-pronto' : '', flashReady(t) ? 'table-pronto-flash' : '', canManage ? 'drag-enabled' : '', dragId === t.id ? 'dragging' : '', dropOverId === t.id ? 'drop-target' : '']"
+             :class="[t.status === 'livre' ? 'table-livre' : 'table-ocupada', t.ready_for_payment_at ? 'table-quer-pagar' : '', kitchenReady(t) ? 'table-pedido-pronto' : '', flashReady(t) ? 'table-pronto-flash' : '', reordenavel() ? 'drag-enabled' : '', dragId === t.id ? 'dragging' : '', dropOverId === t.id ? 'drop-target' : '']"
              @pointerdown="onCardPointerDown($event, t)">
           <% if (user.permissions.has('comandas.tables.manage')) { %>
           <button type="button" class="icon-btn table-remove" x-show="t.status === 'livre'"
@@ -435,6 +457,20 @@
     </div>
   </main>
   <style>
+    /* Filtro por estado + ordem */
+    .mesas-vista { display: flex; align-items: center; justify-content: space-between; gap: .6rem .9rem; flex-wrap: wrap; margin: .1rem 0 .8rem; }
+    .mesas-chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .mesas-chip {
+      display: inline-flex; align-items: center; gap: .4rem; min-height: 38px; padding: 0 .8rem;
+      border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface);
+      font: inherit; font-size: .84rem; font-weight: 600; color: var(--text-secondary); cursor: pointer;
+    }
+    .mesas-chip b { min-width: 1.4rem; padding: .05rem .4rem; border-radius: 999px; background: var(--surface-hover); font-size: .76rem; text-align: center; font-variant-numeric: tabular-nums; }
+    .mesas-chip.ativo { border-color: var(--primary); background: var(--primary-bg); color: var(--primary); }
+    .mesas-chip.chip-alerta b { background: var(--primary); color: #fff; }
+    .mesas-ordem { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; color: var(--text-muted); font-weight: 600; }
+    .mesas-ordem select { min-height: 38px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; padding: 0 .6rem; }
+    .mesas-vazio-filtro { padding: 1.2rem 0; text-align: center; }
     /* Informação rápida da mesa: tempo aberta + total, logo abaixo do selo. */
     .table-info { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .4rem; font-size: .78rem; flex-wrap: wrap; }
     .table-info-time { display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; color: var(--text-muted); }
@@ -857,6 +893,48 @@
             }
           } catch { /* mantém a última lista; o poll tenta de novo */ }
         },
+        // ── Filtro e ordem da grade ──
+        filtros: [
+          { id: 'todas', label: 'Todas' },
+          { id: 'ocupadas', label: 'Ocupadas' },
+          { id: 'conta', label: 'Quer pagar', alerta: true },
+          { id: 'pronto', label: 'Pedido pronto', alerta: true },
+          { id: 'livres', label: 'Livres' },
+        ],
+        vista: (() => {
+          const base = { filtro: 'todas', ordem: 'padrao' };
+          try { return Object.assign(base, JSON.parse(localStorage.getItem('kuruk:mesas-vista') || '{}')); } catch { return base; }
+        })(),
+        salvarVista() { try { localStorage.setItem('kuruk:mesas-vista', JSON.stringify(this.vista)); } catch { /* sem storage */ } },
+        setFiltro(id) { this.vista.filtro = id; this.salvarVista(); },
+        passaFiltro(t, id) {
+          if (id === 'ocupadas') return t.status !== 'livre';
+          if (id === 'livres') return t.status === 'livre';
+          if (id === 'conta') return !!t.ready_for_payment_at;
+          if (id === 'pronto') return this.kitchenReady(t);
+          return true;
+        },
+        contar(id) { return this.tables.filter((t) => this.passaFiltro(t, id)).length; },
+        // Só dá para reordenar arrastando na vista padrão (todas, ordem padrão).
+        reordenavel() { return this.canManage && this.vista.filtro === 'todas' && this.vista.ordem === 'padrao'; },
+        visibleTables() {
+          let lista = this.tables.filter((t) => this.passaFiltro(t, this.vista.filtro));
+          if (this.vista.ordem === 'tempo') {
+            lista = lista.slice().sort((a, b) => {
+              const ma = a.status === 'livre' ? -1 : (this.minutosAberta(a) ?? 0);
+              const mb = b.status === 'livre' ? -1 : (this.minutosAberta(b) ?? 0);
+              return mb - ma || (a.sort_order || 0) - (b.sort_order || 0);
+            });
+          } else if (this.vista.ordem === 'urgencia') {
+            const peso = { pronto: 0, conta: 1, qr: 2, ocupada: 3, livre: 4 };
+            lista = lista.slice().sort((a, b) => {
+              const d = peso[this.mesaIcone(a)] - peso[this.mesaIcone(b)];
+              if (d) return d;
+              return (this.minutosAberta(b) ?? 0) - (this.minutosAberta(a) ?? 0) || (a.sort_order || 0) - (b.sort_order || 0);
+            });
+          }
+          return lista;
+        },
         kitchenReady(t) { return (t.kitchen_ready_count || 0) > 0; },
         // Estado que decide o ícone da mesa (do mais urgente ao menos).
         mesaIcone(t) {
@@ -1101,7 +1179,7 @@
           this.$refs.somDlg.close();
         },
         onCardPointerDown(e, t) {
-          if (!this.canManage || e.pointerType === 'mouse' && e.button !== 0) return;
+          if (!this.reordenavel() || e.pointerType === 'mouse' && e.button !== 0) return;
           const card = e.currentTarget;
           /* Um arraste que não gerou clique deixa o supressor armado; sem desarmá-lo
              aqui, ele engoliria este novo toque no mesmo card. */
