@@ -97,7 +97,7 @@
                         :title="ped.main.notes ? 'Editar observação' : 'Adicionar observação'"
                         :aria-label="ped.main.notes ? 'Editar observação de ' + ped.main.product_name : 'Adicionar observação a ' + ped.main.product_name">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                  <span x-text="ped.main.notes ? 'Editar obs.' : 'Obs.'"></span>
+                  <span>Obs.</span>
                 </button>
                 <button type="button" class="ped-btn" :class="{ 'ped-btn-on': ped.main.para_viagem }" @click="toggleTakeaway(ped.main)"
                         :aria-pressed="ped.main.para_viagem ? 'true' : 'false'"
@@ -160,7 +160,7 @@
         Duas saídas para a conta, decididas pela permissão de venda: quem opera o caixa
         (`store.sales.create`) fecha aqui; o garçom, que não tem essa permissão, pede a conta ao caixa. %>
     <div class="waiter-dock" :class="{ 'is-compact': dockCompacto }" x-show="isOpen" x-cloak role="toolbar" aria-label="Ações da comanda"
-         @mouseenter="expandirDock(0)" @mouseleave="expandirDock(1200)" @focusin="expandirDock(0)" @focusout="expandirDock(1200)">
+         @click.capture="marcarDockVisto()" @mouseenter="expandirDock(0)" @mouseleave="expandirDock(1200)" @focusin="expandirDock(0)" @focusout="expandirDock(1200)">
       <div class="dock-total" x-show="items.length" x-cloak>
         <span x-text="items.length + (items.length === 1 ? ' item' : ' itens')"></span>
         <span class="dock-total-sep">·</span>
@@ -1062,19 +1062,23 @@
       /* Celular: cada pedido vira uma grade — nome e valor em cima; quantidade e ações embaixo. */
       .ped-table, .ped-table tbody { display: block; }
       .ped-table thead { display: none; }
-      .ped-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem .5rem; padding: .55rem .75rem; border-bottom: 1px solid var(--border-light); }
+      /* Fileira 1: nome + valor. Fileira 2: quantidade + ações (quebra sozinha se faltar largura). */
+      .ped-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; padding: .55rem .75rem; border-bottom: 1px solid var(--border-light); }
       .ped-group:last-child .ped-row, .ped-group:last-child .ped-comps-row { border-bottom: 0; }
       .ped-row > td { display: block; padding: 0; border: 0; }
       .ped-group.is-pending .pt-main { box-shadow: none; padding-left: 0; }
       .ped-group.is-pending .ped-row { box-shadow: inset 4px 0 0 var(--warning-text, #d97706); padding-left: 1rem; }
-      .pt-main { grid-row: 1; grid-column: 1; }
-      .pt-price { grid-row: 1; grid-column: 2; align-self: start; }
-      /* Quantidade à esquerda e ações à direita na mesma fileira (células sobrepostas de propósito). */
-      .pt-qty { grid-row: 2; grid-column: 1 / -1; justify-self: start; text-align: left; }
-      .pt-act { grid-row: 2; grid-column: 1 / -1; justify-self: end; display: flex; align-items: center; gap: .35rem; justify-content: flex-end; }
+      .pt-main { order: 1; flex: 1 1 calc(100% - 110px); min-width: 0; }
+      .pt-price { order: 2; flex: 0 0 auto; align-self: flex-start; }
+      .pt-qty { order: 3; flex: 0 0 auto; text-align: left; }
+      .pt-act { order: 4; flex: 1 1 auto; display: flex; align-items: center; gap: .3rem; justify-content: flex-end; }
       .pt-act .ped-btn, .pt-act .ped-del { margin: 0; }
-      .pt-act .ped-btn { width: 44px; min-height: 44px; padding: 0; }
-      .pt-act .ped-btn span { display: none; }
+      /* Texto no lugar do ícone: "Obs." e "Viagem" dizem mais que um desenho para quem usa com o dedo. */
+      .pt-act .ped-btn { width: auto; min-height: 44px; padding: 0 .65rem; font-size: .8rem; }
+      .pt-act .ped-btn svg { display: none; }
+      .pt-act .ped-btn span { display: inline; max-width: none; }
+      .pt-qty .qty-btn { width: 40px; height: 44px; }
+      .pt-qty .qty-open-btn { min-width: 38px; }
       .ped-comps-row { display: block; background: var(--surface-hover); border-bottom: 1px solid var(--border-light); }
       .ped-comps-row td { display: block; padding: .4rem .75rem .5rem 1.1rem; border: 0; }
     }
@@ -1234,9 +1238,18 @@
         // Barra flutuante: abre com texto e, passados ~2 s, encolhe para só o ícone (tablet/desktop).
         dockCompacto: false,
         _dockTimer: null,
+        // Na primeira vez a barra fica aberta (com texto) até o garçom tocar em algum botão; só
+        // depois passa a encolher sozinha. Evita ícones sem rótulo para quem nunca os viu.
+        dockVisto: (() => { try { return localStorage.getItem('kuruk.comanda.dockVisto') === '1'; } catch { return true; } })(),
+        marcarDockVisto() {
+          if (this.dockVisto) return;
+          this.dockVisto = true;
+          try { localStorage.setItem('kuruk.comanda.dockVisto', '1'); } catch { /* sem storage: segue */ }
+        },
         expandirDock(recolherEm) {
           clearTimeout(this._dockTimer);
           this.dockCompacto = false;
+          if (!this.dockVisto) return;
           this._dockTimer = setTimeout(() => { this.dockCompacto = true; }, recolherEm || 2200);
         },
         async init() {
