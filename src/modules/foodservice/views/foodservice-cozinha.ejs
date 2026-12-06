@@ -1143,8 +1143,8 @@
          */
         gridCols() {
           const cols = this.visibleColumns();
-          if (cols.every((c) => !this.byStatus(c.status).length)) return '';
-          return 'grid-template-columns: ' + cols.map((c) => (this.byStatus(c.status).length ? 'minmax(260px, 1.7fr)' : 'minmax(120px, .55fr)')).join(' ') + ';';
+          if (cols.every((c) => !this.byStatus(c.status).length)) return {};
+          return { 'grid-template-columns': cols.map((c) => (this.byStatus(c.status).length ? 'minmax(260px, 1.7fr)' : 'minmax(120px, .55fr)')).join(' ') };
         },
         visibleColumns() {
           return this.columns.filter((c) => c.status !== 'entregue' || this.showEntregues);
