@@ -28,7 +28,7 @@
             a cozinha só vê o que o garçom confirmar aqui. %>
         <%# Só os itens ainda não enviados contam: depois do primeiro envio o botão fica
             desabilitado em vez de reenviar a comanda inteira para a cozinha. %>
-        <button type="button" class="btn secondary" @click="enviarCozinha()"
+        <button type="button" class="btn" :class="{ secondary: kitchenPendingCount() === 0 }" @click="enviarCozinha()"
                 :disabled="enviandoCozinha || kitchenPendingCount() === 0"
                 :title="kitchenPendingCount()
                   ? 'Enviar ' + kitchenPendingCount() + ' item(ns) novo(s) para o painel da cozinha'
@@ -719,6 +719,54 @@
       max-height: 260px;
     }
     .comanda-item-tags { margin-top: .2rem; }
+
+    /* ─── Legibilidade e toque (tablet + celular) ─── */
+    /* O brilho de vidro do .panel (::before, posicionado) era pintado POR CIMA do conteúdo e
+       clareava o topo da lista: o 1º item parecia desabilitado. Nesta tela quem opera por
+       horas precisa de texto nítido, então o brilho sai daqui. */
+    .comanda-panel::before, .comanda-add-panel::before { display: none; }
+    .comanda-item-info .comanda-item-name { font-size: 1rem; font-weight: 700; color: var(--text); }
+    .comanda-item.is-complement .comanda-item-info .comanda-item-name { font-size: .92rem; font-weight: 500; }
+    .takeaway-tag { min-height: 32px; }
+
+    /* Tablet e celular: alvos de toque de pelo menos 44 px. */
+    @media (hover: none), (max-width: 1024px) {
+      .comanda-item .icon-btn { width: 44px; height: 44px; }
+      .qty-btn { width: 44px; height: 44px; font-size: 1.1rem; }
+      .qty-open-btn { height: 44px; }
+    }
+
+    /* Celular: item principal vira um cartão em grade — nome/obs/tags + preço em cima,
+       quantidade + lixeira embaixo. Complemento fica numa linha só e enxuta. */
+    @media (max-width: 720px) {
+      .comanda-item.is-open:not(.is-complement) {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "info price" "qty trash";
+        align-items: start; row-gap: .6rem; column-gap: .75rem;
+      }
+      .comanda-item.is-open:not(.is-complement) .comanda-item-info { grid-area: info; }
+      .comanda-item.is-open:not(.is-complement) .comanda-item-price { grid-area: price; margin: 0; font-size: 1.05rem; }
+      .comanda-item.is-open:not(.is-complement) .qty-wrap { grid-area: qty; }
+      .comanda-item.is-open:not(.is-complement) > .icon-btn { grid-area: trash; justify-self: end; align-self: center; }
+      .comanda-item:not(.is-complement) .obs-btn { width: 100%; justify-content: flex-start; }
+
+      .comanda-item.is-complement { padding: .6rem 1rem; }
+      .comanda-item.is-complement.is-open { flex-wrap: nowrap; gap: .5rem; align-items: center; }
+      .comanda-item.is-complement.is-open > *,
+      .comanda-item.is-complement.is-open .comanda-item-info { order: 0; }
+      .comanda-item.is-complement.is-open .comanda-item-info { flex: 1 1 auto; }
+      .comanda-item.is-complement.is-open .comanda-item-price { margin-left: 0; }
+
+      /* "Enviar p/ cozinha" é a ação principal: largura total e com texto; as demais
+         seguem em ícones logo abaixo. */
+      .header-actions { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; }
+      .header-actions .btn:first-child { flex: 1 1 100%; width: auto; height: 48px; font-weight: 700; }
+      .header-actions .btn:first-child .btn-label { display: inline; }
+      .header-actions .btn:first-child svg { margin-right: .4rem; }
+
+      /* Espaço extra no fim da lista para o botão flutuante de suporte não cobrir o último item. */
+      .close-bar-spacer { height: 7.5rem; }
+    }
 
     /* Miniatura nos resultados da busca rápida (fora do modal) */
     .combo-result { align-items: center; }
