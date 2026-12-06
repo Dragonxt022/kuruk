@@ -34,6 +34,8 @@ router.put('/ambiente', requirePermission('fiscal.config.edit'), fiscalControlle
 router.post('/certificado', requirePermission('fiscal.config.edit'), validateBody(uploadCertificateSchema), fiscalController.uploadCertificate);
 router.post('/certificado/teste', requirePermission('fiscal.config.edit'), fiscalController.generateTestCertificate);
 router.delete('/certificado', requirePermission('fiscal.config.edit'), fiscalController.removeCertificate);
+// Atalho de demonstração: preenche emitente, credenciais e certificado de teste de uma vez.
+router.post('/configuracao-teste', requirePermission('fiscal.config.edit'), fiscalController.configureTestEnvironment);
 
 // Documentos
 router.get('/documentos', requirePermission('fiscal.documents.view'), fiscalController.listDocuments);

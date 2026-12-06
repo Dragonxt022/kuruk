@@ -280,15 +280,17 @@
           ]);
           if (cfgRes.ok) {
             const cfg = await cfgRes.json();
-            this.crt = cfg.config?.crt ?? 1;
+            const cfgData = cfg.data ?? cfg;
+            this.crt = cfgData.config?.crt ?? 1;
           }
           if (!prodRes.ok) { window.showToast('Não foi possível carregar os produtos.', 'error'); this.loading = false; return; }
           const list = await prodRes.json();
+          const rows = list.data ?? list;
           // `servico` é NFS-e municipal e não sai em NFC-e. `active` porque produto
           // inativo não é vendido, logo não vira nota — e é assim que readiness.ts
           // conta. Complementos e variantes filhas FICAM: cada um vira linha própria
           // na venda, com product_id próprio, então precisa do próprio NCM.
-          this.produtos = (Array.isArray(list) ? list : list.rows || [])
+          this.produtos = (Array.isArray(rows) ? rows : rows.rows || [])
             .filter((p) => p.product_type !== 'servico' && p.active)
             .map((p) => ({ ...p, _dirty: {} }));
           this.loading = false;

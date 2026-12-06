@@ -14,6 +14,7 @@ import {
   saveEmpresa,
   setCsc,
   setProviderToken,
+  SIMULATED_PROVIDER,
   type EmpresaFiscal,
   type FiscalConfig,
 } from '../services/config';
@@ -27,6 +28,28 @@ import { fiscalDocumentRepository, fiscalSequenceRepository } from '../repositor
 /** Certificado A1 típico tem entre 2 KB e 20 KB; 1 MB já é folga enorme e evita que um
  * arquivo trocado por engano (um PDF, um ZIP) chegue ao parser. */
 const MAX_CERT_BYTES = 1024 * 1024;
+
+/**
+ * Emitente fictício do botão "Preencher tudo para teste". O CNPJ é válido
+ * (11.222.333/0001-81) para passar na validação e no diagnóstico, e o endereço em
+ * Salvador/BA casa com o código IBGE usado na chave de acesso. Só entra quando o
+ * lojista clica no botão em homologação — nada disso é aplicado por omissão.
+ */
+const EMPRESA_TESTE: EmpresaFiscal = {
+  razaoSocial: 'KURUK TESTE LTDA',
+  nomeFantasia: 'Kuruk Teste',
+  cnpj: '11.222.333/0001-81',
+  ie: '123456789',
+  cep: '41010-000',
+  rua: 'Rua de Teste',
+  numero: '100',
+  complemento: '',
+  bairro: 'Centro',
+  cidade: 'Salvador',
+  uf: 'BA',
+  municipioIbge: '2927408',
+  telefone: '(71) 3333-4444',
+};
 
 function fail(res: Response, message: string, status = 400): void {
   res.status(status).json({ error: message });
@@ -159,6 +182,68 @@ export const fiscalController = {
       simulado: true,
     });
     res.json({ ok: true, certificado: result.info, readiness: checkReadiness() });
+  },
+
+  /**
+   * Botão "Preencher tudo para teste": deixa o ambiente de homologação utilizável em um
+   * clique, sem obrigar o lojista a digitar razão social, endereço, IE, CSC e emissor.
+   *
+   * Só roda em homologação: trocar o emitente por um CNPJ fictício em produção invalidaria
+   * notas reais. Um certificado A1 já instalado é preservado (pode ser o de teste do
+   * próprio lojista); só geramos um novo quando não há nenhum. CSC e token reais também
+   * não são sobrescritos — o emissor simulado usa um CSC de teste quando falta.
+   */
+  configureTestEnvironment(req: Request, res: Response): void {
+    if (getConfig().ambiente === 1) {
+      return fail(res, 'Volte para homologação antes de preencher o ambiente de teste.');
+    }
+
+    const empresaAntes = getEmpresa();
+    const configAntes = getConfig();
+    saveEmpresa(EMPRESA_TESTE);
+    saveConfig({
+      crt: 1,
+      serie: 1,
+      cfop: '5102',
+      csosnPadrao: '102',
+      cstPadrao: '00',
+      origemPadrao: 0,
+      emitirAuto: false,
+      pedirCpf: true,
+      provider: SIMULATED_PROVIDER,
+      idCsc: '000001',
+    });
+
+    let certificado = currentCertificate();
+    let certificadoGerado = false;
+    if (!certificado) {
+      const generated = generateTestCertificate(getEmpresa().cnpj);
+      const result = storeCertificate(generated.pfx, generated.password);
+      if (!result.ok) return fail(res, result.error);
+      certificado = result.info;
+      certificadoGerado = true;
+    }
+
+    audit(req, 'editar', 'fiscal_teste', 'configuracao-teste', {
+      empresa: empresaAntes,
+      config: configAntes,
+      certificado: certificado.titular,
+    }, {
+      empresa: getEmpresa(),
+      config: getConfig(),
+      certificadoGerado,
+    });
+
+    res.json({
+      ok: true,
+      config: getConfig(),
+      empresa: getEmpresa(),
+      certificado,
+      certificadoGerado,
+      temCsc: hasCsc(),
+      temToken: hasProviderToken(),
+      readiness: checkReadiness(),
+    });
   },
 
   /** Grava CSC e token. Recebe e descarta — nada disso volta em nenhuma resposta. */

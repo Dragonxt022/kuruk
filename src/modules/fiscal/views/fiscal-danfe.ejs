@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>DANFE NFC-e — <%= doc.serie %>/<%= doc.number %></title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <%
+    const brl = (c) => 'R$ ' + (Number(c || 0) / 100).toFixed(2).replace('.', ',');
+    const qtyText = (q) => Number(q || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+    const semValorFiscal = doc.environment !== 1 || doc.is_test === 1;
+    const cancelada = doc.status === 'cancelada';
+    const rejeitada = doc.status === 'rejeitada';
+    const semAutorizacao = doc.status === 'pendente' || doc.status === 'enviando';
+  %>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #eef2f7; color: #111;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 9pt;
+    }
+    .no-print {
+      position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: .5rem;
+      padding: .65rem 1rem; background: #fff; border-bottom: 1px solid #d4d4d8;
+    }
+    .no-print .spacer { flex: 1; }
+    .no-print button, .no-print a {
+      display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .8rem;
+      border: 1.5px solid #d4d4d8; border-radius: 8px; background: #fff; color: #18181b;
+      font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .no-print button.primary { border-color: #f97316; background: #f97316; color: #fff; }
+    .no-print .hint { color: #52525b; font-size: .78rem; }
+
+    .danfe {
+      position: relative; width: 210mm; min-height: 297mm; margin: 16px auto;
+      padding: 10mm; background: #fff; box-shadow: 0 10px 30px rgba(15, 23, 42, .12);
+      overflow: hidden;
+    }
+    .danfe > * { position: relative; z-index: 1; }
+
+    .banner {
+      margin-bottom: 3mm; padding: 1.5mm 3mm; border: 1px solid #92400e;
+      background: #fffbeb; color: #92400e; font-weight: 700; text-align: center;
+      text-transform: uppercase; letter-spacing: .04em; font-size: 8pt;
+    }
+    .banner.danger { border-color: #991b1b; background: #fef2f2; color: #991b1b; }
+
+    .head {
+      display: grid; grid-template-columns: 1.15fr 1.1fr 1.05fr; gap: 3mm;
+      border: 1px solid #111; padding: 3mm; align-items: stretch;
+    }
+    .emitente strong { display: block; font-size: 10.5pt; line-height: 1.2; }
+    .emitente div { margin-top: 1mm; line-height: 1.3; }
+    .emitente .doc-line { font-weight: 600; }
+    .titulo { text-align: center; align-self: center; border-left: 1px solid #111; border-right: 1px solid #111; padding: 0 2mm; }
+    .titulo .marca { font-size: 7pt; letter-spacing: .18em; text-transform: uppercase; color: #52525b; }
+    .titulo h1 { margin: 1mm 0; font-size: 15pt; letter-spacing: .03em; }
+    .titulo p { margin: 0; line-height: 1.25; font-size: 7.5pt; }
+    .titulo .mod { margin-top: 1.5mm; font-weight: 700; font-size: 9pt; }
+    .codigo { font-size: 7.5pt; line-height: 1.3; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1.5mm; text-align: center; }
+    .codigo .numero { font-size: 9pt; font-weight: 700; }
+    .codigo .barcode { width: 100%; height: 13mm; display: flex; align-items: center; justify-content: center; }
+    .codigo .barcode svg { width: 100%; height: 13mm; }
+    .codigo .chave { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; word-break: break-all; font-size: 7pt; line-height: 1.25; }
+
+    .info {
+      display: grid; grid-template-columns: 2fr 1fr 1fr; border: 1px solid #111; border-top: 0;
+    }
+    .info > div { padding: 1.5mm 2mm; border-right: 1px solid #111; line-height: 1.3; }
+    .info > div:last-child { border-right: 0; }
+    .info small { display: block; color: #52525b; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .04em; }
+    .info strong { font-weight: 600; }
+
+    .section-title {
+      margin: 3mm 0 1.5mm; font-size: 8pt; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .05em; border-bottom: 1px solid #111; padding-bottom: .8mm;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    .itens th, .itens td { border: 1px solid #111; padding: 1.2mm 1.5mm; text-align: left; vertical-align: top; }
+    .itens th { font-size: 7pt; text-transform: uppercase; letter-spacing: .03em; background: #f4f4f5; }
+    .itens .num { text-align: right; white-space: nowrap; }
+    .itens .center { text-align: center; white-space: nowrap; }
+    .itens .desc { min-width: 60mm; }
+    .itens tbody tr { page-break-inside: avoid; }
+
+    .baixo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 3mm; margin-top: 3mm; }
+    .box { border: 1px solid #111; padding: 2mm 2.5mm; line-height: 1.45; }
+    .box h3 { margin: 0 0 1.2mm; font-size: 8pt; text-transform: uppercase; letter-spacing: .04em; }
+    .box .row { display: flex; justify-content: space-between; gap: 3mm; }
+    .box .row.total { margin-top: 1mm; padding-top: 1mm; border-top: 1px solid #111; font-weight: 800; font-size: 10pt; }
+    .muted { color: #52525b; }
+
+    .qr {
+      display: flex; align-items: center; gap: 4mm; margin-top: 3mm; border: 1px solid #111;
+      padding: 2.5mm; background: #fff;
+    }
+    .qr img { width: 32mm; height: 32mm; image-rendering: pixelated; flex: none; background: #fff; padding: 1mm; }
+    .qr strong { display: block; font-size: 8.5pt; margin-bottom: 1mm; }
+    .qr p { margin: 0; line-height: 1.35; font-size: 7.5pt; }
+    .qr .chave { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; word-break: break-all; margin-top: 1mm; }
+
+    .cancelamento { margin-top: 3mm; border: 1px solid #991b1b; background: #fef2f2; padding: 2mm 2.5mm; color: #7f1d1d; line-height: 1.4; }
+    .cancelamento strong { display: block; margin-bottom: 1mm; }
+    .rodape { margin-top: 3mm; padding-top: 1.5mm; border-top: 1px solid #a1a1aa; color: #52525b; font-size: 6.8pt; line-height: 1.4; text-align: center; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 9mm; }
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .danfe { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; overflow: visible; }
+      .itens tr, .qr, .baixo, .cancelamento { break-inside: avoid; page-break-inside: avoid; }
+    }
+    @media (max-width: 820px) {
+      .danfe { width: 100%; min-height: 0; margin: 0; padding: 5vw; box-shadow: none; }
+      .head, .info, .baixo { grid-template-columns: 1fr; }
+      .titulo { border-left: 0; border-right: 0; border-top: 1px solid #111; border-bottom: 1px solid #111; padding: 2mm 0; }
+      .info > div { border-right: 0; border-bottom: 1px solid #111; }
+      .info > div:last-child { border-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <a href="/app/fiscal/notas">← Voltar para notas</a>
+    <span class="spacer"></span>
+    <span class="hint">Use “Salvar como PDF” na janela de impressão para gerar o arquivo.</span>
+    <button type="button" id="btn-print" class="primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir / Salvar PDF
+    </button>
+  </div>
+
+  <main class="danfe">
+    <%# A marca de homologação fica na faixa do topo, não como marca d'água gigante:
+        a marca d'água atravessava os itens e o QR Code e prejudicava a leitura. %>
+    <% if (semValorFiscal) { %>
+      <div class="banner">Documento emitido em homologação — sem valor fiscal</div>
+    <% } %>
+    <% if (cancelada) { %>
+      <div class="banner danger">Nota cancelada — não utilize este documento</div>
+    <% } else if (rejeitada) { %>
+      <div class="banner danger">Nota rejeitada — não autorizada</div>
+    <% } else if (semAutorizacao) { %>
+      <div class="banner">Aguardando autorização</div>
+    <% } %>
+
+    <header class="head">
+      <div class="emitente">
+        <strong><%= empresa.razaoSocial || 'Emitente não configurado' %></strong>
+        <div class="doc-line">CNPJ <%= empresa.cnpj || '—' %><% if (empresa.ie) { %> · IE <%= empresa.ie %><% } %></div>
+        <div><%= endereco || 'Endereço não configurado' %></div>
+        <% if (empresa.telefone) { %><div>Tel. <%= empresa.telefone %></div><% } %>
+      </div>
+
+      <div class="titulo">
+        <div class="marca">Documento auxiliar</div>
+        <h1>DANFE NFC-e</h1>
+        <p>Documento Auxiliar da Nota Fiscal<br>de Consumidor Eletrônica</p>
+        <div class="mod">NFC-e · Modelo 65</div>
+      </div>
+
+      <div class="codigo" data-key="<%= doc.key || '' %>">
+        <div class="numero">Nº <%= doc.number %> · Série <%= doc.serie %></div>
+        <div>Folha 1/1</div>
+        <% if (barcodeSvg) { %><div class="barcode"><%- barcodeSvg %></div><% } %>
+        <div class="chave"><%= keyGroups || 'Chave de acesso indisponível' %></div>
+      </div>
+    </header>
+
+    <section class="info">
+      <div>
+        <small>Natureza da operação</small>
+        <strong>Venda de mercadoria</strong>
+      </div>
+      <div>
+        <small>Ambiente</small>
+        <strong><%= ambienteLabel %></strong>
+      </div>
+      <div>
+        <small>Status</small>
+        <strong><%= statusLabel %></strong>
+      </div>
+      <div>
+        <small>Emitida em</small>
+        <strong><%= emittedAtBr %></strong>
+      </div>
+      <div>
+        <small>Autorizada em</small>
+        <strong><%= authorizedAtBr %></strong>
+      </div>
+      <div>
+        <small>Protocolo de autorização</small>
+        <strong><%= doc.protocol || '—' %></strong>
+      </div>
+    </section>
+
+    <div class="section-title">Itens da nota</div>
+    <table class="itens">
+      <thead>
+        <tr>
+          <th style="width:18mm">Código</th>
+          <th class="desc">Descrição</th>
+          <th style="width:22mm">NCM</th>
+          <th style="width:14mm" class="center">Qtd.</th>
+          <th style="width:12mm" class="center">Un.</th>
+          <th style="width:24mm" class="num">Vl. unit.</th>
+          <th style="width:26mm" class="num">Vl. total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!items.length) { %>
+          <tr><td colspan="7" class="muted">Itens não disponíveis para esta venda.</td></tr>
+        <% } %>
+        <% items.forEach((item) => { %>
+          <tr>
+            <td><%= item.sku || item.product_id %></td>
+            <td><%= item.name %></td>
+            <td><%= (item.ncm || '').replace(/\D/g, '') || '—' %></td>
+            <td class="center"><%= qtyText(item.qty) %></td>
+            <td class="center"><%= item.unit || 'un' %></td>
+            <td class="num"><%= brl(item.unitPriceCents) %></td>
+            <td class="num"><%= brl(item.totalCents) %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+
+    <div class="baixo">
+      <div class="box">
+        <h3>Pagamento</h3>
+        <% if (!payments.length) { %>
+          <div class="muted">Forma de pagamento não informada.</div>
+        <% } %>
+        <% payments.forEach((p) => { %>
+          <div class="row">
+            <span><%= p.name %></span>
+            <strong><%= brl(p.amountCents) %></strong>
+          </div>
+          <% if (p.receivedCents != null && p.receivedCents > p.amountCents) { %>
+            <div class="row muted">
+              <span>Recebido / troco</span>
+              <span><%= brl(p.receivedCents) %> / <%= brl(p.receivedCents - p.amountCents) %></span>
+            </div>
+          <% } %>
+        <% }); %>
+      </div>
+
+      <div class="box">
+        <h3>Totais</h3>
+        <div class="row"><span>Subtotal</span><span><%= brl(sale ? sale.subtotal_cents : doc.total_cents) %></span></div>
+        <% if (sale && sale.discount_cents > 0) { %>
+          <div class="row"><span>Desconto</span><span>− <%= brl(sale.discount_cents) %></span></div>
+        <% } %>
+        <% if (sale && sale.surcharge_cents > 0) { %>
+          <div class="row"><span>Acréscimo</span><span>+ <%= brl(sale.surcharge_cents) %></span></div>
+        <% } %>
+        <div class="row total"><span>Total</span><span><%= brl(doc.total_cents || (sale ? sale.total_cents : 0)) %></span></div>
+      </div>
+    </div>
+
+    <div class="section-title">Destinatário</div>
+    <div class="box">
+      <div class="row">
+        <span><strong><%= customerName || 'Consumidor não identificado' %></strong></span>
+        <span><%= customerDocument ? 'CPF/CNPJ ' + customerDocument : '' %></span>
+      </div>
+      <% if (doc.cpf_dest && !customerDocument) { %>
+        <div class="row muted"><span>CPF na nota</span><span><%= doc.cpf_dest %></span></div>
+      <% } %>
+    </div>
+
+    <% if (qrImage) { %>
+      <div class="qr">
+        <img src="<%= qrImage %>" alt="QR Code da NFC-e" />
+        <div>
+          <strong>Consulte esta nota pela chave de acesso</strong>
+          <p>Aponte a câmera para o QR Code ou informe a chave no portal da SEFAZ para conferir a autenticidade.</p>
+          <div class="chave"><%= keyGroups %></div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (cancelada) { %>
+      <div class="cancelamento">
+        <strong>Cancelamento</strong>
+        <div>Cancelada em <%= canceledAtBr %><% if (doc.cancel_protocol) { %> · Protocolo <%= doc.cancel_protocol %><% } %></div>
+        <% if (doc.cancel_motive) { %><div>Motivo: <%= doc.cancel_motive %></div><% } %>
+      </div>
+    <% } else if (rejeitada && doc.motive) { %>
+      <div class="cancelamento">
+        <strong>Motivo da rejeição</strong>
+        <div><%= doc.motive %></div>
+      </div>
+    <% } %>
+
+    <footer class="rodape">
+      Documento gerado eletronicamente. O arquivo XML autorizado é o documento fiscal válido;
+      este DANFE é a representação para conferência e impressão.
+      <% if (doc.key) { %><br />Chave de acesso: <span style="font-family:ui-monospace,Consolas,monospace"><%= keyGroups %></span><% } %>
+    </footer>
+  </main>
+
+  <script nonce="<%= cspNonce %>">
+    document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
+    <% if (autoPrint) { %>
+      window.addEventListener('load', function () {
+        setTimeout(function () { window.print(); }, 300);
+      });
+    <% } %>
+  </script>
+</body>
+</html>

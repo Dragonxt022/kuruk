@@ -39,6 +39,26 @@
     .nf-period { display:inline-flex; align-items:center; gap:.4rem; font-size:.82rem; color:var(--text-secondary); }
     .nf-period input[type='date'] { width:9.5rem; }
     .nf-empty-card { padding:2rem 1.5rem; }
+
+    /* Tabela de notas: a coluna de ações não pode quebrar botões um embaixo do outro
+       nem disputar largura com a chave de acesso. */
+    .nf-table-wrap { overflow-x:auto; }
+    .nf-doc-table { min-width: 900px; }
+    .nf-doc-table td { vertical-align: middle; }
+    .doc-num { white-space:nowrap; }
+    .doc-key {
+      max-width: 32ch; overflow-wrap:anywhere; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      font-size: .7rem; line-height: 1.25;
+    }
+    .doc-status-cell { min-width: 145px; }
+    .doc-motive {
+      max-width: 24ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+    /* A coluna de ações precisa caber os três botões na mesma linha; sem nowrap o
+       flex quebrava um embaixo do outro dentro da célula estreita. */
+    .doc-actions { display:flex; align-items:center; justify-content:flex-end; gap:.35rem; flex-wrap:nowrap; }
+    .doc-actions .btn { white-space:nowrap; flex:0 0 auto; }
+    .doc-actions-cell { width:1%; text-align:right; white-space:nowrap; }
   </style>
 </head>
 <body>
@@ -135,7 +155,8 @@
     </template>
 
     <section class="panel" x-show="!loading && docs.length" x-cloak>
-      <table>
+      <div class="nf-table-wrap">
+      <table class="nf-doc-table">
         <thead>
           <tr>
             <th>Número</th>
@@ -150,8 +171,8 @@
           <template x-for="d in docs" :key="d.id">
             <tr>
               <td>
-                <strong x-text="d.serie + '/' + d.number"></strong>
-                <div class="muted-sm" x-show="d.key" x-text="d.key"></div>
+                <strong class="doc-num" x-text="d.serie + '/' + d.number"></strong>
+                <div class="doc-key" x-show="d.key" :title="d.key" x-text="d.key"></div>
               </td>
               <td x-text="formatDateTime(d.emitted_at)"></td>
               <td>
@@ -161,23 +182,31 @@
                 <span x-show="!d.sale_id" class="muted">—</span>
               </td>
               <td class="text-right" x-text="brl(d.total_cents)"></td>
-              <td>
-                <span class="doc-status" :class="d.status" x-text="rotulo(d)"></span>
-                <div class="doc-motive" x-show="d.motive" x-text="d.motive"></div>
+              <td class="doc-status-cell">
+                <span class="doc-status" :class="d.status" :title="d.cstat ? 'cStat ' + d.cstat : ''" x-text="rotulo(d)"></span>
+                <div class="doc-motive" x-show="d.motive && d.status !== 'autorizada'" :title="d.motive" x-text="d.motive"></div>
               </td>
-              <td class="text-right">
-                <a class="btn secondary small" x-show="d.xml_path" :href="'/api/fiscal/documentos/' + d.id + '/xml'"
-                   title="Baixar o XML autorizado desta nota">XML</a>
-                <a class="btn secondary small" x-show="d.cancel_xml_path"
-                   :href="'/api/fiscal/documentos/' + d.id + '/xml?tipo=cancelamento'"
-                   title="Baixar o XML do evento de cancelamento">XML cancel.</a>
-                <button class="btn secondary small" x-show="d.status === 'autorizada'"
-                        @click="abrirCancelamento(d)" title="Cancelar esta nota">Cancelar</button>
+              <td class="doc-actions-cell">
+                <div class="doc-actions">
+                  <a class="btn small" :href="'/app/fiscal/notas/' + d.id + '/danfe?print=1'" target="_blank" rel="noopener"
+                     title="Abrir o DANFE para imprimir ou salvar em PDF">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    PDF
+                  </a>
+                  <a class="btn secondary small" x-show="d.xml_path" :href="'/api/fiscal/documentos/' + d.id + '/xml'"
+                     title="Baixar o XML autorizado desta nota">XML</a>
+                  <a class="btn secondary small" x-show="d.cancel_xml_path"
+                     :href="'/api/fiscal/documentos/' + d.id + '/xml?tipo=cancelamento'"
+                     title="Baixar o XML do evento de cancelamento">XML cancel.</a>
+                  <button class="btn secondary small" x-show="d.status === 'autorizada'"
+                          @click="abrirCancelamento(d)" title="Cancelar esta nota">Cancelar</button>
+                </div>
               </td>
             </tr>
           </template>
         </tbody>
       </table>
+      </div>
     </section>
   </main>
 
@@ -226,9 +255,18 @@
             this.loading = false;
             return;
           }
-          this.docs = await docsRes.json();
-          this.summary = sumRes.ok ? await sumRes.json() : null;
-          if (cfgRes.ok) this.ambiente = (await cfgRes.json()).config?.ambiente ?? 2;
+          const docsBody = await docsRes.json();
+          const docsData = docsBody.data ?? docsBody;
+          this.docs = Array.isArray(docsData) ? docsData : [];
+          this.summary = null;
+          if (sumRes.ok) {
+            const sumBody = await sumRes.json();
+            this.summary = sumBody.data ?? sumBody;
+          }
+          if (cfgRes.ok) {
+            const cfgBody = await cfgRes.json();
+            this.ambiente = (cfgBody.data ?? cfgBody).config?.ambiente ?? 2;
+          }
           this.loading = false;
           this.carregarVendas();
         },
@@ -237,7 +275,11 @@
           this.carregandoVendas = true;
           try {
             const r = await fetch('/api/fiscal/documentos/vendas-disponiveis');
-            if (r.ok) this.vendas = await r.json();
+            if (r.ok) {
+              const body = await r.json();
+              const data = body.data ?? body;
+              this.vendas = Array.isArray(data) ? data : [];
+            }
           } finally {
             this.carregandoVendas = false;
           }

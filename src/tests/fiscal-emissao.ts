@@ -418,6 +418,19 @@ async function main() {
   check('digest do infNFe confere', assinatura.digestOk);
   check('assinatura RSA-SHA1 confere', assinatura.signatureOk);
 
+  // DANFE de impressão: mesma nota em página A4, com chave, QR e aviso de homologação.
+  const danfeRes = await fetch(`${base}/app/fiscal/notas/${doc.id}/danfe`, { headers: { cookie: admin! } });
+  const danfeHtml = await danfeRes.text();
+  check('DANFE responde 200', danfeRes.status === 200, String(danfeRes.status));
+  check(
+    'DANFE mostra emitente, chave e itens',
+    danfeHtml.includes('KURUK TESTE LTDA') &&
+      danfeHtml.includes(String(doc.key)) &&
+      danfeHtml.includes('Refrigerante Teste'),
+  );
+  check('DANFE tem QR Code em imagem', danfeHtml.includes('data:image/png;base64,'));
+  check('DANFE avisa que é homologação', /sem valor fiscal/i.test(danfeHtml));
+
   const cfgDepois = await unwrap<{
     config: { testeOkEm: string };
     readiness: { simulado: boolean };
@@ -464,6 +477,17 @@ async function main() {
   check(
     'XML de cancelamento arquivado',
     !!cancelado?.cancel_xml_path && fs.existsSync(path.join(dataRoot(), cancelado.cancel_xml_path)),
+  );
+
+  const danfeCanceladaRes = await fetch(`${base}/app/fiscal/notas/${doc.id}/danfe`, {
+    headers: { cookie: admin! },
+  });
+  const danfeCancelada = await danfeCanceladaRes.text();
+  check(
+    'DANFE de nota cancelada mostra o cancelamento',
+    danfeCanceladaRes.status === 200 &&
+      danfeCancelada.includes('Nota cancelada') &&
+      danfeCancelada.includes(motivo),
   );
 
   const cancelXmlRes = await api(
@@ -563,6 +587,48 @@ async function main() {
     admin!,
   );
   check('volta para homologação', volta.status === 200);
+
+  // ---------- 9. Botão "Preencher tudo para teste" ----------
+  // Sem certificado instalado: o atalho precisa preencher o emitente, ativar o simulado
+  // e gerar o A1 de teste numa chamada só — é o que substitui o formulário inteiro.
+  await api('/api/fiscal/certificado', { method: 'DELETE' }, admin!);
+  const testePronto = await api('/api/fiscal/configuracao-teste', { method: 'POST' }, admin!);
+  const testeBody = (await testePronto.json()) as ApiRow;
+  const testeData = testeBody.data ?? testeBody;
+  check('preencher tudo para teste responde 200', testePronto.status === 200, String(testePronto.status));
+  check(
+    'atalho usa o emitente de teste',
+    testeData.empresa?.razaoSocial === 'KURUK TESTE LTDA',
+    testeData.empresa?.razaoSocial,
+  );
+  check(
+    'atalho ativa o emissor simulado',
+    testeData.config?.provider === 'simulado',
+    testeData.config?.provider,
+  );
+  check(
+    'atalho gera o certificado A1 de teste',
+    !!testeData.certificado?.titular && testeData.certificadoGerado === true,
+    testeData.certificado?.titular,
+  );
+  check(
+    'diagnóstico fica pronto no modo simulado',
+    testeData.readiness?.ready === true,
+    JSON.stringify(testeData.readiness?.checks),
+  );
+
+  const prodAtalho = await api(
+    '/api/fiscal/ambiente',
+    { method: 'PUT', body: JSON.stringify({ ambiente: 1 }) },
+    admin!,
+  );
+  const atalhoEmProd = await api('/api/fiscal/configuracao-teste', { method: 'POST' }, admin!);
+  check(
+    'atalho recusa ser usado em produção',
+    prodAtalho.status === 200 && atalhoEmProd.status === 400,
+    String(atalhoEmProd.status),
+  );
+  await api('/api/fiscal/ambiente', { method: 'PUT', body: JSON.stringify({ ambiente: 2 }) }, admin!);
 
   // ---------- Limpeza ----------
   const xmls = db.prepare('SELECT xml_path, cancel_xml_path FROM fiscal_documents').all() as {

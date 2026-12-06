@@ -118,6 +118,11 @@
           <button class="btn secondary small" x-show="config.ambiente === 1" @click="voltarHomologacao()">
             Voltar para teste
           </button>
+          <button class="btn secondary small" x-show="config.ambiente === 2" x-cloak :disabled="saving"
+                  @click="configurarTeste()" title="Preenche empresa, emissor simulado e certificado de teste">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
+            Preencher para teste
+          </button>
           <button class="btn small" x-show="config.ambiente === 2" :disabled="!readiness.podeAtivarProducao || saving"
                   @click="ativarProducao()"
                   :title="readiness.podeAtivarProducao ? '' : 'Emita uma nota de teste aprovada antes de ativar a produção.'">
@@ -213,6 +218,16 @@
               <div class="wizard-summary-item"><span class="wizard-summary-check">4</span><span>Como a nota deve sair</span></div>
               <div class="wizard-summary-item"><span class="wizard-summary-check">5</span><span>Conferência e teste</span></div>
             </div>
+            <div class="toolbar" style="margin-top:1.1rem" x-show="config.ambiente !== 1">
+              <button type="button" class="btn secondary" :disabled="saving" @click="configurarTeste()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
+                <span x-text="saving ? 'Preenchendo…' : 'Preencher tudo com dados de teste'"></span>
+              </button>
+            </div>
+            <p class="hint" x-show="config.ambiente !== 1">
+              Preenche empresa, endereço, emissor simulado e certificado A1 de teste de uma vez.
+              Depois é só emitir uma nota de teste em Homologação.
+            </p>
           </div>
 
           <!-- 1 · Empresa -->
@@ -599,7 +614,10 @@
           this.loading = false;
         },
 
-        aplicar(data) {
+        aplicar(payload) {
+          // A API responde no envelope { success, data }. As telas fiscais antigas liam
+          // o objeto cru, então config/empresa salvos não voltavam para os campos.
+          const data = payload && !Array.isArray(payload) && payload.data != null ? payload.data : payload;
           if (data.config) this.config = data.config;
           if (data.empresa) this.empresa = data.empresa;
           if ('certificado' in data) this.certificado = data.certificado;
@@ -619,7 +637,8 @@
             const r = await fetch('/api/fiscal/municipios?uf=' + encodeURIComponent(this.empresa.uf));
             const body = await r.json().catch(() => ({}));
             if (!r.ok) { this.municipiosErro = body.error || 'Não foi possível carregar os municípios.'; return; }
-            this.municipios = body;
+            const data = body.data ?? body;
+            this.municipios = Array.isArray(data) ? data : [];
           } catch {
             this.municipiosErro = 'Não foi possível carregar os municípios. Informe o código IBGE manualmente.';
           } finally {
@@ -714,7 +733,11 @@
           if (!(await window.confirmDlg('Remover o certificado? Você vai precisar enviá-lo de novo para emitir notas.'))) return;
           const r = await fetch('/api/fiscal/certificado', { method: 'DELETE' });
           if (!r.ok) { window.showToast('Não foi possível remover o certificado.', 'error'); return; }
-          this.aplicar(await r.json());
+          const body = await r.json().catch(() => ({}));
+          const data = body.data ?? body;
+          // O endpoint devolve só o diagnóstico depois de remover.
+          if (data?.checks) this.readiness = data;
+          else if (data?.readiness) this.readiness = data.readiness;
           this.certificado = null;
         },
 
@@ -732,6 +755,57 @@
           if (!r.ok) { this.certErro = body.error || 'Não foi possível gerar o certificado de teste.'; return; }
           this.aplicar(body);
           window.showToast('Certificado de teste instalado.', 'success');
+        },
+
+        /**
+         * Atalho de demonstração: preenche emitente, regime, credenciais e certificado de
+         * uma vez. O certificado real já instalado é preservado; só geramos um A1 de teste
+         * quando não há nenhum. Em produção o botão fica escondido e o servidor recusa.
+         */
+        async configurarTeste() {
+          if (this.config.ambiente === 1) {
+            window.showToast('Volte para o modo de teste (homologação) antes de preencher os dados de teste.', 'warning');
+            return;
+          }
+          const ok = await window.confirmDlg(
+            'Preencher o ambiente fiscal com dados de TESTE (CNPJ 11.222.333/0001-81), usar o emissor simulado e gerar um certificado A1 de teste se não houver nenhum? ' +
+            'Os dados atuais da empresa e as credenciais serão substituídos. Nada é enviado à SEFAZ.'
+          );
+          if (!ok) return;
+          this.saving = true;
+          this.erro = '';
+          try {
+            const r = await fetch('/api/fiscal/configuracao-teste', { method: 'POST' });
+            const body = await r.json().catch(() => ({}));
+            if (!r.ok) {
+              this.erro = body.error || 'Não foi possível preparar o ambiente de teste.';
+              window.showToast(this.erro, 'error');
+              return;
+            }
+            const data = body.data ?? body;
+            this.aplicar(data);
+            this.idCsc = this.config.idCsc || '';
+            this.provider = this.config.provider || '';
+            this.certSenha = '';
+            this.certBase64 = '';
+            this.certArquivoNome = '';
+            if (this.empresa.uf) this.carregarMunicipios();
+            const faltam = Number(data.readiness?.produtosSemNcm || 0);
+            if (faltam > 0) {
+              window.showToast(
+                'Ambiente de teste configurado. Ainda faltam ' + faltam + ' produto(s) com NCM para emitir.',
+                'warning',
+              );
+            } else {
+              window.showToast('Ambiente de teste configurado. Já pode emitir uma nota de teste.', 'success');
+            }
+            this.mode = 'painel';
+          } catch {
+            this.erro = 'Sem conexão com o servidor local.';
+            window.showToast(this.erro, 'error');
+          } finally {
+            this.saving = false;
+          }
         },
 
         async salvarCredenciais() {
@@ -754,7 +828,10 @@
 
         async recarregarReadiness() {
           const r = await fetch('/api/fiscal/readiness');
-          if (r.ok) this.readiness = await r.json();
+          if (r.ok) {
+            const body = await r.json().catch(() => ({}));
+            this.readiness = body.data ?? body;
+          }
         },
 
         async ativarProducao() {
