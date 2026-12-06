@@ -300,7 +300,7 @@ async function main(): Promise<void> {
     }, admin);
     const corpo = await criada.text();
     const uuid = corpo.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/)?.[1];
-    const chave = corpo.match(/<code>([0-9a-f]{16,})<\/code>/)?.[1];
+    const chave = corpo.match(/<code[^>]*>([0-9a-f]{16,})<\/code>/)?.[1];
     check('empresa criada pelo painel', !!uuid && !!chave);
     companyUuid = uuid!;
 

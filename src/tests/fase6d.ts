@@ -172,7 +172,7 @@ async function main(): Promise<void> {
     );
     const createBody = await createRes.text();
     const uuidMatch = createBody.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/);
-    const keyMatch = createBody.match(/<code>([0-9a-f]+)<\/code>/);
+    const keyMatch = createBody.match(/<code[^>]*>([0-9a-f]+)<\/code>/);
     check('empresa criada pelo painel revela uuid e chave', !!uuidMatch && !!keyMatch);
     const companyUuid = uuidMatch![1];
     const licenseKey = keyMatch![1];
