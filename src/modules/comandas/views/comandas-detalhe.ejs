@@ -92,16 +92,7 @@
             </div>
             <div class="comanda-item-mark" x-show="isComplement(idx)" style="color:var(--text-muted)">↳</div>
             <div class="comanda-item-info">
-              <%# Clicar no nome abre o editor de observação (como no PDF): clicou de novo,
-                  editou de novo — enquanto a comanda estiver aberta. %>
-              <button type="button" class="comanda-item-name-btn" :disabled="!isOpen" @click="openNotes(item)"
-                      :title="item.notes ? 'Editar observação' : 'Adicionar observação'">
-                <span class="comanda-item-name" x-text="item.product_name"></span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                     :class="{ 'obs-on': item.notes }">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-              </button>
+              <span class="comanda-item-name" x-text="item.product_name"></span>
               <div class="comanda-item-tags" x-show="item.goes_to_kitchen" x-cloak>
                 <span class="kitchen-tag" :class="{ sent: item.kitchen_sent }" x-text="kitchenStatusLabel(item)"></span>
               </div>
@@ -115,7 +106,17 @@
                         x-text="item.para_viagem ? 'Para viagem ✓' : 'Marcar viagem'"></button>
                 <span class="kitchen-tag takeaway-tag sent" x-show="isComplement(idx) && item.para_viagem">Viagem</span>
               </div>
-              <div class="comanda-item-meta" x-show="item.notes" x-text="'Obs.: ' + item.notes"></div>
+              <%# Botão de observação visível e grande, só no item PRINCIPAL: o cozinheiro lê a
+                  observação do prato, e o complemento (granola, leite) viaja junto com ele —
+                  observação em complemento não fazia sentido. Com observação o botão fica
+                  vermelho e mostra o texto, igual ao destaque do painel da cozinha. %>
+              <button type="button" class="obs-btn" :class="{ 'obs-btn-on': item.notes }"
+                      x-show="isOpen && !isComplement(idx)" @click="openNotes(item)"
+                      :aria-label="item.notes ? 'Editar observação de ' + item.product_name : 'Adicionar observação a ' + item.product_name">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="obs-btn-text" x-text="item.notes ? item.notes : 'Observação'"></span>
+              </button>
+              <div class="comanda-item-meta" x-show="item.notes && !isOpen && !isComplement(idx)" x-text="'Obs.: ' + item.notes"></div>
             </div>
             <div class="comanda-item-price" x-text="brl(item.unit_price_cents * item.qty)"></div>
             <button type="button" class="icon-btn active" @click="voidItem(item.id, idx)" :disabled="!isOpen" title="Remover item">
@@ -131,6 +132,22 @@
       <div class="comanda-total" x-show="items.length">
         <span>Total</span>
         <strong x-text="brl(total())"></strong>
+      </div>
+
+      <%# Sugestões de venda: o servidor aprende com o histórico da própria loja o que costuma
+          sair junto (pastel → suco/refri). Um toque lança; o "×" dispensa e, dispensado
+          várias vezes, o item para de aparecer. Some sozinho se não houver sugestão. %>
+      <div class="sug-bar" x-show="isOpen && sugestoes.length" x-cloak role="group" aria-label="Sugestões para esta comanda">
+        <span class="sug-label">Sugerir:</span>
+        <template x-for="p in sugestoes" :key="p.id">
+          <span class="sug-chip">
+            <button type="button" class="sug-add" @click="addSugestao(p)" :aria-label="'Adicionar ' + p.name">
+              <span class="sug-name" x-text="p.name"></span>
+              <strong class="sug-price" x-text="brl(p.price_cents)"></strong>
+            </button>
+            <button type="button" class="sug-x" @click="dispensarSugestao(p)" :aria-label="'Dispensar sugestão ' + p.name">×</button>
+          </span>
+        </template>
       </div>
     </div>
 
@@ -313,8 +330,16 @@
     <dialog x-ref="notesDlg">
       <h1>Observação do item</h1>
       <p class="muted dialog-text" x-text="notesItemName"></p>
-      <textarea class="input obs-input" rows="3" maxlength="500" x-model="notesDraft" x-ref="notesInput"
-                placeholder="Ex.: sem cebola, sem picles, ponto da carne…"></textarea>
+      <%# Toques prontos: a maioria das observações vira 1–2 toques em vez de digitar. Os mais
+          usados nesta casa sobem para o início. Tocar de novo desmarca. %>
+      <div class="obs-chips" role="group" aria-label="Observações rápidas">
+        <template x-for="t in chipsObs()" :key="t">
+          <button type="button" class="obs-chip" :class="{ on: chipAtivo(t) }"
+                  :aria-pressed="chipAtivo(t) ? 'true' : 'false'" @click="toggleChip(t)" x-text="t"></button>
+        </template>
+      </div>
+      <textarea class="input obs-input" rows="2" maxlength="500" x-model="notesDraft" x-ref="notesInput"
+                placeholder="Ou escreva aqui: ponto da carne, alergia…"></textarea>
       <%# Observação vai para a cozinha em DESTAQUE vermelho no painel — vale caprichar. %>
       <p class="muted text-sm">Essa observação aparece em destaque no painel da cozinha.</p>
       <div class="toolbar" style="justify-content:flex-end;gap:.5rem;margin-top:.75rem">
@@ -518,16 +543,36 @@
       background: var(--primary-bg); border-radius: 8px; padding: .2rem 0; font-size: .85rem;
     }
     .comanda-item-info { flex: 1; min-width: 0; }
-    .comanda-item-name-btn {
-      display: inline-flex; align-items: center; gap: .35rem;
-      background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit;
-      font: inherit; max-width: 100%;
+    /* Botão de observação: alvo de toque de 44 px (uso por horas, com pressa) e legível.
+       Vazio = contorno tracejado discreto; com observação = vermelho com o texto, o mesmo
+       destaque que a cozinha vê. */
+    .obs-btn {
+      display: inline-flex; align-items: center; gap: .4rem; max-width: 100%;
+      min-height: 44px; margin-top: .35rem; padding: .35rem .8rem; cursor: pointer;
+      border: 1.5px dashed var(--border); border-radius: 12px; background: transparent;
+      color: var(--text-secondary); font: inherit; font-size: .88rem; font-weight: 600; text-align: left;
     }
-    .comanda-item-name-btn:disabled { cursor: default; }
-    .comanda-item-name-btn:not(:disabled):hover .comanda-item-name { color: var(--primary); text-decoration: underline dotted; }
-    .comanda-item-name-btn svg { color: var(--text-muted); flex-shrink: 0; }
-    /* Item COM observação: balão fica vermelho — mesmo destaque que o KDS mostra. */
-    .comanda-item-name-btn svg.obs-on { color: var(--danger-text); }
+    .obs-btn svg { flex: none; }
+    .obs-btn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .obs-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .obs-btn.obs-btn-on {
+      border-style: solid; border-color: var(--danger-text);
+      background: var(--danger-bg); color: var(--danger-text);
+    }
+    .sug-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border-light); }
+    .sug-label { font-size: .8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .sug-chip { display: inline-flex; align-items: stretch; border: 1.5px solid var(--primary); border-radius: 999px; background: var(--primary-bg); overflow: hidden; max-width: 100%; }
+    .sug-add { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .3rem .4rem .3rem .9rem; border: 0; background: none; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 600; color: var(--text); min-width: 0; }
+    .sug-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
+    .sug-price { color: var(--primary); white-space: nowrap; }
+    .sug-x { min-width: 40px; border: 0; border-left: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); background: none; cursor: pointer; font-size: 1.1rem; color: var(--text-muted); }
+    .obs-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 .2rem; max-width: 460px; }
+    .obs-chip {
+      min-height: 44px; padding: .4rem .9rem; border-radius: 999px; cursor: pointer;
+      border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+      font: inherit; font-size: .92rem; font-weight: 600;
+    }
+    .obs-chip.on { background: var(--danger-bg); border-color: var(--danger-text); color: var(--danger-text); }
     .obs-input { width: 100%; resize: vertical; margin-top: .5rem; }
     .comanda-item-name { font-weight: 500; }
     .comanda-item-meta { font-size: .82rem; color: var(--text-muted); margin-top: .1rem; }
@@ -791,6 +836,46 @@
           this.items = this.groupItems(data.items || []);
           this.qrPending = data.qr_pending || [];
           this.isOpen = data.status === 'aberta';
+          // Só busca sugestão quando os produtos da comanda mudaram (o poll de 5 s não deve
+          // pedir isso à toa — rede fraca).
+          const chave = this.isOpen ? [...new Set(this.items.map((i) => i.product_id))].sort().join(',') : '';
+          if (chave !== this.sugChave) { this.sugChave = chave; void this.carregarSugestoes(); }
+        },
+        // ─── Sugestões de venda ─────────────────────────────────────────────────
+        sugestoes: [],
+        sugChave: null,
+        sugStats() {
+          try { return JSON.parse(localStorage.getItem('kuruk-sug-stats') || '{}') || {}; } catch { return {}; }
+        },
+        sugStatsSet(fn) {
+          try { const s = this.sugStats(); fn(s); localStorage.setItem('kuruk-sug-stats', JSON.stringify(s)); } catch { /* sem localStorage */ }
+        },
+        async carregarSugestoes() {
+          if (!this.sugChave) { this.sugestoes = []; return; }
+          try {
+            const r = await fetch('/api/comandas/comandas/' + this.comandaId + '/suggestions');
+            if (!r.ok) { this.sugestoes = []; return; }
+            const { suggestions } = await r.json();
+            const mapa = new Map((this.catalogo || []).map((p) => [p.id, p]));
+            const noCarrinho = new Set(this.items.map((i) => i.product_id));
+            const dispensados = this.sugStats().dispensados || {};
+            const lista = (suggestions || [])
+              .map((s) => mapa.get(s.productId))
+              // Só o que o catálogo local conhece (vendável) e que ainda não está na comanda;
+              // item dispensado 3+ vezes para de aparecer.
+              .filter((p) => p && !noCarrinho.has(p.id) && (dispensados[p.id] || 0) < 3)
+              .slice(0, 3);
+            this.sugestoes = lista;
+            if (lista.length) this.sugStatsSet((s) => { s.exibidas = (s.exibidas || 0) + 1; });
+          } catch { this.sugestoes = []; /* sem rede: sem sugestão, a comanda segue normal */ }
+        },
+        async addSugestao(p) {
+          this.sugStatsSet((s) => { s.aceitas = (s.aceitas || 0) + 1; });
+          await this.addItem(p);
+        },
+        dispensarSugestao(p) {
+          this.sugStatsSet((s) => { s.dispensados = s.dispensados || {}; s.dispensados[p.id] = (s.dispensados[p.id] || 0) + 1; });
+          this.sugestoes = this.sugestoes.filter((x) => x.id !== p.id);
         },
         brl(c) { return window.brl(c); },
         total() { return this.items.reduce((a, i) => a + i.unit_price_cents * i.qty, 0); },
@@ -1274,6 +1359,43 @@
           showToast((await r.json().catch(()=>({}))).error ?? 'Erro ao alterar quantidade.', 'error');
           return false;
         },
+        // ─── Observações rápidas ────────────────────────────────────────────────
+        obsBase: ['Sem cebola', 'Sem gelo', 'Sem açúcar', 'Sem salada', 'Bem passado', 'Ao ponto',
+          'Mal passado', 'Molho à parte', 'Capricha', 'Cortar ao meio'],
+        obsUsadas() {
+          try { return JSON.parse(localStorage.getItem('kuruk-obs-usadas') || '{}') || {}; } catch { return {}; }
+        },
+        /** Base + o que a casa mais usa (aprendido no aparelho), mais usados primeiro. */
+        chipsObs() {
+          const usadas = this.obsUsadas();
+          const todas = [...new Set([...Object.keys(usadas), ...this.obsBase])];
+          const ordem = (t) => { const i = this.obsBase.indexOf(t); return i < 0 ? 999 : i; };
+          todas.sort((a, b) => (usadas[b] || 0) - (usadas[a] || 0) || ordem(a) - ordem(b));
+          return todas.slice(0, 12);
+        },
+        partesObs() {
+          return this.notesDraft.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+        },
+        chipAtivo(t) {
+          return this.partesObs().some((p) => p.toLowerCase() === t.toLowerCase());
+        },
+        toggleChip(t) {
+          const partes = this.partesObs();
+          const i = partes.findIndex((p) => p.toLowerCase() === t.toLowerCase());
+          if (i >= 0) partes.splice(i, 1); else partes.push(t);
+          this.notesDraft = partes.join(', ');
+        },
+        contarObsUsadas() {
+          try {
+            const usadas = this.obsUsadas();
+            for (const p of this.partesObs()) {
+              if (p.length <= 30) usadas[p] = (usadas[p] || 0) + 1;
+            }
+            // Limita o que fica guardado: mantém só os 40 mais usados.
+            const top = Object.entries(usadas).sort((a, b) => b[1] - a[1]).slice(0, 40);
+            localStorage.setItem('kuruk-obs-usadas', JSON.stringify(Object.fromEntries(top)));
+          } catch { /* sem localStorage: sem aprendizado */ }
+        },
         openNotes(item) {
           this.notesItemId = item.id;
           this.notesItemName = this.fmtQty(item.qty) + 'x ' + item.product_name;
@@ -1295,6 +1417,7 @@
               return;
             }
             const tinhaObs = !!this.notesDraft.trim();
+            this.contarObsUsadas();
             this.$refs.notesDlg.close();
             await this.load();
             showToast(tinhaObs ? 'Observação salva — vai para a cozinha no "Enviar p/ cozinha".' : 'Observação removida.', 'success');
