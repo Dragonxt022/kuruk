@@ -35,10 +35,6 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
           <span class="btn-label">Unir</span>
         </button>
-        <button type="button" class="btn danger" @click="cancelComanda()" title="Cancelar comanda">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
-          <span class="btn-label">Cancelar</span>
-        </button>
       </div>
     </div>
     <div class="error" x-text="error"></div>
@@ -194,6 +190,12 @@
         Duas saídas para a conta, decididas pela permissão de venda: quem opera o caixa
         (`store.sales.create`) fecha aqui; o garçom, que não tem essa permissão, pede a conta ao caixa. %>
     <div class="waiter-dock" x-show="isOpen" x-cloak role="toolbar" aria-label="Ações da comanda">
+      <div class="dock-total" x-show="items.length" x-cloak>
+        <span x-text="items.length + (items.length === 1 ? ' item' : ' itens')"></span>
+        <span class="dock-total-sep">·</span>
+        <span>Total</span>
+        <strong x-text="brl(total())"></strong>
+      </div>
       <button type="button" class="dock-btn dock-add" @click="openBrowse()" aria-label="Adicionar produtos">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         <span>Produtos</span>
@@ -224,6 +226,13 @@
     <p class="hint caixa-avisado" x-show="prontaParaPagamento && isOpen" x-cloak>
       Conta enviada ao caixa. Pode continuar lançando itens — se lançar, avise o caixa de novo.
     </p>
+    <%# Ação destrutiva fora do alcance do polegar: fica no fim da tela, discreta e com confirmação. %>
+    <div class="comanda-cancel-zone" x-show="isOpen" x-cloak>
+      <button type="button" class="comanda-cancel-link" @click="cancelComanda()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+        Cancelar esta comanda
+      </button>
+    </div>
     <div class="dock-spacer" x-show="isOpen" x-cloak></div>
 
     <!-- Dialog Transferir -->
@@ -958,7 +967,7 @@
       .ped-btn { min-height: 46px; }
       .comanda-header h1 { font-size: 1.5rem; }
       /* Ações secundárias do cabeçalho: grade de 4, ícone + rótulo curto. */
-      .header-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; width: 100%; }
+      .header-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; width: 100%; }
       .header-actions .btn { width: auto; height: 56px; flex-direction: column; gap: .15rem; padding: .3rem .1rem; font-size: .72rem; font-weight: 600; }
       .header-actions .btn .btn-label { display: block; }
       .header-actions .btn svg { margin: 0; }
@@ -1010,6 +1019,33 @@
       body:has(.waiter-dock:not([style*='display: none'])) .fab {
         bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 5rem);
       }
+    }
+    /* Total da conta sempre à vista (só celular; no tablet/desktop o painel já mostra). */
+    .dock-total { display: none; }
+    .comanda-cancel-zone { display: flex; justify-content: center; margin-top: 1.2rem; }
+    .comanda-cancel-link {
+      display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 1rem;
+      border: 0; background: none; font: inherit; font-size: .86rem; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .comanda-cancel-link:hover { color: var(--danger-text); }
+    /* Selo da cozinha legível de relance: âmbar forte quando falta enviar. */
+    .ped.is-pending .kitchen-tag:not(.sent) { background: var(--warning-bg); color: var(--warning-text); font-weight: 800; }
+    @media (max-width: 720px) {
+      .dock-total {
+        grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: .4rem;
+        font-size: .82rem; color: var(--text-secondary); margin-top: -.1rem;
+      }
+      .dock-total strong { font-size: 1.1rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+      .dock-total-sep { opacity: .5; }
+      .dock-spacer { height: 10rem; }
+      /* Item compacto: quantidade, observação, viagem e lixeira numa fileira só (ícones). */
+      .ped-actions { grid-template-columns: auto auto auto 1fr; grid-template-areas: "qty obs via del"; column-gap: .4rem; margin-top: .5rem; padding-top: .5rem; }
+      .ped-btn { min-height: 44px; width: 44px; padding: 0; }
+      .ped-btn span { display: none; }
+      .ped-actions > .ped-del { justify-self: end; }
+      /* O balão de suporte cobria a lixeira dos itens: nesta tela fica só no menu Mais. */
+      body:has(.waiter-dock:not([style*='display: none'])) .fab { display: none; }
     }
     /* Tela muito estreita: some o texto longo, fica o essencial. */
     @media (max-width: 359px) {
@@ -1235,9 +1271,9 @@
         },
         kitchenStatusLabel(item) {
           if (!item.goes_to_kitchen) return '';
-          if (!item.kitchen_sent) return 'Cozinha · a enviar';
-          const labels = { pendente: 'na fila', preparo: 'em preparo', pronto: 'pronto', entregue: 'entregue' };
-          return 'Cozinha · ' + (labels[item.kitchen_status] || 'enviado');
+          if (!item.kitchen_sent) return 'Falta enviar';
+          const labels = { pendente: 'Na fila da cozinha', preparo: 'Em preparo', pronto: 'Pronto — levar à mesa', entregue: 'Entregue' };
+          return labels[item.kitchen_status] || 'Enviado à cozinha';
         },
         kitchenButtonLabel() {
           if (this.enviandoCozinha) return 'Enviando…';

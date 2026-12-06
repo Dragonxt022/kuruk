@@ -211,18 +211,8 @@ async function main(): Promise<void> {
       await snap(page, SHOTS, `mobile-${nome}`);
 
       if (nome === 'home') {
-        const labels = (await page.locator('.mobile-bottom-nav .mbn-item span').allTextContents()).map((s) => s.trim());
-        reporter.check(
-          'home: barra inferior com as cinco abas',
-          labels.join('|') === 'Início|PDV|Mesas|Vendas|Mais',
-          labels.join(', '),
-        );
-        const navBox = await page.locator('.mobile-bottom-nav').boundingBox();
-        reporter.check(
-          'home: barra inferior colada na base da tela',
-          !!navBox && Math.abs(navBox.y + navBox.height - 844) <= 1,
-          navBox ? `${Math.round(navBox.y)}..${Math.round(navBox.y + navBox.height)}` : 'sem caixa',
-        );
+        const navVisivel = await page.locator('.mobile-bottom-nav').isVisible();
+        reporter.check('home: menu inferior removido (não consome espaço)', !navVisivel);
       }
 
       if (nome === 'produtos') {
@@ -318,13 +308,10 @@ async function main(): Promise<void> {
       if (nome === 'pdv') {
         reporter.check('pdv: item entra no carrinho', pdvItemOk);
         const barBox = pdvItemOk ? await page.locator('.pdv-mobile-bar').boundingBox() : null;
-        const navBox = await page.locator('.mobile-bottom-nav').boundingBox();
         reporter.check(
-          'pdv: barra fixa de total acima da navegação',
-          !!barBox && !!navBox && Math.abs(barBox.y + barBox.height - navBox.y) <= 2 && barBox.width >= 389,
-          barBox && navBox
-            ? `barra=${Math.round(barBox.y)}..${Math.round(barBox.y + barBox.height)}, nav=${Math.round(navBox.y)}`
-            : 'barra ou navegação ausente',
+          'pdv: barra fixa de total colada na base da tela',
+          !!barBox && Math.abs(barBox.y + barBox.height - 844) <= 2 && barBox.width >= 389,
+          barBox ? `barra=${Math.round(barBox.y)}..${Math.round(barBox.y + barBox.height)}` : 'barra ausente',
         );
 
         if (pdvItemOk) {

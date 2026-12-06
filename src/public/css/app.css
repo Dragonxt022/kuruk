@@ -7491,7 +7491,11 @@ button.icon-pack-card:disabled {
 .mobile-bottom-nav { display: none; }
 
 @media (max-width: 820px) {
-  :root { --mobile-nav-height: 58px; }
+  /* Barra inferior removida (só consumia espaço): altura 0 faz todo `calc()` que a usa
+     (barra do garçom, PDV, suporte, cozinha) ocupar a tela inteira. O menu de módulos
+     continua no ícone de grade do cabeçalho. */
+  :root { --mobile-nav-height: 0px; }
+  .mobile-bottom-nav { display: none !important; }
 
   /* Reserva o espaço da barra: sem isto o último item da página (e o rodapé do PDV) fica
      escondido atrás dela. O `env()` cobre o indicador home do iPhone. */
