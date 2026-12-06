@@ -947,6 +947,13 @@
       </svg>
       Instalar no celular / tela cheia
     </button>
+    <button type="button" class="apps-drawer-item" id="kuruk-fullscreen-keep-btn" aria-pressed="false"
+            title="Quando a tela cheia cair, o próximo toque volta para ela">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+      </svg>
+      Manter em tela cheia: <strong id="kuruk-fullscreen-keep-state">desligado</strong>
+    </button>
     <% if (user.permissions.has('comandas.view') || user.permissions.has('store.sales.view') || user.permissions.has('foodservice.kitchen.view')) { %>
     <button type="button" class="apps-drawer-item" id="kuruk-ready-sound-btn" aria-pressed="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
@@ -1357,6 +1364,10 @@
 <% if (typeof page !== 'undefined' && (page === '/app/foodservice/cozinha' || page === '/app/comandas/mesas')) { %>
 <script nonce="<%= cspNonce %>" src="/js/keep-awake.js"></script>
 <% } %>
+
+<%# Manter em tela cheia (opção do aparelho, desligada por padrão): vale em TODA tela, porque
+    a tela cheia cai a cada troca de página e quem usa pela rede precisa dela sempre. %>
+<script nonce="<%= cspNonce %>" src="/js/fullscreen-keeper.js"></script>
 
 <script nonce="<%= cspNonce %>">
   // Tabelas largas no celular: embrulha cada <table> de `main` num contêiner com rolagem

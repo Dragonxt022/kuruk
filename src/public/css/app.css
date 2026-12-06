@@ -8293,3 +8293,15 @@ dialog.kuruk-app-dlg {
   .nav-install-btn { display: none !important; }
   body { padding-bottom: 0; }
 }
+
+/* ─── Manter em tela cheia: aviso quando ela cai (o próximo toque volta) ─── */
+.fs-keeper-banner {
+  position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 9999; display: flex; align-items: center; gap: .75rem; max-width: calc(100vw - 24px);
+  padding: .55rem .6rem .55rem 1rem; border-radius: 999px; font-size: .86rem; font-weight: 600;
+  background: var(--text, #1f2937); color: var(--surface, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.3);
+}
+.fs-keeper-banner .fs-keeper-off {
+  border: 0; border-radius: 999px; padding: .35rem .8rem; font: inherit; font-size: .78rem; font-weight: 700;
+  background: rgba(255,255,255,.18); color: inherit; cursor: pointer; min-height: 32px;
+}
