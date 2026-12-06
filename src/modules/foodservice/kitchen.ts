@@ -288,6 +288,11 @@ export function listTickets(statusFilter?: string[]): unknown[] {
   return kitchenTicketRepository.listByStatus(statusFilter) as unknown[];
 }
 
+/** Fila enxuta do painel da cozinha (abertos + poucos entregues, sem cancelados). */
+export function listBoardTickets(includeDelivered: boolean): unknown[] {
+  return kitchenTicketRepository.listBoard({ entregues: includeDelivered, entreguesLimit: 30 }) as unknown[];
+}
+
 /** Tickets 'pronto' por comanda — a grade de mesas usa para sinalizar "pedido pronto". */
 export function readyTicketCountByComanda(comandaIds: number[]): { comandaId: number; readyCount: number }[] {
   return kitchenTicketRepository.readyCountByComanda(comandaIds).map((r) => ({

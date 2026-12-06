@@ -47,6 +47,29 @@ export class KitchenTicketRepository extends BaseRepository {
     return this.raw('SELECT * FROM kitchen_tickets WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC');
   }
 
+  /**
+   * Fila do painel: tudo que está em aberto + só os últimos entregues (limite), sem
+   * cancelados. Antes o painel baixava o histórico inteiro a cada poll — em loja com
+   * semanas de uso isso passava de milhares de tickets e travava notebooks fracos
+   * (além de estourar o limite de parâmetros do `IN (...)` da query de itens).
+   */
+  listBoard(opts: { entregues: boolean; entreguesLimit: number }): Row[] {
+    // Cancelados dos últimos 10 min seguem na lista só para o painel tocar o aviso de
+    // cancelamento (ele detecta a transição de status); depois disso somem de vez.
+    const open = this.raw(
+      `SELECT * FROM kitchen_tickets WHERE deleted_at IS NULL
+         AND (status IN ('pendente','preparo','pronto')
+              OR (status = 'cancelado' AND updated_at >= datetime('now','-10 minutes')))
+       ORDER BY updated_at DESC, id DESC LIMIT 300`,
+    );
+    if (!opts.entregues) return open;
+    const done = this.raw(
+      "SELECT * FROM kitchen_tickets WHERE deleted_at IS NULL AND status = 'entregue' ORDER BY updated_at DESC, id DESC LIMIT ?",
+      opts.entreguesLimit,
+    );
+    return [...open, ...done];
+  }
+
   updateStatus(id: number, status: string): void {
     this.update(id, { status } as unknown as Partial<Row>);
   }

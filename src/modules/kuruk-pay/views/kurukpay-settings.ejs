@@ -89,8 +89,8 @@
           <span class="pay-env-switch" x-show="state" x-cloak title="Ambiente usado pelo app e pelo PDV">
             <template x-for="env in ['teste', 'producao']" :key="'env-' + env">
               <button type="button"
-                      :class="{ current: state.environment === env }"
-                      :disabled="!canManage || state.environment === env || !envConfigured(env)"
+                      :class="{ current: state?.environment === env }"
+                      :disabled="!canManage || state?.environment === env || !envConfigured(env)"
                       :title="!envConfigured(env) ? 'Credenciais deste ambiente ainda não cadastradas no servidor' : null"
                       @click="switchEnv(env)"
                       x-text="env === 'teste' ? 'Teste' : 'Produção'"></button>
@@ -250,7 +250,7 @@
             <h2 x-text="testStatusLabel()"></h2>
             <p class="hint" x-text="testStatusHint()"></p>
             <div class="pay-actions" x-show="!testOrder.paid && !testFinal" x-cloak>
-              <button class="btn secondary" type="button" @click="simulateOrder(testOrder)" x-show="state.environment === 'teste'">Simular aprovação</button>
+              <button class="btn secondary" type="button" @click="simulateOrder(testOrder)" x-show="state?.environment === 'teste'">Simular aprovação</button>
               <button class="btn secondary" type="button" @click="cancelTest()">Cancelar cobrança</button>
             </div>
             <div class="pay-actions" x-show="testOrder.paid" x-cloak>
@@ -295,7 +295,7 @@
                 <td>
                   <div class="pay-actions">
                     <button class="btn secondary" type="button" x-show="!o.paid && ['creating','created','at_terminal','pending'].includes(o.status)" @click="cancelOrder(o)">Cancelar</button>
-                    <button class="btn secondary" type="button" x-show="!o.paid && state.environment === 'teste' && ['creating','created','at_terminal','pending'].includes(o.status)" @click="simulateOrder(o)">Simular pago</button>
+                    <button class="btn secondary" type="button" x-show="!o.paid && state?.environment === 'teste' && ['creating','created','at_terminal','pending'].includes(o.status)" @click="simulateOrder(o)">Simular pago</button>
                     <button class="btn secondary" type="button" x-show="o.paid && !o.refundedAmountCents && canRefund" @click="refundOrder(o)">Estornar</button>
                   </div>
                 </td>

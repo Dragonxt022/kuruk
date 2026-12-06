@@ -153,7 +153,8 @@
             no celular (o print do garçom mostra ele colado na borda). %>
         <div style="display:flex;gap:.5rem;min-width:0">
           <input type="text" class="input" style="flex:1;min-width:0" x-model="searchQ"
-                 @input.debounce.300ms="searchProducts" @keydown.enter.prevent="quickAdd"
+                 @input.debounce.60ms="searchProducts" @focus="mostrarRecentes()" @keydown.enter.prevent="quickAdd"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
                  placeholder="Buscar produto…" x-ref="searchInput" />
           <button type="button" class="btn secondary" @click="openBrowse()" title="Procurar produtos">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -773,6 +774,7 @@
         complementDlg: { product:null, groups:[], selections:{}, mainNotes:'', errors:{} },
 
         async init() {
+          void this.carregarCatalogo();
           await this.load();
           // A divisão redireciona para cá com ?origem=...&itens=... — sem este aviso,
           // quem dividiu vê o item sumir da comanda antiga sem saber onde ele foi parar.
@@ -918,13 +920,102 @@
             showToast('Sem conexão com o servidor local.', 'error');
           }
         },
+        // ─── Autocomplete local ─────────────────────────────────────────────────
+        // O catálogo vem UMA vez (e fica em cache no aparelho). A busca roda no próprio
+        // navegador: resposta a cada tecla, sem depender de rede — num notebook 2G/Wi-Fi
+        // instável cada tecla indo ao servidor era lenta e falhava ("Failed to fetch").
+        catalogo: null,
+        catalogoIdx: null,
+        catalogoCarregando: false,
+        norm(s) {
+          return String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+        },
+        indexarCatalogo(lista) {
+          this.catalogo = lista;
+          this.catalogoIdx = lista.map((p) => ({
+            p,
+            nome: this.norm(p.name),
+            resto: this.norm([p.sku, p.barcode, p.category].filter(Boolean).join(' ')),
+          }));
+        },
+        async carregarCatalogo() {
+          if (this.catalogoCarregando) return;
+          this.catalogoCarregando = true;
+          try {
+            // Cache do aparelho: abre a comanda já com autocomplete mesmo sem rede.
+            if (!this.catalogo) {
+              try {
+                const c = JSON.parse(localStorage.getItem('kuruk-catalogo-comanda') || 'null');
+                if (c && Array.isArray(c.lista)) this.indexarCatalogo(c.lista);
+              } catch { /* cache corrompido: ignora */ }
+            }
+            const r = await fetch('/api/commercial/products?scope=sellable');
+            if (r.ok) {
+              const lista = await r.json();
+              if (Array.isArray(lista)) {
+                this.indexarCatalogo(lista);
+                try { localStorage.setItem('kuruk-catalogo-comanda', JSON.stringify({ t: Date.now(), lista })); }
+                catch { /* quota cheia: segue só em memória */ }
+              }
+            }
+          } catch { /* sem rede: usa o cache/ o fallback do servidor */ }
+          finally { this.catalogoCarregando = false; }
+        },
+        recentes() {
+          try { return JSON.parse(localStorage.getItem('kuruk-recentes-comanda') || '[]'); } catch { return []; }
+        },
+        marcarRecente(p) {
+          try {
+            const ids = [p.id, ...this.recentes().filter((id) => id !== p.id)].slice(0, 12);
+            localStorage.setItem('kuruk-recentes-comanda', JSON.stringify(ids));
+          } catch { /* sem localStorage: sem recentes */ }
+        },
+        buscaLocal(q) {
+          const termos = this.norm(q).split(/\s+/).filter(Boolean);
+          if (!termos.length || !this.catalogoIdx) return [];
+          const rec = this.recentes();
+          const achados = [];
+          for (const e of this.catalogoIdx) {
+            // Todos os termos precisam bater (em qualquer ordem): "x bacon" acha "X-Bacon".
+            let ok = true; let score = 0;
+            for (const t of termos) {
+              if (e.nome.startsWith(t)) score += 3;
+              else if (e.nome.split(/[\s\-\/]+/).some((w) => w.startsWith(t))) score += 2;
+              else if (e.nome.includes(t) || e.resto.includes(t)) score += 1;
+              else { ok = false; break; }
+            }
+            if (!ok) continue;
+            const r = rec.indexOf(e.p.id);
+            if (r >= 0) score += 2 + (12 - r) / 12; // o que a casa mais lança sobe
+            achados.push({ p: e.p, score });
+          }
+          achados.sort((a, b) => b.score - a.score || String(a.p.name).localeCompare(String(b.p.name), 'pt-BR'));
+          return achados.slice(0, 8).map((a) => a.p);
+        },
+        mostrarRecentes() {
+          // Campo vazio e em foco: sugere os últimos lançados — um toque em vez de digitar.
+          if (this.searchQ.trim() || !this.catalogo) return;
+          const mapa = new Map(this.catalogo.map((p) => [p.id, p]));
+          this.searchResults = this.recentes().map((id) => mapa.get(id)).filter(Boolean).slice(0, 6);
+        },
         async searchProducts() {
-          if (!this.searchQ.trim()) { this.searchResults = []; return; }
-          const r = await fetch('/api/commercial/products?q=' + encodeURIComponent(this.searchQ.trim()));
-          if (r.ok) this.searchResults = await r.json();
+          const q = this.searchQ.trim();
+          if (!q) { this.searchResults = []; return; }
+          if (this.catalogoIdx) {
+            const local = this.buscaLocal(q);
+            // Local achou: resposta instantânea. Só vai ao servidor se nada bateu (ex.:
+            // código de barras recém-cadastrado que o cache ainda não tem).
+            if (local.length || q.length < 3) { this.searchResults = local; return; }
+          }
+          try {
+            const r = await fetch('/api/commercial/products?q=' + encodeURIComponent(q));
+            if (r.ok && q === this.searchQ.trim()) this.searchResults = await r.json();
+          } catch { if (!this.catalogoIdx) showToast('Sem conexão para buscar produtos.', 'error'); }
         },
         quickAdd() {
-          if (this.searchResults.length === 1) this.addItem(this.searchResults[0]);
+          // Enter lança o primeiro resultado: com o autocomplete ordenado por relevância,
+          // digitar "xbac" + Enter já lança o X-Bacon.
+          if (this.searchResults.length >= 1) this.addItem(this.searchResults[0]);
         },
         async openBrowse() {
           this.browseQ = '';
@@ -1106,10 +1197,20 @@
             const groups = cr.ok ? await cr.json() : [];
             if (groups.length) { this.openComplementDlg(p, groups); return; }
           } catch {}
-          const r = await fetch('/api/comandas/comandas/' + this.comandaId + '/items', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ productId: p.id, qty, ...(notes ? { notes } : {}) }),
-          });
+          this.marcarRecente(p);
+          let r;
+          try {
+            r = await fetch('/api/comandas/comandas/' + this.comandaId + '/items', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ productId: p.id, qty, ...(notes ? { notes } : {}) }),
+            });
+          } catch {
+            // POST não é idempotente: sem resposta não dá para saber se entrou. Em vez de
+            // reenviar às cegas (e duplicar o item), recarrega a comanda e deixa o garçom conferir.
+            showToast('Conexão instável: confira se "' + p.name + '" entrou na comanda antes de lançar de novo.', 'error');
+            void this.load().catch(() => {});
+            return;
+          }
           if (r.ok) { this.searchQ = ''; this.itemNotes = ''; this.searchResults = []; this.pendingQty = 1; this.pendingQtyRaw = '1'; await this.load(); this.$refs.searchInput?.focus(); showToast(`${p.name} adicionado.`, 'success'); }
           else showToast((await r.json().catch(()=>({}))).error ?? 'Erro ao adicionar item.', 'error');
         },

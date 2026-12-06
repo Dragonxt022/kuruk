@@ -89,6 +89,14 @@
       </button>
     </div>
 
+    <%# Resumo da fila: números grandes, legíveis de longe, sem rolar as colunas. %>
+    <div class="kds-summary" x-show="hasVisibleTickets()" x-cloak role="status">
+      <span class="kds-sum kds-sum-pendente"><b x-text="byStatus('pendente').length"></b> pendentes</span>
+      <span class="kds-sum kds-sum-preparo"><b x-text="byStatus('preparo').length"></b> em preparo</span>
+      <span class="kds-sum kds-sum-pronto"><b x-text="byStatus('pronto').length"></b> prontos</span>
+      <span class="kds-sum kds-sum-late" x-show="lateCount() > 0"><b x-text="lateCount()"></b> atrasados</span>
+    </div>
+
     <p class="kds-touch-hint" x-show="hasVisibleTickets()" x-cloak>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
       Toque em <strong>Iniciar</strong>/<strong>Pronto</strong> ou deslize o cartão para a direita para avançar.
@@ -467,10 +475,20 @@
       from { opacity: 0; transform: translateY(7px) scale(.985); }
       to { opacity: 1; transform: none; }
     }
-    .kds-card { animation: kds-card-in .24s cubic-bezier(.2,.8,.2,1); }
-    @media (prefers-reduced-motion: reduce) {
-      .kds-card { animation: none; }
+    /* Sem animação de entrada: em CPU fraca (Celeron) cada recriação de cartão engasgava. */
+    .kds-summary { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .6rem; }
+    .kds-sum {
+      padding: .25rem .7rem; border-radius: 999px; font-size: .85rem; font-weight: 600;
+      border: 1.5px solid var(--border-light); background: var(--surface); color: var(--text-secondary);
     }
+    .kds-sum b { font-size: 1.15rem; margin-right: .2rem; font-variant-numeric: tabular-nums; }
+    .kds-sum-pendente { border-color: var(--warning-text); color: var(--warning-text); }
+    .kds-sum-preparo { border-color: var(--kds-preparo); color: var(--kds-preparo); }
+    .kds-sum-pronto { border-color: var(--primary); color: var(--primary); }
+    .kds-sum-late { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-text); }
+    @media (max-width: 640px) { .kds-sum { font-size: .72rem; padding: .15rem .5rem; } .kds-sum b { font-size: .95rem; } }
+    .kds-card:has(.kds-late) { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+    .kds-time { font-size: .82rem; }
     .kds-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
     .kds-card.kds-swiping { transition: none; box-shadow: var(--shadow); }
     .kds-card.kds-pendente { border-left-color: var(--warning-text); }
@@ -901,10 +919,25 @@
           // avisos sonoros. Sem isso o primeiro pedido podia chegar em silêncio.
           document.addEventListener('pointerdown', () => this.unlockAudio(), { once: true, passive: true });
           // Não acorda a rede com a aba escondida; ao voltar, atualiza na hora.
-          this.pollTimer = setInterval(() => { if (!document.hidden) this.load(); }, 5000);
+          // Poll encadeado (setTimeout), não setInterval: o próximo só é agendado quando o
+          // anterior termina. Com a rede ruim o intervalo cresce (5 → 10 → 20 s) para não
+          // martelar um Wi-Fi 2,4 GHz saturado, e volta a 5 s assim que responde.
+          const agendar = () => {
+            const espera = this.falhasSeguidas >= 4 ? 20000 : this.falhasSeguidas >= 2 ? 10000 : 5000;
+            this.pollTimer = setTimeout(async () => {
+              if (!document.hidden) await this.load();
+              agendar();
+            }, espera);
+          };
+          agendar();
+          // Relógio leve: atualiza "há X min" e atrasos sem exigir novo fetch.
+          setInterval(() => { if (!document.hidden) this.agora = Date.now(); }, 30000);
           document.addEventListener('visibilitychange', () => {
             if (!document.hidden) this.load();
           });
+          // Rede voltou (ou o Wi-Fi reassociou): busca na hora, sem esperar o próximo ciclo.
+          window.addEventListener('online', () => this.load());
+          this.$watch('showEntregues', () => this.load(true));
           // Estado do "tela acesa" vem do parcial global; o botão só reflete/alterna.
           if (window.KurukKeepAwake) {
             this.telaLigada = window.KurukKeepAwake.isEnabled();
@@ -957,8 +990,28 @@
         visibleColumns() {
           return this.columns.filter((c) => c.status !== 'entregue' || this.showEntregues);
         },
+        // Agrupado UMA vez por carga (setTickets): o template chama byStatus várias vezes
+        // por coluna a cada render, e filtrar a lista inteira toda vez pesa em CPU fraca.
+        grouped: { pendente: [], preparo: [], pronto: [], entregue: [] },
+        agora: Date.now(),
         byStatus(status) {
-          return this.tickets.filter((t) => t.status === status);
+          return this.grouped[status] || [];
+        },
+        setTickets(list) {
+          const g = { pendente: [], preparo: [], pronto: [], entregue: [] };
+          for (const t of list) (g[t.status] || (g[t.status] = [])).push(t);
+          // Fila mais antiga primeiro nas colunas de produção: quem espera há mais tempo
+          // fica no topo, em vez de o pedido recém-mexido pular na frente.
+          for (const k of ['pendente', 'preparo', 'pronto']) {
+            g[k].sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '') || a.id - b.id);
+          }
+          this.tickets = list;
+          this.grouped = g;
+        },
+        // Resumo do topo: a cozinha vê o tamanho da fila e quantos estão atrasados sem rolar.
+        lateCount() {
+          this.agora; // dependência reativa: recalcula quando o relógio anda
+          return [...this.grouped.pendente, ...this.grouped.preparo].filter((t) => this.isLate(t)).length;
         },
         hasVisibleTickets() {
           return this.visibleColumns().some((c) => this.byStatus(c.status).length > 0);
@@ -980,26 +1033,54 @@
           const texto = numero ? 'Mesa ' + numero : (label || 'Comanda #' + ticket.source_id);
           return { label, numero, texto };
         },
-        async load() {
+        falhasSeguidas: 0,
+        ultimoCorpo: null,
+        /** fetch com timeout próprio — Wi-Fi caindo pela metade deixa o fetch pendurado. */
+        async fetchTimeout(url, opts, ms) {
+          const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+          const timeoutId = ctrl ? setTimeout(() => ctrl.abort(), ms || 15000) : null;
+          try {
+            return await fetch(url, Object.assign({}, opts || {}, ctrl ? { signal: ctrl.signal } : {}));
+          } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+          }
+        },
+        /**
+         * Escrita na rede instável: tenta de novo (2x, com pausa) em erro de rede/5xx.
+         * Só usada em chamadas idempotentes (definir status, confirmar) — repetir é seguro.
+         */
+        async escrever(url, opts) {
+          let ultimo;
+          for (let i = 0; i < 3; i++) {
+            try {
+              const r = await this.fetchTimeout(url, opts, 15000);
+              if (r.status < 500) return r;
+              ultimo = new Error('HTTP ' + r.status);
+            } catch (e) { ultimo = e; }
+            await new Promise((ok) => setTimeout(ok, 700 * (i + 1)));
+          }
+          throw ultimo;
+        },
+        async load(force) {
           // Um poll a cada 5 s não pode empilhar: se o caixa estiver lento, a requisição
           // anterior ainda está aberta e abrir outra só piora a fila.
           if (this.loading) return;
           this.loading = true;
           try {
-            // Timeout próprio: `fetch` sem timeout fica pendurado quando o Wi-Fi do
-            // restaurante cai pela metade, e o loop de 5 s nunca mais conclui.
-            const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-            const timeoutId = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
-            let r;
-            try {
-              r = await fetch('/api/foodservice/kitchen/tickets', ctrl ? { signal: ctrl.signal } : undefined);
-            } finally {
-              if (timeoutId) clearTimeout(timeoutId);
-            }
+            const r = await this.fetchTimeout(
+              '/api/foodservice/kitchen/tickets' + (this.showEntregues ? '?entregues=1' : ''),
+              undefined, 20000,
+            );
             if (!r.ok) throw new Error('HTTP ' + r.status);
-            const raw = await r.json();
-            const all = Array.isArray(raw) ? raw : (raw.data ?? []);
+            const corpo = await r.text();
+            this.falhasSeguidas = 0;
             this.marcarOffline(false);
+            // Nada mudou desde o último poll: não reparseia nem re-renderiza. É o caso
+            // mais comum (a fila fica parada entre pedidos) e o que mais pesava no Celeron.
+            if (!force && corpo === this.ultimoCorpo) return;
+            this.ultimoCorpo = corpo;
+            const raw = JSON.parse(corpo);
+            const all = Array.isArray(raw) ? raw : (raw.data ?? []);
             const visiveis = all.filter((t) => t.status !== 'cancelado');
             const ids = new Set(visiveis.map((t) => t.id));
             const novos = this.knownIds ? [...ids].filter((id) => !this.knownIds.has(id)) : [];
@@ -1043,7 +1124,7 @@
               );
             }
             this.knownIds = ids;
-            this.tickets = visiveis;
+            this.setTickets(visiveis);
             // Depois de atualizar a lista: liga/desliga/retoma o loop conforme haja
             // pedido sem confirmação. Também serve de retry quando o navegador bloqueou
             // o áudio antes do primeiro toque na tela.
@@ -1052,7 +1133,9 @@
             // Sem este catch a falha virava "unhandled rejection" (os erros de
             // `Failed to fetch` no rastreamento) e a cozinha continuava achando que
             // estava tudo em dia: o pedido chegava ao caixa e não aparecia ali.
-            this.marcarOffline(true, e);
+            this.falhasSeguidas++;
+            // Uma falha isolada em rede ruim é normal; só avisa "sem conexão" na 2ª seguida.
+            if (this.falhasSeguidas >= 2) this.marcarOffline(true, e);
           } finally {
             this.loading = false;
           }
@@ -1258,14 +1341,14 @@
           ticket.acknowledged_at = new Date().toISOString().slice(0, 19).replace('T', ' ');
           this.syncAlarme();
           try {
-            const r = await fetch(`/api/foodservice/kitchen/tickets/${ticket.id}/ack`, { method: 'POST' });
+            const r = await this.escrever(`/api/foodservice/kitchen/tickets/${ticket.id}/ack`, { method: 'POST' });
             if (!r.ok) throw new Error('ack ' + r.status);
           } catch {
             ticket.acknowledged_at = antes;
             showToast('Não foi possível confirmar o pedido. Tente de novo.', 'error');
             this.syncAlarme();
           }
-          await this.load();
+          await this.load(true);
         },
         /** Dois pedidos juntos: um clique confirma todos e o loop para de uma vez. */
         async confirmarTodos() {
@@ -1276,18 +1359,19 @@
           this.syncAlarme();
           const falhas = await Promise.all(pendentes.map(async (t) => {
             try {
-              const r = await fetch(`/api/foodservice/kitchen/tickets/${t.id}/ack`, { method: 'POST' });
+              const r = await this.escrever(`/api/foodservice/kitchen/tickets/${t.id}/ack`, { method: 'POST' });
               return r.ok ? 0 : 1;
             } catch { return 1; }
           }));
           if (falhas.some(Boolean)) showToast('Alguns pedidos não foram confirmados. Tente de novo.', 'error');
-          await this.load();
+          await this.load(true);
         },
         parseUtc(raw) {
           if (!raw) return null;
           return new Date(String(raw).replace(' ', 'T').replace(/(\.\d+)?$/, '') + 'Z');
         },
         ticketAge(ticket) {
+          this.agora; // dependência reativa: o "há X min" anda sem novo fetch
           const d = this.parseUtc(ticket.created_at || ticket.updated_at);
           if (!d) return '';
           const min = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
@@ -1295,6 +1379,7 @@
           return min < 60 ? `${hhmm} · há ${min} min` : `${hhmm} · há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
         },
         isLate(ticket) {
+          this.agora;
           const d = this.parseUtc(ticket.created_at || ticket.updated_at);
           if (!d) return false;
           const min = Math.floor((Date.now() - d.getTime()) / 60000);
@@ -1436,12 +1521,16 @@
           await this.setItemStatus(ticketId, itemId, prev);
         },
         async setItemStatus(ticketId, itemId, status) {
-          const r = await fetch(`/api/foodservice/kitchen/tickets/${ticketId}/items/${itemId}/status`, {
-            method: 'PUT', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status }),
-          });
-          if (r.ok) await this.load();
-          else showToast('Não foi possível mudar o item de etapa. Tente de novo.', 'error');
+          try {
+            const r = await this.escrever(`/api/foodservice/kitchen/tickets/${ticketId}/items/${itemId}/status`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status }),
+            });
+            if (r.ok) await this.load(true);
+            else showToast('Não foi possível mudar o item de etapa. Tente de novo.', 'error');
+          } catch {
+            showToast('Sem conexão com o caixa: o item NÃO mudou de etapa. Tente de novo.', 'error');
+          }
         },
         async advanceTicket(ticket) {
           const target = this.nextTicketStatus(ticket.status);
@@ -1454,16 +1543,20 @@
           await this.setTicketStatus(ticket.id, target);
         },
         async setTicketStatus(ticketId, status) {
-          const r = await fetch(`/api/foodservice/kitchen/tickets/${ticketId}/status`, {
-            method: 'PUT', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status }),
-          });
-          if (r.ok) {
-            // Entregue sai da vista (a coluna só abre com "Mostrar entregues"); o toast
-            // evita a sensação de que o pedido sumiu.
-            if (status === 'entregue') showToast('Pedido entregue.', 'success');
-            await this.load();
-          } else showToast('Não foi possível mudar o pedido de etapa. Tente de novo.', 'error');
+          try {
+            const r = await this.escrever(`/api/foodservice/kitchen/tickets/${ticketId}/status`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status }),
+            });
+            if (r.ok) {
+              // Entregue sai da vista (a coluna só abre com "Mostrar entregues"); o toast
+              // evita a sensação de que o pedido sumiu.
+              if (status === 'entregue') showToast('Pedido entregue.', 'success');
+              await this.load(true);
+            } else showToast('Não foi possível mudar o pedido de etapa. Tente de novo.', 'error');
+          } catch {
+            showToast('Sem conexão com o caixa: o pedido NÃO mudou de etapa. Tente de novo.', 'error');
+          }
         },
         async cancelTicket(ticket) {
           const aviso = ticket.source_type === 'comanda'

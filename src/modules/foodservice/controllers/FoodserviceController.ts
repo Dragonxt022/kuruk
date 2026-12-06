@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { audit } from '../../../core/audit/service';
-import { advanceItemStatus, advanceTicketStatus, acknowledgeTicket, cancelTicket, getItemsForTickets, listTickets } from '../kitchen';
+import { advanceItemStatus, advanceTicketStatus, acknowledgeTicket, cancelTicket, getItemsForTickets, listBoardTickets, listTickets } from '../kitchen';
 import { kitchenRoutingRepository } from '../repositories/KitchenRepository';
 import { productRepository } from '../../commercial/repositories/ProductRepository';
 
@@ -81,7 +81,11 @@ export const foodserviceController = {
       : undefined;
     // listTickets devolve unknown[] (a camada de repositório não tipa colunas); aqui só o
     // `id` é lido, então declarar isso é mais honesto — e mais seguro — que um `any[]`.
-    const tickets = listTickets(statusFilter) as (Record<string, unknown> & { id: number })[];
+    // Sem filtro explícito = fila do painel (abertos + poucos entregues sob demanda):
+    // nunca o histórico inteiro. `?entregues=1` inclui os últimos entregues.
+    const tickets = (statusFilter
+      ? listTickets(statusFilter)
+      : listBoardTickets(req.query.entregues === '1')) as (Record<string, unknown> & { id: number })[];
     // Itens numa query só (IN) — antes era uma query por ticket (N+1) a cada poll de 5s do KDS.
     const items = getItemsForTickets(tickets.map((t) => t.id)) as (Record<string, unknown> & { ticket_id: number })[];
     const byTicket = new Map<number, unknown[]>();
