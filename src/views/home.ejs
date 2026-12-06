@@ -481,30 +481,6 @@
     %>
     <% if (showDashCash || showDashBills || showDashSales) { %>
     <div x-data="homeDashboard()">
-      <div class="home-dashboard">
-        <% if (showDashCash) { %>
-        <a href="/app/finance/caixa" class="stat-tile">
-          <div class="stat-tile-label">Caixa</div>
-          <div class="stat-tile-value" x-text="loading ? '…' : (cash && cash.open ? brl(cash.expectedCents) : brl(0))"></div>
-          <div class="stat-tile-status" :class="cash && cash.open ? 'good' : 'muted'" x-show="!loading" x-text="cash && cash.open ? 'Caixa aberto' : 'Caixa fechado'"></div>
-        </a>
-        <% } %>
-        <% if (showDashBills) { %>
-        <a href="/app/finance/pagar" class="stat-tile">
-          <div class="stat-tile-label">Contas a vencer</div>
-          <div class="stat-tile-value" x-text="loading ? '…' : (bills ? bills.count : 0)"></div>
-          <div class="stat-tile-status" :class="bills && bills.count > 0 ? 'warning' : 'muted'" x-show="!loading">próximos 3 dias</div>
-        </a>
-        <% } %>
-        <% if (showDashSales) { %>
-        <a href="/app/store/vendas" class="stat-tile">
-          <div class="stat-tile-label">Vendas hoje</div>
-          <div class="stat-tile-value" x-text="loading ? '…' : brl(salesToday ? salesToday.total_cents : 0)"></div>
-          <div class="stat-tile-status good" x-show="!loading" x-text="(salesToday ? salesToday.vendas : 0) + ' venda(s)'"></div>
-        </a>
-        <% } %>
-      </div>
-
       <% if (showDashSales) { %>
       <%# O card inteiro é recolhido (altura + margem + opacidade) e o olho que o reabre
           reaparece na barra de busca, ao lado da engrenagem. O wrapper existe para a
@@ -1370,14 +1346,7 @@
         },
         async init() {
           const jobs = [];
-          <% if (user && user.permissions.has('finance.cash.view')) { %>
-          jobs.push(fetch('/api/finance/cash/current').then((r) => r.ok ? r.json() : null).then((d) => { this.cash = d; }).catch(() => {}));
-          <% } %>
-          <% if (user && (user.permissions.has('finance.payables.view') || user.permissions.has('finance.receivables.view'))) { %>
-          jobs.push(fetch('/api/finance/reports/upcoming-bills').then((r) => r.ok ? r.json() : null).then((d) => { this.bills = d; }).catch(() => {}));
-          <% } %>
           <% if (user && user.permissions.has('store.reports.view')) { %>
-          jobs.push(fetch('/api/store/reports/daily').then((r) => r.ok ? r.json() : null).then((d) => { this.salesToday = d ? d.totals : null; }).catch(() => {}));
           jobs.push(this.loadTrend());
           <% } %>
           await Promise.all(jobs);
