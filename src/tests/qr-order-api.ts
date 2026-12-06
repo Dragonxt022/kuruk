@@ -53,12 +53,14 @@ async function main(): Promise<void> {
 
   process.env.KURUK_SYNC_SERVER_URL = 'https://kuruk.exemplo.test';
   let publishBody: unknown = null;
+  let publishCalls = 0;
   const originalFetch = global.fetch;
   (global as unknown as { fetch: typeof fetch }).fetch = (async (url: string, init?: RequestInit) => {
     const alvo = String(url);
     // Chamadas do próprio teste ao servidor local passam reto; só o Cloud é mockado.
     if (alvo.startsWith(base)) return originalFetch(url, init);
     if (alvo.includes('/api/menu/publish')) {
+      publishCalls++;
       publishBody = JSON.parse(String(init?.body ?? '{}'));
       return { ok: true, status: 200, json: async () => ({ ok: true }) } as Response;
     }
@@ -118,6 +120,32 @@ async function main(): Promise<void> {
     check('desativa o QR', revoked.ok);
     const after = db.prepare('SELECT qr_token FROM store_tables WHERE id = ?').get(table.id) as { qr_token: string | null };
     check('token local é limpo', after.qr_token === null);
+
+    // ─── Impressão em lote ───────────────────────────────────────────────────
+    // Três mesas sem QR: o lote precisa gerar todas e publicar o cardápio UMA vez.
+    // (O QR da primeira foi desativado logo acima, então as três estão sem token.)
+    const table2 = await unwrap<{ id: number }>(await api('/api/comandas/tables', {
+      method: 'POST', body: JSON.stringify({ label: 'Mesa QR 2' }),
+    }));
+    const table3 = await unwrap<{ id: number }>(await api('/api/comandas/tables', {
+      method: 'POST', body: JSON.stringify({ label: 'Mesa QR 3' }),
+    }));
+    publishCalls = 0;
+
+    const printRes = await api('/api/comandas/tables/qr-print', { method: 'POST' });
+    const lote = await unwrap<{ id: number; label: string; url: string; qr: string }[]>(printRes);
+    check('impressão em lote responde 200', printRes.status === 200, String(printRes.status));
+    check(
+      'lote traz todas as mesas',
+      lote.length === 3 && [table.id, table2.id, table3.id].every((id) => lote.some((item) => item.id === id)),
+      lote.map((item) => item.label).join(', '),
+    );
+    check('lote gera o QR das mesas que faltavam', lote.every((item) => item.qr.startsWith('data:image/png;base64,')));
+    check('lote publica o cardápio uma vez só', publishCalls === 1, String(publishCalls));
+    check(
+      'lote devolve o link público de cada mesa',
+      lote.every((item) => /^https:\/\/kuruk\.exemplo\.test\/pedido\/[a-f0-9]{64}$/.test(item.url)),
+    );
   } finally {
     server.close();
     global.fetch = originalFetch;

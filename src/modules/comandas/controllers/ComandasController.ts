@@ -8,7 +8,7 @@ import { storeTableRepository } from '../repositories/StoreTableRepository';
 import { comandaRepository, comandaItemRepository } from '../repositories/ComandaRepository';
 import { notifyTableEvents, subscribeTableEvents } from '../tableEvents';
 import { generateTables, listTableHistory } from '../tables';
-import { generateTableQr, getTableQr, revokeTableQr } from '../qr';
+import { generateTableQr, getTableQr, getTableQrsForPrint, revokeTableQr } from '../qr';
 import { confirmQrOrders, rejectQrOrders, setItemTakeaway } from '../qrOrder';
 
 export const comandasController = {
@@ -56,6 +56,16 @@ export const comandasController = {
     }
     notifyTableEvents();
     res.json({ ok: true });
+  },
+
+  /** Impressão em lote: devolve o QR de todas as mesas para a folha A4 da tela. */
+  async printTableQrsAction(req: Request, res: Response) {
+    const result = await getTableQrsForPrint(req);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json(result.data);
   },
 
   /**

@@ -29,6 +29,9 @@ router.get('/tables/events', requireCapability('comandas.mesas'), requirePermiss
 router.post('/tables', requireCapability('comandas.mesas'), requirePermission('comandas.tables.manage'), validateBody(createTableSchema), comandasController.createTable);
 // Geração em lote pela engrenagem de configuração da tela de Mesas.
 router.post('/tables/generate', requireCapability('comandas.mesas'), requirePermission('comandas.tables.manage'), validateBody(generateTablesSchema), comandasController.generateTablesAction);
+// Impressão em lote dos QRs: monta a folha A4 com todas as mesas. Pode gerar os QR
+// que faltam, mas só para quem administra mesas — visualização imprime os existentes.
+router.post('/tables/qr-print', requireCapability('comandas.pedido_qr'), requirePermission('comandas.view'), comandasController.printTableQrsAction);
 router.put('/tables/:id', requireCapability('comandas.mesas'), requirePermission('comandas.tables.manage'), validateBody(updateTableSchema), comandasController.updateTable);
 router.delete('/tables/:id', requireCapability('comandas.mesas'), requirePermission('comandas.tables.manage'), comandasController.deleteTable);
 
