@@ -87,7 +87,7 @@ async function main(): Promise<void> {
           del: '.comanda-item .icon-btn',
           qty: '.comanda-item .qty-wrap',
           notes: '.comanda-add-panel .comanda-notes-input',
-          closeBar: '.close-bar',
+          closeBar: '.waiter-dock',
           fab: '.fab',
         };
         for (const key of Object.keys(sels)) {

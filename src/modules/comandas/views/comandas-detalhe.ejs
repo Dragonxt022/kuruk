@@ -22,22 +22,6 @@
         <p class="muted" x-show="comanda?.notes" x-text="'Obs.: ' + (comanda?.notes ?? '')"></p>
       </div>
       <div class="toolbar header-actions" x-show="isOpen" x-cloak>
-        <%# "Viagem" agora é por item (o cliente escolhe no celular e o garçom pode
-            ajustar na lista). O envio à cozinha só manda o que o garçom confirmar. %>
-        <%# Envio explícito: enquanto monta o pedido o cliente pode desistir/trocar —
-            a cozinha só vê o que o garçom confirmar aqui. %>
-        <%# Só os itens ainda não enviados contam: depois do primeiro envio o botão fica
-            desabilitado em vez de reenviar a comanda inteira para a cozinha. %>
-        <button type="button" class="btn" :class="{ secondary: kitchenPendingCount() === 0 }" @click="enviarCozinha()"
-                :disabled="enviandoCozinha || kitchenPendingCount() === 0"
-                :title="kitchenPendingCount()
-                  ? 'Enviar ' + kitchenPendingCount() + ' item(ns) novo(s) para o painel da cozinha'
-                  : (items.length && !items.some((i) => i.goes_to_kitchen)
-                    ? 'Nenhum produto desta comanda está no roteamento da cozinha'
-                    : 'Nenhum item novo da cozinha para enviar')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
-          <span class="btn-label" x-text="kitchenButtonLabel()"></span>
-        </button>
         <button type="button" class="btn secondary" @click="openTransferDlg()"
                 :title="comanda && !comanda.table_id ? 'Vincular esta comanda a uma mesa' : 'Transferir'">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
@@ -204,35 +188,43 @@
       </div>
     </div>
 
-    <%# Duas saídas diferentes, decididas pela permissão de venda:
-        quem opera o caixa (`store.sales.create`) vai ao PDV receber o pagamento;
-        o garçom, que não tem essa permissão, chama o caixa. Antes o botão era um só e
-        mandava todo mundo para /app/store/pdv — quem não podia entrar era devolvido à
-        home sem aviso nenhum (ver o redirect em core/server.ts). %>
-    <div class="toolbar close-bar" x-show="isOpen && items.length" x-cloak style="justify-content:flex-end">
+    <%# Barra flutuante UNICA do modo garçom: Produtos -> Cozinha -> Conta, nessa ordem, que é a
+        ordem do atendimento. Cada ação tem um nome só e um lugar só (antes "Enviar p/ cozinha" ficava
+        no topo e sumia ao rolar, "+ Produto" flutuava noutro canto e "Fechar" ficava numa terceira barra).
+        Duas saídas para a conta, decididas pela permissão de venda: quem opera o caixa
+        (`store.sales.create`) fecha aqui; o garçom, que não tem essa permissão, pede a conta ao caixa. %>
+    <div class="waiter-dock" x-show="isOpen" x-cloak role="toolbar" aria-label="Ações da comanda">
+      <button type="button" class="dock-btn dock-add" @click="openBrowse()" aria-label="Adicionar produtos">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        <span>Produtos</span>
+      </button>
+      <button type="button" class="dock-btn dock-kitchen" x-show="items.some((i) => i.goes_to_kitchen)" x-cloak
+              :class="kitchenPendingCount() > 0 ? 'is-primary' : 'is-done'"
+              @click="enviarCozinha()" :disabled="enviandoCozinha || kitchenPendingCount() === 0"
+              :aria-label="kitchenPendingCount() > 0 ? 'Enviar ' + kitchenPendingCount() + ' item(ns) novo(s) para a cozinha' : 'Todos os itens já foram para a cozinha'">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" x-show="kitchenPendingCount() > 0"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" x-show="kitchenPendingCount() === 0"><path d="M20 6 9 17l-5-5"/></svg>
+        <span x-text="enviandoCozinha ? 'Enviando…' : (kitchenPendingCount() > 0 ? 'Enviar p/ cozinha' : 'Cozinha em dia')"></span>
+        <b class="dock-badge" x-show="kitchenPendingCount() > 0" x-text="kitchenPendingCount()"></b>
+      </button>
       <% if (user.permissions.has('store.sales.create')) { %>
-      <button type="button" class="btn" @click="openCloseDlg()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-        Fechar comanda
+      <button type="button" class="dock-btn dock-close" x-show="items.length" x-cloak
+              :class="kitchenPendingCount() > 0 ? 'is-muted' : 'is-primary'" @click="tentarConta('fechar')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Fechar conta</span>
       </button>
       <% } else { %>
-      <button type="button" class="btn" @click="chamarCaixa()" :disabled="chamandoCaixa || prontaParaPagamento">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-        <span x-text="prontaParaPagamento ? 'Caixa avisado' : (chamandoCaixa ? 'Enviando…' : 'Enviar para o caixa')"></span>
+      <button type="button" class="dock-btn dock-close" x-show="items.length" x-cloak
+              :class="kitchenPendingCount() > 0 ? 'is-muted' : 'is-primary'" :disabled="chamandoCaixa || prontaParaPagamento" @click="tentarConta('pedir')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span x-text="prontaParaPagamento ? 'Conta pedida' : (chamandoCaixa ? 'Enviando…' : 'Pedir a conta')"></span>
       </button>
       <% } %>
     </div>
     <p class="hint caixa-avisado" x-show="prontaParaPagamento && isOpen" x-cloak>
       Conta enviada ao caixa. Pode continuar lançando itens — se lançar, avise o caixa de novo.
     </p>
-    <div class="close-bar-spacer"></div>
-    <div class="add-fab-spacer" x-show="isOpen" x-cloak></div>
-    <%# Botão flutuante à direita: abre o modal de produtos de qualquer ponto da comanda, sem
-        rolar até "Adicionar item". Fica acima do botão de suporte para não sobrepor. %>
-    <button type="button" class="add-fab" x-show="isOpen" x-cloak @click="openBrowse()" aria-label="Adicionar produtos">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      <span>Produto</span>
-    </button>
+    <div class="dock-spacer" x-show="isOpen" x-cloak></div>
 
     <!-- Dialog Transferir -->
     <dialog x-ref="transferDlg">
@@ -666,7 +658,6 @@
     .sug-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
     .sug-price { color: var(--primary); white-space: nowrap; }
     .sug-x { min-width: 40px; border: 0; border-left: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); background: none; cursor: pointer; font-size: 1.1rem; color: var(--text-muted); }
-    .add-fab-spacer { height: 7rem; }
     /* ─── Garçom correndo para a cozinha ─── */
     dialog.envio-dlg {
       width: min(440px, 92vw); padding: 0; border: 1px solid var(--border-light); border-radius: 24px;
@@ -696,20 +687,6 @@
     .envio-itens .envio-mais { background: var(--surface-hover); color: var(--text-muted); }
     .envio-skip { margin: .8rem 0 0; font-size: .72rem; color: var(--text-muted); }
     @media (prefers-reduced-motion: reduce) { dialog.envio-dlg { animation: none; } }
-    .add-fab {
-      position: fixed; right: 28px; bottom: 94px; z-index: 85;
-      display: inline-flex; align-items: center; gap: .5rem; height: 56px; padding: 0 1.3rem 0 1.1rem;
-      border: 0; border-radius: 999px; background: var(--primary-btn); color: #fff;
-      font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
-      box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 40%, transparent);
-    }
-    .add-fab:active { transform: scale(.96); }
-    @media (max-width: 720px) {
-      .add-fab { right: 16px; bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom) + 16px + 52px + 12px); }
-      body:has(.close-bar:not([style*='display: none'])) .add-fab {
-        bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom) + 4.5rem + 14px + 52px + 12px);
-      }
-    }
     .prod-card, .prod-list-item { position: relative; }
     .added-badge { position: absolute; top: 6px; right: 6px; z-index: 1; min-width: 28px; padding: .1rem .5rem; border-radius: 999px; background: var(--success-text); color: #fff; font-size: .8rem; font-weight: 800; text-align: center; }
     .prod-card.is-added, .prod-list-item.is-added { border-color: var(--success-text); }
@@ -817,20 +794,6 @@
     .split-item span:nth-child(2) { flex: 1; }
     .split-item-complement { padding-left: 1.6rem; font-size: .84rem; }
 
-    /* ─── Barra "Fechar comanda" fixa embaixo no celular (como o botão Finalizar do PDV) ─── */
-    .close-bar-spacer { display: none; }
-    @media (max-width: 720px) {
-      .close-bar-spacer { display: block; height: 4.5rem; }
-      .close-bar {
-        position: fixed; left: 0; right: 0; bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom)); z-index: 80;
-        margin: 0; padding: .75rem 1rem;
-        background: color-mix(in srgb, var(--surface) 92%, transparent);
-        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-        border-top: 1px solid var(--border-light); box-shadow: 0 -4px 16px rgba(0,0,0,.06);
-      }
-      .close-bar .btn { flex: 1; padding: .8rem; font-size: 1rem; }
-    }
-
     /* ─── Ações do cabeçalho: só ícone no celular (título vira o rótulo acessível) ─── */
     @media (max-width: 560px) {
       .comanda-header { flex-direction: column; }
@@ -839,14 +802,6 @@
       .header-actions .btn svg { margin-right: 0; }
     }
 
-
-    /* O botão flutuante de suporte fica na mesma faixa da barra fixa "Fechar comanda".
-       Sobe enquanto a barra estiver visível, como já acontece no PDV. */
-    @media (max-width: 720px) {
-      body:has(.close-bar:not([style*='display: none'])) .fab {
-        bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 4.5rem + 14px);
-      }
-    }
 
     .browse-cats { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .7rem; }
     .browse-cat-chip {
@@ -912,15 +867,6 @@
       .ped-actions .qty-wrap { flex: none; }
       .ped-btn span { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-      /* "Enviar p/ cozinha" é a ação principal: largura total e com texto; as demais
-         seguem em ícones logo abaixo. */
-      .header-actions { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; }
-      .header-actions .btn:first-child { flex: 1 1 100%; width: auto; height: 48px; font-weight: 700; }
-      .header-actions .btn:first-child .btn-label { display: inline; }
-      .header-actions .btn:first-child svg { margin-right: .4rem; }
-
-      /* Espaço extra no fim da lista para o botão flutuante de suporte não cobrir o último item. */
-      .close-bar-spacer { height: 7.5rem; }
     }
 
     /* Miniatura nos resultados da busca rápida (fora do modal) */
@@ -1003,10 +949,6 @@
       /* Tablet deitado / tela média: dois pedidos por linha. */
       .comanda-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     }
-    @media (min-width: 721px) {
-      /* O "+ Produto" flutuante ocupa o canto direito; a ação fica à esquerda dele. */
-      .close-bar { padding-right: 11rem; }
-    }
     /* Celular: duas fileiras de ação, botões largos com texto inteiro. */
     @media (max-width: 720px) {
       .ped { padding: .8rem .9rem .85rem; }
@@ -1016,27 +958,64 @@
       .ped-btn { min-height: 46px; }
       .comanda-header h1 { font-size: 1.5rem; }
       /* Ações secundárias do cabeçalho: grade de 4, ícone + rótulo curto. */
-      .header-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
-      .header-actions .btn:first-child { grid-column: 1 / -1; }
-      .header-actions .btn:not(:first-child) { width: auto; height: 56px; flex-direction: column; gap: .15rem; padding: .3rem .1rem; font-size: .72rem; font-weight: 600; }
-      .header-actions .btn:not(:first-child) .btn-label { display: block; }
-      .header-actions .btn:not(:first-child) svg { margin: 0; }
+      .header-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; width: 100%; }
+      .header-actions .btn { width: auto; height: 56px; flex-direction: column; gap: .15rem; padding: .3rem .1rem; font-size: .72rem; font-weight: 600; }
+      .header-actions .btn .btn-label { display: block; }
+      .header-actions .btn svg { margin: 0; }
     }
-    /* Celular: "+ Produto" vira botão da barra de baixo, ao lado de "Fechar comanda" — não flutua
-       mais por cima das ações dos cartões. */
+    /* ═══ Barra flutuante do garçom: Produtos · Cozinha · Conta ═══ */
+    .dock-spacer { height: 6rem; }
+    .waiter-dock {
+      position: fixed; z-index: 85; display: flex; align-items: stretch; gap: .6rem;
+      /* Tablet/desktop: grupo de pílulas flutuando no canto, acima do botão de suporte. */
+      right: 28px; bottom: 94px;
+    }
+    .dock-btn {
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+      height: 56px; padding: 0 1.2rem; border-radius: 999px; font: inherit; font-size: .98rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; border: 2px solid var(--primary);
+      background: var(--surface); color: var(--primary);
+      box-shadow: 0 6px 18px rgba(0,0,0,.14);
+      transition: transform .12s ease, background-color .15s ease;
+    }
+    .dock-btn:active:not(:disabled) { transform: scale(.96); }
+    .dock-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+    .dock-btn.is-primary { background: var(--primary-btn, var(--primary)); border-color: var(--primary-btn, var(--primary)); color: #fff; box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 40%, transparent); }
+    .dock-btn.is-muted { border-color: var(--border); color: var(--text-secondary); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+    .dock-btn.is-done { border-color: var(--success-text); color: var(--success-text); background: var(--success-bg); box-shadow: none; }
+    .dock-btn:disabled { cursor: default; }
+    .dock-btn:disabled:not(.is-done) { opacity: .65; }
+    .dock-btn svg { flex: none; }
+    .dock-badge {
+      min-width: 24px; height: 24px; padding: 0 .4rem; border-radius: 999px; display: inline-grid; place-items: center;
+      background: #fff; color: var(--primary); font-size: .85rem; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
     @media (max-width: 720px) {
-      body:has(.close-bar:not([style*='display: none'])) .add-fab {
-        left: 1rem; right: auto; height: 50px; padding: 0 1rem; border-radius: 12px; z-index: 90; font-size: .95rem;
-        bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom) + .75rem);
-        box-shadow: none; background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary);
+      /* Celular: barra de largura total grudada acima da navegação, 3 alvos grandes lado a lado,
+         ícone em cima e rótulo embaixo (cabe em 360 px sem cortar). */
+      .waiter-dock {
+        left: 0; right: 0; bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom));
+        display: grid; grid-template-columns: 1fr 1.45fr 1.2fr; gap: .5rem; padding: .6rem .7rem;
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid var(--border-light); box-shadow: 0 -6px 18px rgba(0,0,0,.08);
       }
-      body:has(.close-bar:not([style*='display: none'])) .close-bar { padding-left: 9.2rem; }
-      body:has(.close-bar:not([style*='display: none'])) .close-bar .btn { min-height: 50px; }
+      .dock-btn { flex-direction: column; gap: .1rem; height: 58px; padding: 0 .3rem; border-radius: 14px; font-size: .78rem; box-shadow: none; min-width: 0; }
+      .dock-btn span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .dock-btn svg { width: 20px; height: 20px; }
+      .dock-badge { position: absolute; top: 4px; right: 6px; min-width: 22px; height: 22px; font-size: .78rem; background: var(--danger, #dc2626); color: #fff; }
+      .dock-btn.is-primary .dock-badge { background: #fff; color: var(--primary); }
+      .dock-spacer { height: 8rem; }
+      /* O botão de suporte sobe junto para não ficar escondido atrás da barra. */
+      body:has(.waiter-dock:not([style*='display: none'])) .fab {
+        bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 5rem);
+      }
     }
-    @media (max-width: 560px) {
-      .header-actions .btn:not(:first-child) .btn-label { display: block; }
-      .header-actions .btn:not(:first-child) { width: auto; height: 56px; }
+    /* Tela muito estreita: some o texto longo, fica o essencial. */
+    @media (max-width: 359px) {
+      .dock-btn { font-size: .7rem; }
     }
+    @media (prefers-reduced-motion: reduce) { .dock-btn { transition: none; } }
   </style>
   <script nonce="<%= cspNonce %>">
     function comandaDetalhePage() {
@@ -1995,6 +1974,22 @@
           await this.load();
         },
         openCloseDlg() { this.$refs.closeDlg.showModal(); },
+        /**
+         * Conta (fechar no caixa ou pedir ao caixa): se ainda há item que NAO foi para a cozinha,
+         * pergunta antes. Fechar sem enviar era o erro silencioso — o cliente paga por um prato
+         * que a cozinha nunca recebeu.
+         */
+        async tentarConta(acao) {
+          const n = this.kitchenPendingCount();
+          if (n > 0) {
+            const pergunta = n === 1
+              ? 'Falta 1 item para enviar à cozinha. Seguir com a conta mesmo assim?'
+              : 'Faltam ' + n + ' itens para enviar à cozinha. Seguir com a conta mesmo assim?';
+            if (!await window.confirmDlg(pergunta)) return;
+          }
+          if (acao === 'fechar') this.openCloseDlg();
+          else await this.chamarCaixa();
+        },
         // O servidor é a fonte da verdade: o caixa pode ter fechado a conta de outro
         // aparelho enquanto esta tela estava aberta.
         get prontaParaPagamento() {

@@ -99,13 +99,13 @@
 
     <p class="kds-touch-hint" x-show="hasVisibleTickets()" x-cloak>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-      Toque em <strong>Iniciar</strong>/<strong>Pronto</strong> ou deslize o cartão para a direita para avançar.
-      Para corrigir um toque errado, use <strong>⬅ Voltar</strong> no item ou no pedido.
+      Toque em <strong>Iniciar</strong> (quem pegou o pedido), <strong>Pronto</strong> e <strong>Entregue</strong> ou deslize o cartão para a direita para avançar.
+      Para corrigir um toque errado, use <strong><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Voltar</strong> no item ou no pedido.
     </p>
 
     <%# Kanban: uma coluna por etapa; o ticket anda de coluna quando os itens avançam.
         Cancelados não aparecem — pedido que deixou de existir não ocupa tela. %>
-    <div class="kds-board" :class="{ 'kds-4col': showEntregues }" x-show="hasVisibleTickets()">
+    <div class="kds-board" :class="{ 'kds-4col': showEntregues }" :style="gridCols()" x-show="hasVisibleTickets()">
       <template x-for="col in visibleColumns()" :key="col.status">
         <section class="kds-col" :class="'kds-col-' + col.status">
           <header class="kds-col-head">
@@ -130,6 +130,10 @@
                           @click.stop="confirmarVisualizacao(ticket)">
                     Visualizei
                   </button>
+                </div>
+                <div class="kds-mesa-trocada" x-show="mesaTrocada[ticket.id]" x-cloak role="status">
+                  <span x-text="'Mudou de mesa: ' + (mesaTrocada[ticket.id] || {}).de + ' para ' + (mesaTrocada[ticket.id] || {}).para"></span>
+                  <button type="button" @click.stop="dispensarMesaTrocada(ticket.id)">Ok, vi</button>
                 </div>
                 <div class="kds-card-header">
                   <div class="kds-card-head-left">
@@ -187,14 +191,17 @@
                         <button type="button" class="kds-item-name kds-item-name-btn"
                                 @click="openItemDetail(ticket, item)"
                                 :aria-label="'Detalhe de ' + item.product_name"
-                                x-text="item.product_name"></button>
+                                x-text="limpar(item.product_name)"></button>
                         <%# Complementos escolhidos no item principal (Açaí + Granola...).
                             Sem esta linha a cozinha só via o Açaí. %>
                         <div class="kds-item-complements" x-show="item.complements"
-                             x-text="'＋ ' + item.complements"></div>
+                             x-text="'+ ' + limpar(item.complements)"></div>
                         <%# Observação do garçom em VERMELHO e em negrito: "sem cebola"
                             não pode se perder no meio do card. %>
-                        <div class="kds-item-notes" x-show="item.notes" x-text="'⚠ Obs.: ' + item.notes"></div>
+                        <div class="kds-item-notes" x-show="limpar(item.notes)">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                          <span x-text="'Obs.: ' + limpar(item.notes)"></span>
+                        </div>
                         <span class="badge badge-info" x-show="item.station" x-text="item.station"></span>
                         <span class="badge badge-viagem" x-show="item.para_viagem">Viagem</span>
                       </div>
@@ -363,7 +370,7 @@
           </div>
           <div class="kds-item-dlg-content">
             <div class="kds-item-dlg-qty" x-text="resolveItemDetail().item.qty + '×'"></div>
-            <h2 class="kds-item-dlg-name" x-text="resolveItemDetail().item.product_name"></h2>
+            <h2 class="kds-item-dlg-name" x-text="limpar(resolveItemDetail().item.product_name)"></h2>
             <div class="kds-item-dlg-status">
               <span class="badge" :class="'kds-badge-' + resolveItemDetail().item.status"
                     x-text="resolveItemDetail().item.status"></span>
@@ -373,11 +380,11 @@
             </div>
             <div class="kds-item-dlg-note" x-show="resolveItemDetail().item.notes" x-cloak>
               <strong>Observação:</strong>
-              <span x-text="resolveItemDetail().item.notes"></span>
+              <span x-text="limpar(resolveItemDetail().item.notes)"></span>
             </div>
             <div class="kds-item-dlg-note" x-show="resolveItemDetail().item.complements" x-cloak>
               <strong>Acompanha:</strong>
-              <span x-text="resolveItemDetail().item.complements"></span>
+              <span x-text="limpar(resolveItemDetail().item.complements)"></span>
             </div>
             <div class="kds-item-dlg-actions">
               <button type="button" class="btn secondary" @click="closeItemDetail()">Fechar</button>
@@ -515,7 +522,7 @@
     .kds-card.kds-pronto { border-left-color: var(--primary); }
     .kds-card.kds-entregue { border-left-color: var(--text-muted); opacity: .65; }
     .kds-card-header {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: .5rem;
       padding: .45rem .7rem; font-weight: 600; font-size: .82rem;
       background: var(--surface-hover); border-bottom: 1px solid var(--border-light);
     }
@@ -557,7 +564,20 @@
       white-space: nowrap; flex-shrink: 0; min-width: 0;
     }
     .kds-table-chip-num { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; display: block; }
-    .kds-time { color: var(--text-muted); font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .kds-time { color: var(--text-muted); font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+    /* Cartão estreito (coluna apertada): o rótulo "Consumir no local" some e fica só o
+       ícone, para o número da mesa e o horário nunca se sobreporem. */
+    .kds-card { container-type: inline-size; }
+    @container (max-width: 340px) { .kds-service-label { display: none; } }
+    /* Pedido que MUDOU de mesa: faixa destacada no cartão — a cozinha precisa notar. */
+    .kds-mesa-trocada {
+      display: flex; align-items: center; gap: .4rem; padding: .35rem .7rem;
+      font-size: .78rem; font-weight: 800; color: #fff; background: var(--kds-mesa);
+      animation: kds-mesa-pulse 1.4s ease-in-out 3;
+    }
+    .kds-mesa-trocada button { margin-left: auto; color: #fff; background: rgba(255,255,255,.2); border: 0; border-radius: 6px; padding: .15rem .5rem; font-weight: 700; cursor: pointer; }
+    @keyframes kds-mesa-pulse { 50% { filter: brightness(1.35); } }
+    @media (prefers-reduced-motion: reduce) { .kds-mesa-trocada { animation: none; } }
     .kds-time.kds-late { color: var(--warning-text); font-weight: 700; }
     /* Cancelar pedido já recebido: ação destrutiva, discreta no cabeçalho para não
        competir com os botões de produção do rodapé. */
@@ -870,6 +890,49 @@
     .kds-item-dlg-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
     .kds-item-dlg-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 52px; font-size: 1rem; font-weight: 700; }
     .kds-item-dlg-advance { background: var(--primary); }
+    /* ---- Modo compacto ----
+       Tela pequena da cozinha precisa mostrar o maximo de pedidos sem rolar: fontes,
+       margens e botoes menores (alvo de toque minimo de 30px). Fica por ultimo para
+       valer tambem sobre os ajustes de celular acima. */
+    .kds-head h1 { font-size: 1.05rem; }
+    .kds-head-actions .btn { min-height: 30px; padding: .3rem .5rem; font-size: .74rem; }
+    .kds-touch-hint { display: none; }
+    .kds-summary { margin: 0 0 .35rem; gap: .3rem; }
+    .kds-sum { font-size: .72rem; padding: .1rem .5rem; }
+    .kds-sum b { font-size: .9rem; margin-right: .15rem; }
+    .kds-board, .kds-board.kds-4col { gap: .45rem; }
+    .kds-col { padding: .3rem .35rem; }
+    .kds-col-head { font-size: .64rem; padding: 0 .2rem .25rem; margin-bottom: .3rem; }
+    .kds-col-body { gap: .3rem; }
+    .kds-card { border-radius: 9px; border-left-width: 3px; }
+    .kds-card-header { padding: .2rem .5rem; font-size: .72rem; }
+    .kds-service { padding: .03rem .25rem; font-size: .58rem; }
+    .kds-source { font-size: .76rem; }
+    .kds-time { font-size: .64rem; }
+    .kds-item { padding: .2rem .5rem; column-gap: .35rem; row-gap: .05rem; }
+    .kds-item-qty { min-width: 1.45rem; font-size: .74rem; padding: .05rem 0; border-radius: 5px; }
+    .kds-item-info { flex-basis: 110px; }
+    .kds-item-name, .kds-item-name-btn { font-size: .79rem; line-height: 1.2; }
+    .kds-item-complements { font-size: .63rem; margin-top: .03rem; line-height: 1.2; }
+    .kds-item-notes {
+      display: inline-flex; align-items: flex-start; gap: .2rem;
+      margin-top: .03rem; padding: .02rem .28rem; font-size: .65rem; line-height: 1.25; border-radius: 5px;
+    }
+    .kds-item-notes svg { flex: none; margin-top: 1px; }
+    .kds-item .badge { font-size: .56rem; padding: 0 .22rem; }
+    .kds-item .btn.small, .kds-item-action { min-height: 30px; padding: .15rem .5rem; font-size: .72rem; gap: .2rem; }
+    .kds-item-back { width: 30px; min-height: 30px; }
+    .kds-card-footer { padding: .2rem .4rem; gap: .3rem; }
+    .kds-back-ticket, .kds-advance-ticket { min-height: 30px; font-size: .72rem; padding: 0 .55rem; }
+    .kds-card-ack { padding: .2rem .5rem; font-size: .66rem; }
+    .kds-ack-btn { min-height: 28px; }
+    .kds-mesa-trocada { padding: .18rem .5rem; font-size: .68rem; }
+    /* Celular: etapa sem pedido vira uma faixa fina; quem tem pedido leva o resto da tela. */
+    @media (max-width: 640px), (hover: none) and (max-width: 900px) {
+      .kds-col:not(:has(.kds-card)) { flex: 0 0 auto; }
+      .kds-col:not(:has(.kds-card)) .kds-empty { height: auto; min-height: 0; padding: .2rem; font-size: .66rem; }
+      .kds-col:has(.kds-card) { flex-grow: 8; }
+    }
     dialog.kds-ontem-dlg {
       width: min(440px, calc(100vw - 2rem)); border-radius: 18px; padding: 0;
       border: 1px solid var(--border-light); background: var(--surface); color: var(--text);
@@ -945,6 +1008,29 @@
         ontemCount: 0,
         ontemBusy: false,
         reloadQueued: false,
+        // Pedido que trocou de mesa desde que o painel abriu: id do ticket → { de }.
+        // Fica em destaque até a cozinha tocar em "Ok, vi" (ou o pedido avançar de etapa).
+        mesaTrocada: {},
+        /**
+         * Texto digitado pelo garcom/cliente (observacao, complemento, nome) pode chegar com
+         * lixo: caractere de substituicao, controles, espacos invisiveis e emoji/simbolos que
+         * muitos tablets nao tem na fonte e desenham como quadradinho. Mostra so texto
+         * legivel, com espacos normalizados.
+         */
+        limpar(texto) {
+          if (texto == null) return '';
+          return String(texto)
+            .normalize('NFC')
+            .replace(/\ufffd+/g, '?')
+            .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
+            .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{FF0B}]/gu, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        },
+        dispensarMesaTrocada(id) {
+          const { [id]: _removido, ...resto } = this.mesaTrocada;
+          this.mesaTrocada = resto;
+        },
         /** Pedido em aberto cuja data (relógio local) é anterior a hoje. */
         isFromPreviousDay(ticket) {
           if (!['pendente', 'preparo', 'pronto'].includes(ticket.status)) return false;
@@ -1049,6 +1135,16 @@
           if (type === 'entrega') return 'Entrega';
           if (type === 'viagem') return 'Para viagem';
           return 'Consumir no local';
+        },
+        /**
+         * Largura das colunas conforme o movimento: a etapa com pedido ganha espaco e a
+         * vazia encolhe (mais itens visiveis sem rolar). Vale so no layout em grade; no
+         * celular as etapas empilham e o estilo e ignorado.
+         */
+        gridCols() {
+          const cols = this.visibleColumns();
+          if (cols.every((c) => !this.byStatus(c.status).length)) return '';
+          return 'grid-template-columns: ' + cols.map((c) => (this.byStatus(c.status).length ? 'minmax(260px, 1.7fr)' : 'minmax(120px, .55fr)')).join(' ') + ';';
         },
         visibleColumns() {
           return this.columns.filter((c) => c.status !== 'entregue' || this.showEntregues);
@@ -1188,6 +1284,19 @@
                 '/app/foodservice/cozinha',
                 'kuruk-kitchen-' + novos[0],
               );
+            }
+            // Troca de mesa: compara com o que a tela mostrava no poll anterior.
+            const trocas = {};
+            for (const t of visiveis) {
+              const antigo = this.tickets.find((x) => x.id === t.id);
+              if (antigo && t.source_type === 'comanda' && (antigo.table_label || '') !== (t.table_label || '')) {
+                trocas[t.id] = { de: antigo.table_label || 'sem mesa', para: t.table_label || 'sem mesa' };
+              }
+            }
+            const idsTrocados = Object.keys(trocas);
+            if (idsTrocados.length) {
+              this.mesaTrocada = { ...this.mesaTrocada, ...trocas };
+              showToast('Atenção: ' + idsTrocados.map((id) => trocas[id].de + ' para ' + trocas[id].para).join('; ') + '.', 'info');
             }
             this.knownIds = ids;
             this.setTickets(visiveis);
@@ -1457,6 +1566,9 @@
           const estimate = Math.max(15, ...(ticket.items || []).map((i) => i.estimated_minutes || 0));
           return min >= estimate;
         },
+        // Fluxo: pendente -> em preparo -> pronto -> entregue. "Em preparo" avisa a equipe
+        // que alguém já pegou o pedido (ninguém começa o mesmo prato duas vezes). O botão
+        // sempre diz a PRÓXIMA etapa e a coluna onde o cartão está diz a atual.
         nextStatusValue(s) {
           if (s === 'pendente') return 'preparo';
           if (s === 'preparo') return 'pronto';
@@ -1471,10 +1583,7 @@
           return '';
         },
         nextTicketStatus(s) {
-          if (s === 'pendente') return 'preparo';
-          if (s === 'preparo') return 'pronto';
-          if (s === 'pronto') return 'entregue';
-          return '';
+          return this.nextStatusValue(s);
         },
         nextTicketAction(s) {
           if (s === 'pendente') return 'Iniciar preparo';

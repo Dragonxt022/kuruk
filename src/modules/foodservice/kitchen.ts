@@ -25,7 +25,11 @@ export type KitchenTicketStatus = (typeof KITCHEN_TICKET_STATUSES)[number];
 export const KITCHEN_ACTIONABLE_STATUSES = ['pendente', 'preparo', 'pronto', 'entregue'] as const;
 export type KitchenActionableStatus = (typeof KITCHEN_ACTIONABLE_STATUSES)[number];
 
-/** Ordem das etapas — voltar uma etapa é permitido e usa esta régua. */
+/**
+ * Ordem das etapas — voltar uma etapa é permitido e usa esta régua. 'preparo' não faz mais
+ * parte do fluxo da tela (pendente -> preparo -> pronto -> entregue), mas continua válido no banco e
+ * na API para pedidos antigos em andamento e integrações; vale como "pendente".
+ */
 const STATUS_RANK: Record<KitchenActionableStatus, number> = {
   pendente: 0,
   preparo: 1,
@@ -671,9 +675,10 @@ function recalcTicketStatus(
     ticketStatus = 'cancelado';
   } else {
     const statuses = new Set(rows.map((r) => r.status));
+    // Fluxo da cozinha: pendente -> preparo -> pronto -> entregue ("preparo" = alguém já pegou o pedido).
     // Itens só em 'pronto'/'entregue' = nada mais em produção: o pedido está PRONTO (esperando
-    // o garçom levar o resto). Antes, um item entregue + outro pronto contava como "preparo"
-    // e o pedido voltava sozinho para "Em preparo" assim que alguém tocava no botão do item.
+    // o garçom levar o resto). Enquanto sobrar item pendente/em preparo o pedido segue em
+    // produção ('preparo' se algo já andou, 'pendente' se nada foi tocado).
     const emProducao = statuses.has('pendente') || statuses.has('preparo');
     if (!statuses.has('pronto') && !emProducao) ticketStatus = 'entregue';
     else if (!emProducao) ticketStatus = 'pronto';
