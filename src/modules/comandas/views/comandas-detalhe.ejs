@@ -53,66 +53,81 @@
     </div>
 
     <div class="panel comanda-panel">
-      <div class="comanda-items" x-show="items.length">
-        <%# Um cartão por PEDIDO (principal + complementos). Os complementos viram etiquetas
-            dentro do cartão em vez de uma linha cada, e as ações ficam numa fileira só —
-            com muitos itens a lista continua legível. O preço do cartão é o do pedido todo. %>
+      <%# Tabela compacta: uma linha por pedido (principal). Os complementos ficam recolhidos
+          atrás do botão "+N" e abrem numa linha logo abaixo. A observação NUNCA recolhe: é o
+          que a cozinha precisa ler. No celular a linha vira uma grade de duas fileiras. %>
+      <table class="ped-table" data-cards="off" x-show="items.length">
+        <thead>
+          <tr><th>Pedido</th><th class="pt-h-qty">Qtd</th><th class="pt-h-price">Valor</th><th class="pt-h-act"><span class="sr-only">Ações</span></th></tr>
+        </thead>
         <template x-for="ped in pedidos" :key="ped.main.id">
-          <article class="ped" :class="{ 'is-open': isOpen, 'is-pending': ped.main.goes_to_kitchen && !ped.main.kitchen_sent, 'is-obs': ped.main.notes }">
-            <div class="ped-head">
-              <span class="ped-qty" x-show="!isOpen" x-text="fmtQty(ped.main.qty) + '×'"></span>
-              <div class="ped-title">
-                <span class="comanda-item-name ped-name" x-text="ped.main.product_name"></span>
-                <span class="kitchen-tag" :class="{ sent: ped.main.kitchen_sent }" x-show="ped.main.goes_to_kitchen" x-cloak
-                      x-text="kitchenStatusLabel(ped.main)"></span>
-                <span class="kitchen-tag qr-tag" x-show="ped.main.origem === 'cliente_qr'" x-cloak>Cliente (QR)</span>
-                <span class="kitchen-tag takeaway-tag sent" x-show="!isOpen && ped.main.para_viagem" x-cloak>Viagem</span>
-              </div>
-              <div class="ped-price" x-text="brl(pedidoTotal(ped))"></div>
-            </div>
-
-            <div class="ped-comps" x-show="ped.comps.length" x-cloak>
-              <template x-for="c in ped.comps" :key="c.item.id">
-                <span class="ped-comp">
-                  <button type="button" class="ped-comp-name" :disabled="!isOpen" @click="openQtyDlg(c.item)"
-                          :title="isOpen ? 'Alterar quantidade de ' + c.item.product_name : ''"
-                          x-text="'+ ' + (Number(c.item.qty) !== 1 ? fmtQty(c.item.qty) + '× ' : '') + c.item.product_name + (c.item.unit_price_cents > 0 ? ' · ' + brl(c.item.unit_price_cents * c.item.qty) : '')"></button>
-                  <button type="button" class="ped-comp-x" x-show="isOpen" @click="voidItem(c.item.id, c.idx)"
-                          :aria-label="'Remover ' + c.item.product_name">×</button>
-                </span>
-              </template>
-            </div>
-
-            <%# Observação em vermelho, igual ao destaque que a cozinha vê. %>
-            <div class="ped-obs" x-show="ped.main.notes" x-cloak x-text="'⚠ Obs.: ' + ped.main.notes"></div>
-
-            <div class="ped-actions" x-show="isOpen" x-cloak>
-              <div class="qty-wrap">
-                <button type="button" class="qty-btn" @click="changeItemQty(ped.main, -1)" title="Diminuir" aria-label="Diminuir quantidade">−</button>
-                <%# A quantidade abre uma modal com teclado grande (aceita vírgula, ex.: 0,240 kg). %>
-                <button type="button" class="qty-open-btn" @click="openQtyDlg(ped.main)"
-                        :title="isFractionalUnit(ped.main.unit) ? 'Qtd em ' + ped.main.unit + ' — clique para digitar' : 'Qtd inteira — clique para digitar'"
-                        x-text="fmtQty(ped.main.qty)"></button>
-                <button type="button" class="qty-btn" @click="changeItemQty(ped.main, 1)" title="Aumentar" aria-label="Aumentar quantidade">+</button>
-              </div>
-              <button type="button" class="ped-btn" :class="{ 'ped-btn-obs': ped.main.notes }" @click="openNotes(ped.main)"
-                      :aria-label="ped.main.notes ? 'Editar observação de ' + ped.main.product_name : 'Adicionar observação a ' + ped.main.product_name">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span x-text="ped.main.notes ? 'Editar obs.' : 'Observação'"></span>
-              </button>
-              <button type="button" class="ped-btn" :class="{ 'ped-btn-on': ped.main.para_viagem }" @click="toggleTakeaway(ped.main)"
-                      :aria-pressed="ped.main.para_viagem ? 'true' : 'false'"
-                      :title="ped.main.para_viagem ? 'Voltar para consumo no local' : 'Marcar este pedido para viagem'">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                <span x-text="ped.main.para_viagem ? 'Viagem ✓' : 'Viagem'"></span>
-              </button>
-              <button type="button" class="icon-btn active ped-del" @click="voidItem(ped.main.id, ped.mainIdx)" title="Remover pedido" aria-label="Remover pedido">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-              </button>
-            </div>
-          </article>
+          <tbody class="ped-group" :class="{ 'is-pending': ped.main.goes_to_kitchen && !ped.main.kitchen_sent, 'is-open-row': expandido[ped.main.id] }">
+            <tr class="ped-row">
+              <td class="pt-main">
+                <div class="pt-title">
+                  <span class="ped-qty" x-show="!isOpen" x-text="fmtQty(ped.main.qty) + '×'"></span>
+                  <span class="comanda-item-name ped-name" x-text="ped.main.product_name"></span>
+                  <span class="kitchen-tag" :class="{ sent: ped.main.kitchen_sent }" x-show="ped.main.goes_to_kitchen" x-cloak
+                        x-text="kitchenStatusLabel(ped.main)"></span>
+                  <span class="kitchen-tag qr-tag" x-show="ped.main.origem === 'cliente_qr'" x-cloak>Cliente (QR)</span>
+                  <span class="kitchen-tag takeaway-tag sent" x-show="ped.main.para_viagem" x-cloak>Viagem</span>
+                  <button type="button" class="pt-exp" x-show="ped.comps.length" x-cloak
+                          @click="expandido[ped.main.id] = !expandido[ped.main.id]"
+                          :aria-expanded="expandido[ped.main.id] ? 'true' : 'false'"
+                          :aria-label="(expandido[ped.main.id] ? 'Recolher' : 'Ver') + ' complementos de ' + ped.main.product_name">
+                    <svg class="pt-exp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    <span x-text="'+' + ped.comps.length + (ped.comps.length === 1 ? ' complemento' : ' complementos')"></span>
+                  </button>
+                </div>
+                <div class="ped-obs" x-show="ped.main.notes" x-cloak x-text="'⚠ Obs.: ' + ped.main.notes"></div>
+              </td>
+              <td class="pt-qty" x-show="isOpen" x-cloak>
+                <div class="qty-wrap">
+                  <button type="button" class="qty-btn" @click="changeItemQty(ped.main, -1)" title="Diminuir" aria-label="Diminuir quantidade">−</button>
+                  <%# A quantidade abre uma modal com teclado grande (aceita vírgula, ex.: 0,240 kg). %>
+                  <button type="button" class="qty-open-btn" @click="openQtyDlg(ped.main)"
+                          :title="isFractionalUnit(ped.main.unit) ? 'Qtd em ' + ped.main.unit + ' — clique para digitar' : 'Qtd inteira — clique para digitar'"
+                          x-text="fmtQty(ped.main.qty)"></button>
+                  <button type="button" class="qty-btn" @click="changeItemQty(ped.main, 1)" title="Aumentar" aria-label="Aumentar quantidade">+</button>
+                </div>
+              </td>
+              <td class="pt-price ped-price" x-text="brl(pedidoTotal(ped))"></td>
+              <td class="pt-act" x-show="isOpen" x-cloak>
+                <button type="button" class="ped-btn" :class="{ 'ped-btn-obs': ped.main.notes }" @click="openNotes(ped.main)"
+                        :title="ped.main.notes ? 'Editar observação' : 'Adicionar observação'"
+                        :aria-label="ped.main.notes ? 'Editar observação de ' + ped.main.product_name : 'Adicionar observação a ' + ped.main.product_name">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <span x-text="ped.main.notes ? 'Editar obs.' : 'Obs.'"></span>
+                </button>
+                <button type="button" class="ped-btn" :class="{ 'ped-btn-on': ped.main.para_viagem }" @click="toggleTakeaway(ped.main)"
+                        :aria-pressed="ped.main.para_viagem ? 'true' : 'false'"
+                        :title="ped.main.para_viagem ? 'Voltar para consumo no local' : 'Marcar este pedido para viagem'">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                  <span x-text="ped.main.para_viagem ? 'Viagem ✓' : 'Viagem'"></span>
+                </button>
+                <button type="button" class="icon-btn active ped-del" @click="voidItem(ped.main.id, ped.mainIdx)" title="Remover pedido" aria-label="Remover pedido">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr class="ped-comps-row" x-show="ped.comps.length && expandido[ped.main.id]" x-cloak>
+              <td colspan="4">
+                <div class="ped-comps">
+                  <template x-for="c in ped.comps" :key="c.item.id">
+                    <span class="ped-comp">
+                      <button type="button" class="ped-comp-name" :disabled="!isOpen" @click="openQtyDlg(c.item)"
+                              :title="isOpen ? 'Alterar quantidade de ' + c.item.product_name : ''"
+                              x-text="'+ ' + (Number(c.item.qty) !== 1 ? fmtQty(c.item.qty) + '× ' : '') + c.item.product_name + (c.item.unit_price_cents > 0 ? ' · ' + brl(c.item.unit_price_cents * c.item.qty) : '')"></button>
+                      <button type="button" class="ped-comp-x" x-show="isOpen" @click="voidItem(c.item.id, c.idx)"
+                              :aria-label="'Remover ' + c.item.product_name">×</button>
+                    </span>
+                  </template>
+                </div>
+              </td>
+            </tr>
+          </tbody>
         </template>
-      </div>
+      </table>
       <div x-show="!items.length" x-cloak>
         <%- include('partials/empty-state', { message: 'Comanda vazia — busque um produto abaixo para adicionar.' }) %>
       </div>
@@ -954,10 +969,8 @@
       .ped-actions { grid-template-columns: auto minmax(0, 190px) minmax(0, 190px) 1fr; }
       .ped-actions > .ped-del { justify-self: end; }
     }
-    @media (min-width: 1100px) and (max-width: 1500px) {
-      /* Tablet deitado / tela média: dois pedidos por linha. */
-      .comanda-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-    }
+    /* Uma coluna em qualquer largura: com a coluna de botões na lateral, dois cartões lado a lado
+       ficavam estreitos e cortavam os rótulos. */
     /* Celular: duas fileiras de ação, botões largos com texto inteiro. */
     @media (max-width: 720px) {
       .ped { padding: .8rem .9rem .85rem; }
@@ -975,9 +988,17 @@
     /* ═══ Barra flutuante do garçom: Produtos · Cozinha · Conta ═══ */
     .dock-spacer { height: 6rem; }
     .waiter-dock {
-      position: fixed; z-index: 85; display: flex; align-items: stretch; gap: .6rem;
-      /* Tablet/desktop: grupo de pílulas flutuando no canto, acima do botão de suporte. */
-      right: 28px; bottom: 94px;
+      position: fixed; z-index: 85; display: flex; flex-direction: column; align-items: stretch; gap: .6rem;
+      /* Tablet/desktop: UMA coluna de pílulas encostada na lateral direita, acima do botão de
+         suporte. Em linha ela caía no meio da lista e cobria os itens. */
+      right: 20px; bottom: 96px; width: 216px;
+    }
+    @media (min-width: 721px) {
+      /* Reserva a faixa da coluna: o conteúdo nunca fica por baixo dos botões. */
+      main:has(.waiter-dock:not([style*='display: none'])) { padding-right: 252px; }
+    }
+    @media (min-width: 1700px) {
+      main:has(.waiter-dock:not([style*='display: none'])) { padding-right: 0; }
     }
     .dock-btn {
       position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
@@ -1004,7 +1025,7 @@
          ícone em cima e rótulo embaixo (cabe em 360 px sem cortar). */
       .waiter-dock {
         left: 0; right: 0; bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom));
-        display: grid; grid-template-columns: 1fr 1.45fr 1.2fr; gap: .5rem; padding: .6rem .7rem;
+        width: auto; display: grid; grid-template-columns: 1fr 1.45fr 1.2fr; gap: .5rem; padding: .6rem .7rem;
         background: color-mix(in srgb, var(--surface) 94%, transparent);
         backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
         border-top: 1px solid var(--border-light); box-shadow: 0 -6px 18px rgba(0,0,0,.08);
@@ -1046,6 +1067,67 @@
       .ped-actions > .ped-del { justify-self: end; }
       /* O balão de suporte cobria a lixeira dos itens: nesta tela fica só no menu Mais. */
       body:has(.waiter-dock:not([style*='display: none'])) .fab { display: none; }
+    }
+
+    /* ═══ Tabela de pedidos (substitui os cartões) ═══ */
+    .ped-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; }
+    .ped-table thead th { text-align: left; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); padding: .5rem .8rem; background: var(--surface-hover); border-bottom: 1px solid var(--border-light); }
+    .ped-table .pt-h-qty, .ped-table .pt-h-price { text-align: center; }
+    .ped-table .pt-h-price { text-align: right; }
+    .ped-table td { padding: .5rem .8rem; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    .ped-group:last-child td { border-bottom: 0; }
+    .ped-table td, .ped-table th { background: transparent; }
+    .ped-table thead th { background: var(--surface-hover); }
+    .ped-table .ped-comp-name { min-height: 30px; padding: .1rem .55rem; font-size: .78rem; }
+    .ped-table .ped-comp-x { min-width: 30px; }
+    .ped-comps-row td { background: var(--surface-hover); }
+    .ped-table tbody tr:hover td { background: transparent; }
+    .ped-table tbody tr.ped-comps-row:hover td { background: var(--surface-hover); }
+    .ped-group.is-pending .pt-main { box-shadow: inset 4px 0 0 var(--warning-text, #d97706); padding-left: 1rem; }
+    .pt-main { width: 100%; min-width: 0; }
+    .pt-title { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+    .pt-title .kitchen-tag { margin: 0; }
+    .pt-qty { white-space: nowrap; text-align: center; }
+    .pt-price { white-space: nowrap; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pt-act { white-space: nowrap; text-align: right; }
+    .pt-act { display: table-cell; }
+    .pt-act .ped-btn { min-height: 38px; padding: .2rem .65rem; font-size: .82rem; }
+    .pt-act .ped-del { margin-left: .2rem; vertical-align: middle; }
+    .pt-act .ped-btn, .pt-act .ped-del { display: inline-flex; vertical-align: middle; margin-right: .3rem; }
+    .pt-exp {
+      display: inline-flex; align-items: center; gap: .25rem; min-height: 30px; padding: 0 .55rem;
+      border: 1px solid var(--border); border-radius: 999px; background: var(--surface-hover);
+      font: inherit; font-size: .76rem; font-weight: 700; color: var(--text-secondary); cursor: pointer;
+    }
+    .pt-exp-ico { transition: transform .15s ease; }
+    .ped-group.is-open-row .pt-exp-ico { transform: rotate(180deg); }
+    .ped-comps-row td { background: var(--surface-hover); padding: .4rem .8rem .5rem 1.4rem; }
+    .ped-table .ped-comps { margin-top: 0; }
+    .ped-table .ped-obs { margin-top: .3rem; }
+    .ped-table .ped-name { font-size: 1rem; }
+    .ped-table .ped-price { font-size: 1rem; }
+    /* O app dá min-width 540px a toda tabela com data-cards=off dentro de .table-scroll. */
+    .table-scroll > table.ped-table[data-cards='off'] { min-width: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 720px) {
+      /* Celular: cada pedido vira uma grade — nome e valor em cima; quantidade e ações embaixo. */
+      .ped-table, .ped-table tbody { display: block; }
+      .ped-table thead { display: none; }
+      .ped-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem .5rem; padding: .55rem .75rem; border-bottom: 1px solid var(--border-light); }
+      .ped-group:last-child .ped-row, .ped-group:last-child .ped-comps-row { border-bottom: 0; }
+      .ped-row > td { display: block; padding: 0; border: 0; }
+      .ped-group.is-pending .pt-main { box-shadow: none; padding-left: 0; }
+      .ped-group.is-pending .ped-row { box-shadow: inset 4px 0 0 var(--warning-text, #d97706); padding-left: 1rem; }
+      .pt-main { grid-row: 1; grid-column: 1; }
+      .pt-price { grid-row: 1; grid-column: 2; align-self: start; }
+      /* Quantidade à esquerda e ações à direita na mesma fileira (células sobrepostas de propósito). */
+      .pt-qty { grid-row: 2; grid-column: 1 / -1; justify-self: start; text-align: left; }
+      .pt-act { grid-row: 2; grid-column: 1 / -1; justify-self: end; display: flex; align-items: center; gap: .35rem; justify-content: flex-end; }
+      .pt-act .ped-btn, .pt-act .ped-del { margin: 0; }
+      .pt-act .ped-btn { width: 44px; min-height: 44px; padding: 0; }
+      .pt-act .ped-btn span { display: none; }
+      .ped-comps-row { display: block; background: var(--surface-hover); border-bottom: 1px solid var(--border-light); }
+      .ped-comps-row td { display: block; padding: .4rem .75rem .5rem 1.1rem; border: 0; }
     }
     /* Tela muito estreita: some o texto longo, fica o essencial. */
     @media (max-width: 359px) {
@@ -1529,6 +1611,8 @@
         },
         // Um cartão por pedido: o principal + seus complementos (mesma line_group_uuid).
         pedidos: [],
+        // Pedidos com a linha de complementos aberta (id do item principal → true).
+        expandido: {},
         agruparPedidos() {
           const out = [];
           this.items.forEach((item, idx) => {
