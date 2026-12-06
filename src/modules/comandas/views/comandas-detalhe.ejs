@@ -375,7 +375,7 @@
     </dialog>
 
     <!-- ─── Modal: Alterar quantidade (teclado grande, para toque) ─── -->
-    <dialog x-ref="qtyDlg" style="width:min(430px,94vw)" @close="qtyDlg.item = null"
+    <dialog x-ref="qtyDlg" style="width:min(430px,94vw)" @close="qtyDlg.item = null; qtyDlg.product = null"
             @keydown="qtyKeyboard($event)">
       <h1>Quantidade</h1>
       <p class="muted" style="margin:-.25rem 0 .5rem" x-text="qtyDlg.name"></p>
@@ -1077,8 +1077,10 @@
       .pt-act .ped-btn { width: auto; min-height: 44px; padding: 0 .65rem; font-size: .8rem; }
       .pt-act .ped-btn svg { display: none; }
       .pt-act .ped-btn span { display: inline; max-width: none; }
-      .pt-qty .qty-btn { width: 40px; height: 44px; }
-      .pt-qty .qty-open-btn { min-width: 38px; }
+      .pt-qty .qty-btn { width: 34px; height: 42px; }
+      .pt-qty .qty-open-btn { min-width: 30px; }
+      .pt-act { gap: .25rem; }
+      .pt-act .ped-btn { min-height: 42px; padding: 0 .45rem; font-size: .76rem; }
       .ped-comps-row { display: block; background: var(--surface-hover); border-bottom: 1px solid var(--border-light); }
       .ped-comps-row td { display: block; padding: .4rem .75rem .5rem 1.1rem; border: 0; }
     }
@@ -1232,7 +1234,7 @@
         browseView: 'list',
         pendingQty: 1,
         pendingQtyRaw: '1',
-        qtyDlg: { item: null, name: '', unit: 'un', fractional: false, raw: '', error: '', saving: false },
+        qtyDlg: { item: null, product: null, name: '', unit: 'un', fractional: false, raw: '', error: '', saving: false },
         complementDlg: { product:null, groups:[], selections:{}, mainNotes:'', errors:{} },
 
         // Barra flutuante: abre com texto e, passados ~2 s, encolhe para só o ícone (tablet/desktop).
@@ -1707,7 +1709,8 @@
         },
         async saveQtyDlg() {
           const item = this.qtyDlg.item;
-          if (!item || this.qtyDlg.saving) return;
+          const prod = this.qtyDlg.product;
+          if ((!item && !prod) || this.qtyDlg.saving) return;
           const qty = this.parseQty(this.qtyDlg.raw);
           if (!Number.isFinite(qty) || !(qty > 0)) {
             this.qtyDlg.error = 'Digite uma quantidade maior que zero.';
@@ -1718,6 +1721,13 @@
             return;
           }
           const normalized = this.qtyDlg.fractional ? Math.round(qty * 1000) / 1000 : qty;
+          if (prod) {
+            this.pendingQty = normalized;
+            this.pendingQtyRaw = String(normalized);
+            this.$refs.qtyDlg.close();
+            await this.addItem(prod, { weighed: true });
+            return;
+          }
           this.qtyDlg.saving = true;
           try {
             const ok = await this.updateItemQty(item, normalized);
@@ -1726,7 +1736,21 @@
             this.qtyDlg.saving = false;
           }
         },
-        async addItem(p) {
+        // Produto vendido por peso (kg, g, L, ml): pergunta o peso antes de lançar, em vez
+        // de entrar com 1 kg e o garçom ter que corrigir depois.
+        openWeightDlg(p) {
+          this.qtyDlg.item = null;
+          this.qtyDlg.product = p;
+          this.qtyDlg.name = p.name;
+          this.qtyDlg.unit = p.unit || 'un';
+          this.qtyDlg.fractional = true;
+          this.qtyDlg.raw = '';
+          this.qtyDlg.error = '';
+          this.qtyDlg.saving = false;
+          this.$refs.qtyDlg.showModal();
+        },
+        async addItem(p, opts) {
+          if (this.isFractionalUnit(p.unit) && !(opts && opts.weighed)) { this.openWeightDlg(p); return; }
           const rawQty = this.parseQty(this.pendingQtyRaw);
           let qty = Math.max(0.001, (!isNaN(rawQty) && rawQty>0 ? rawQty : 1));
           if (this.isFractionalUnit(p.unit)) qty = Math.round(qty * 1000) / 1000;

@@ -458,8 +458,22 @@
   </main>
   <style>
     /* Filtro por estado + ordem */
-    .mesas-vista { display: flex; align-items: center; justify-content: space-between; gap: .6rem .9rem; flex-wrap: wrap; margin: .1rem 0 .8rem; }
-    .mesas-chips { display: flex; gap: .3rem; flex-wrap: wrap; }
+    .mesas-vista { display: flex; align-items: center; gap: .6rem; flex-wrap: nowrap; margin: .1rem 0 .8rem; }
+    /* Uma linha só: os filtros rolam de lado em vez de quebrar e empurrar a ordem para baixo. */
+    .mesas-chips { display: flex; gap: .3rem; flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .mesas-chips::-webkit-scrollbar { display: none; }
+    .mesas-chip { flex: 0 0 auto; white-space: nowrap; }
+    .mesas-ordem { flex: 0 0 auto; }
+    .mesas-ordem > span { display: none; }
+    @media (max-width: 600px) {
+      .mesas-vista { flex-wrap: wrap; }
+      .mesas-chips { flex: 1 1 100%; }
+      .mesas-ordem { margin-left: auto; }
+    }
+    main > .toolbar { flex-wrap: nowrap; gap: .5rem; }
+    main > .toolbar .btn { flex: 0 0 auto; white-space: nowrap; }
+    main > .toolbar .icon-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    main > .toolbar .error:empty { display: none; }
     .mesas-chip {
       display: inline-flex; align-items: center; gap: .3rem; min-height: 30px; padding: 0 .6rem;
       border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface);
