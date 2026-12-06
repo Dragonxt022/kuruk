@@ -179,7 +179,7 @@
           <template x-for="p in searchResults" :key="p.id">
             <button type="button" class="combo-result" @click="addItem(p)">
               <span class="combo-thumb">
-                <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" />
+                <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" decoding="async" />
                 <template x-if="!p.image_url">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 </template>
@@ -442,7 +442,7 @@
     </dialog>
 
     <!-- ─── Modal: Procurar produtos (grade visual com foto) ─── -->
-    <dialog x-ref="browseDlg" style="width:min(960px, 94vw)">
+    <dialog x-ref="browseDlg" class="dialog-fixed browse-dlg">
       <h1>Adicionar produtos</h1>
       <p class="muted text-sm browse-hint">Toque em quantos produtos quiser — o modal continua aberto. Toque em <strong>Concluir</strong> quando terminar.</p>
       <input type="text" x-ref="browseInput" x-model="browseQ"
@@ -473,9 +473,12 @@
         </div>
       </div>
 
-      <div class="prod-grid" x-show="browseView === 'grid'">
-        <template x-for="p in browseFiltered()" :key="p.id">
-          <button type="button" class="prod-card" :class="{ 'is-added': browseAdded[p.id] }" @click="addItem(p)">
+      <div class="dialog-body">
+      <template x-if="browseView === 'grid'">
+      <div class="prod-grid">
+        <template x-for="p in browseShown" :key="p.id">
+          <div role="button" tabindex="0" class="prod-card" :class="{ 'is-added': browseAdded[p.id] }" @click="addItem(p)" @keydown.enter.prevent="addItem(p)" @keydown.space.prevent="addItem(p)">
+            <button type="button" class="card-minus" x-show="browseAdded[p.id] > 0" x-cloak @click.stop="desfazerBrowse(p)" :aria-label="'Remover um ' + p.name" title="Remover um">−</button>
             <span class="added-badge" x-show="browseAdded[p.id]" x-cloak x-text="'✓ ' + browseAdded[p.id]"></span>
             <span class="prod-thumb">
               <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" />
@@ -493,15 +496,16 @@
                     x-text="'Est: ' + p.stock_qty"></span>
             </span>
             <span class="prod-price" x-text="brl(p.price_cents)"></span>
-          </button>
+          </div>
         </template>
-        <p class="browse-empty" x-show="!browseFiltered().length">Nenhum produto encontrado.</p>
+        <p class="browse-empty" x-show="!browseShown.length">Nenhum produto encontrado.</p>
       </div>
+      </template>
 
-      <div class="prod-list" x-show="browseView === 'list'" x-cloak>
-        <template x-for="p in browseFiltered()" :key="p.id">
-          <button type="button" class="prod-list-item" :class="{ 'is-added': browseAdded[p.id] }" @click="addItem(p)">
-            <span class="added-badge" x-show="browseAdded[p.id]" x-cloak x-text="'✓ ' + browseAdded[p.id]"></span>
+      <template x-if="browseView === 'list'">
+      <div class="prod-list">
+        <template x-for="p in browseShown" :key="p.id">
+          <div role="button" tabindex="0" class="prod-list-item" :class="{ 'is-added': browseAdded[p.id] }" @click="addItem(p)" @keydown.enter.prevent="addItem(p)" @keydown.space.prevent="addItem(p)">
             <span class="prod-list-thumb">
               <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" />
               <template x-if="!p.image_url">
@@ -523,18 +527,27 @@
               </span>
             </span>
             <span class="prod-list-right">
+              <span class="added-badge in-list" x-show="browseAdded[p.id]" x-cloak x-text="'✓ ' + browseAdded[p.id]"></span>
+              <button type="button" class="card-minus in-list" x-show="browseAdded[p.id] > 0" x-cloak @click.stop="desfazerBrowse(p)" :aria-label="'Remover um ' + p.name" title="Remover um">−</button>
               <span class="prod-price" x-text="brl(p.price_cents)"></span>
             </span>
-          </button>
+          </div>
         </template>
-        <p class="browse-empty" x-show="!browseFiltered().length">Nenhum produto encontrado.</p>
+        <p class="browse-empty" x-show="!browseShown.length">Nenhum produto encontrado.</p>
       </div>
+      </template>
+      </div>
+
+      <%# Rodapé fixo: o que já foi lançado nesta sessão (com − para desfazer) + Concluir. %>
       <div class="browse-footer">
-        <span class="browse-added-summary" x-text="browseAddedCount() ? browseAddedCount() + (browseAddedCount() === 1 ? ' item adicionado' : ' itens adicionados') : 'Nenhum item adicionado ainda'"></span>
-        <button type="button" class="btn" @click="$refs.browseDlg.close()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-          <span x-text="browseAddedCount() ? 'Concluir (' + browseAddedCount() + ')' : 'Fechar'"></span>
-        </button>
+        <p class="browse-erro" x-show="browseErro" x-cloak x-text="browseErro"></p>
+        <div class="browse-footer-row">
+          <span class="browse-added-summary" x-text="browseAddedCount() ? browseAddedCount() + (browseAddedCount() === 1 ? ' item adicionado' : ' itens adicionados') : 'Nenhum item adicionado ainda'"></span>
+          <button type="button" class="btn" @click="$refs.browseDlg.close()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span x-text="browseAddedCount() ? 'Concluir (' + browseAddedCount() + ')' : 'Fechar'"></span>
+          </button>
+        </div>
       </div>
     </dialog>
 
@@ -542,7 +555,7 @@
         O SVG é desenhado só quando o modal abre (x-if) para a animação sempre começar do
         zero. Toque em qualquer lugar para fechar. Com "reduzir movimento" ligado no aparelho
         o modal nem abre (fica só o aviso de sempre). %>
-    <dialog x-ref="envioDlg" class="envio-dlg" @click="fecharEnvioAnim()" @close="envioAnim.aberto = false" aria-live="polite">
+    <dialog x-ref="envioDlg" class="envio-dlg" @click="toqueFecharEnvio()" @close="aoFecharEnvio()" @cancel="if (envioAnim.aberto && Date.now() - envioAnim.t0 < 1500) $event.preventDefault()" aria-live="polite">
       <template x-if="envioAnim.aberto">
         <div class="envio-body">
           <svg class="envio-scene" viewBox="0 0 360 140" role="img" aria-label="Garçom correndo para levar o pedido até a cozinha">
@@ -567,36 +580,36 @@
               <rect x="294" y="92" width="26" height="26" rx="3" fill="#1f2937"/>
               <!-- porta que abre quando o garçom chega -->
               <rect x="294" y="92" width="26" height="26" rx="3" fill="var(--primary)">
-                <animate attributeName="width" from="26" to="5" dur=".35s" begin="1.45s" fill="freeze"/>
+                <animate attributeName="width" from="26" to="5" dur=".25s" begin=".75s" fill="freeze"/>
               </rect>
             </g>
 
             <!-- Garçom: translate (corrida) > bob (pulinhos) > figura -->
             <g>
-              <animateTransform attributeName="transform" type="translate" from="0 0" to="196 0" dur="1.6s"
+              <animateTransform attributeName="transform" type="translate" from="0 0" to="196 0" dur=".9s"
                                 calcMode="spline" keyTimes="0;1" keySplines=".35 0 .25 1" fill="freeze"/>
               <g>
-                <animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur=".4s" repeatCount="4"/>
+                <animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur=".22s" repeatCount="4"/>
                 <!-- rastro de velocidade -->
                 <g stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".3">
-                  <line x1="4" y1="70" x2="22" y2="70"><animate attributeName="opacity" values="0;.5;0" dur=".4s" repeatCount="4"/></line>
-                  <line x1="0" y1="84" x2="20" y2="84"><animate attributeName="opacity" values=".5;0;.5" dur=".4s" repeatCount="4"/></line>
-                  <line x1="6" y1="98" x2="22" y2="98"><animate attributeName="opacity" values="0;.5;0" dur=".4s" begin=".1s" repeatCount="4"/></line>
+                  <line x1="4" y1="70" x2="22" y2="70"><animate attributeName="opacity" values="0;.5;0" dur=".22s" repeatCount="4"/></line>
+                  <line x1="0" y1="84" x2="20" y2="84"><animate attributeName="opacity" values=".5;0;.5" dur=".22s" repeatCount="4"/></line>
+                  <line x1="6" y1="98" x2="22" y2="98"><animate attributeName="opacity" values="0;.5;0" dur=".22s" begin=".05s" repeatCount="4"/></line>
                 </g>
                 <!-- pernas -->
                 <g transform="translate(40 92)">
-                  <g><animateTransform attributeName="transform" type="rotate" values="38 0 0;-38 0 0;38 0 0" dur=".4s" repeatCount="4"/>
+                  <g><animateTransform attributeName="transform" type="rotate" values="38 0 0;-38 0 0;38 0 0" dur=".22s" repeatCount="4"/>
                     <line x1="0" y1="0" x2="0" y2="22" stroke="#1f2937" stroke-width="7" stroke-linecap="round"/>
                     <ellipse cx="3" cy="27" rx="8" ry="4" fill="#111827"/></g>
                 </g>
                 <g transform="translate(40 92)">
-                  <g><animateTransform attributeName="transform" type="rotate" values="-38 0 0;38 0 0;-38 0 0" dur=".4s" repeatCount="4"/>
+                  <g><animateTransform attributeName="transform" type="rotate" values="-38 0 0;38 0 0;-38 0 0" dur=".22s" repeatCount="4"/>
                     <line x1="0" y1="0" x2="0" y2="22" stroke="#374151" stroke-width="7" stroke-linecap="round"/>
                     <ellipse cx="3" cy="27" rx="8" ry="4" fill="#111827"/></g>
                 </g>
                 <!-- braço de trás balançando -->
                 <g transform="translate(34 68)">
-                  <g><animateTransform attributeName="transform" type="rotate" values="45 0 0;-45 0 0;45 0 0" dur=".4s" repeatCount="4"/>
+                  <g><animateTransform attributeName="transform" type="rotate" values="45 0 0;-45 0 0;45 0 0" dur=".22s" repeatCount="4"/>
                     <line x1="0" y1="0" x2="0" y2="18" stroke="#f1c9a0" stroke-width="5" stroke-linecap="round"/></g>
                 </g>
                 <!-- corpo: camisa + colete + gravata borboleta -->
@@ -658,9 +671,10 @@
     dialog.envio-dlg {
       width: min(440px, 92vw); padding: 0; border: 1px solid var(--border-light); border-radius: 24px;
       background: var(--surface); color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.28);
+      backdrop-filter: none; -webkit-backdrop-filter: none;
       animation: envio-pop .28s cubic-bezier(.2,.9,.3,1.2);
     }
-    dialog.envio-dlg::backdrop { background: rgba(15,23,42,.45); backdrop-filter: blur(5px); }
+    dialog.envio-dlg::backdrop { background: rgba(15,23,42,.55); }
     @keyframes envio-pop { from { opacity: 0; transform: scale(.85) translateY(10px); } to { opacity: 1; transform: none; } }
     .envio-body { padding: 1.4rem 1.2rem 1rem; text-align: center; color: var(--text-secondary); }
     .envio-scene { width: 100%; height: auto; display: block; color: var(--text); }
@@ -695,9 +709,27 @@
     .added-badge { position: absolute; top: 6px; right: 6px; z-index: 1; min-width: 28px; padding: .1rem .5rem; border-radius: 999px; background: var(--success-text); color: #fff; font-size: .8rem; font-weight: 800; text-align: center; }
     .prod-card.is-added, .prod-list-item.is-added { border-color: var(--success-text); }
     .browse-hint { margin: .1rem 0 .6rem; }
-    .browse-footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .75rem; padding: .6rem 0 .1rem; background: var(--surface); border-top: 1px solid var(--border-light); }
-    .browse-added-summary { font-weight: 600; font-size: .9rem; color: var(--text-secondary); }
-    .browse-footer .btn { min-height: 48px; padding: 0 1.4rem; font-weight: 700; }
+    dialog.browse-dlg { width: min(960px, 94vw); height: min(92vh, 780px); backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); animation: none; }
+    dialog.browse-dlg::backdrop, dialog.envio-dlg::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .browse-dlg .prod-card, .browse-dlg .prod-list-item { content-visibility: auto; contain-intrinsic-size: auto 260px; transition: none; }
+    .browse-dlg .prod-card:hover { transform: none; }
+    .browse-dlg > .dialog-body { padding-top: .25rem; }
+    .browse-footer { flex: none; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--border-light); display: flex; flex-direction: column; gap: .5rem; }
+    .browse-footer-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .browse-added-summary { font-weight: 600; font-size: .9rem; color: var(--text-secondary); min-width: 0; }
+    .browse-footer .btn { flex: none; min-height: 48px; padding: 0 1.4rem; font-weight: 700; }
+    .browse-erro { margin: 0; color: var(--danger-text); font-size: .85rem; font-weight: 600; }
+    .prod-card, .prod-list-item { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+    .card-minus { position: absolute; top: 6px; left: 6px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--danger-text, #dc2626); background: var(--surface); color: var(--danger-text, #dc2626); font-size: 1.7rem; line-height: 1; font-weight: 800; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: 0 0 .2rem; }
+    .card-minus:active { transform: scale(.92); }
+    .prod-list-right { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
+    .prod-list-right .prod-price { min-width: 5.2rem; text-align: right; }
+    .card-minus.in-list, .added-badge.in-list { position: static; box-shadow: none; flex: none; }
+    .card-minus.in-list { width: 44px; height: 44px; }
+    .added-badge.in-list { padding: .2rem .6rem; }
+    .browse-dlg .prod-list { max-height: none; overflow: visible; margin-top: .5rem; }
+    .browse-dlg .prod-list-item.is-added { border-color: transparent; border-bottom-color: var(--border-light); background: var(--success-bg); }
+    .browse-dlg .prod-list-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
     .obs-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 .2rem; max-width: 460px; }
     .obs-chip {
       min-height: 44px; padding: .4rem .9rem; border-radius: 999px; cursor: pointer;
@@ -939,25 +971,42 @@
           try { return !!window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
         },
         abrirEnvioAnim() {
-          if (this.reduzirMovimento() || !this.$refs.envioDlg) return;
+          if (!this.$refs.envioDlg) return;
           const nomes = this.pedidos
             .filter((ped) => ped.main.goes_to_kitchen && !ped.main.kitchen_sent)
             .map((ped) => this.fmtQty(ped.main.qty) + '× ' + ped.main.product_name);
           this.envioAnim = { aberto: true, fase: 'correndo', itens: nomes.slice(0, 4), extra: Math.max(0, nomes.length - 4), t0: Date.now() };
           if (!this.$refs.envioDlg.open) this.$refs.envioDlg.showModal();
         },
+        /** Toque do usuário para dispensar: ignora o primeiro segundo (toque "fantasma" do clique que abriu). */
+        toqueFecharEnvio() {
+          if (Date.now() - this.envioAnim.t0 < 700) return;
+          this.fecharEnvioAnim();
+        },
         fecharEnvioAnim() {
+          this.envioAnim.aberto = false; // antes do close(): o @close sabe que foi de propósito
           if (this.$refs.envioDlg?.open) this.$refs.envioDlg.close();
+        },
+        /**
+         * Se algo fechou o modal sem passar por fecharEnvioAnim (ainda "aberto" no estado),
+         * ele é reaberto até a animação terminar — assim ela nunca "pisca" e some.
+         */
+        aoFecharEnvio() {
+          if (!this.envioAnim.aberto) return;
+          console.warn('[envio] modal fechado por fora; reabrindo', new Error().stack);
+          if (Date.now() - this.envioAnim.t0 < 12000 && !this.$refs.envioDlg.open) {
+            try { this.$refs.envioDlg.showModal(); return; } catch { /* segue */ }
+          }
           this.envioAnim.aberto = false;
         },
         /** Chegou: espera a corrida terminar (1,65 s), mostra "entregue" e fecha sozinho. */
         async concluirEnvioAnim() {
           if (!this.envioAnim.aberto) return;
-          const resta = 1650 - (Date.now() - this.envioAnim.t0);
+          const resta = 1500 - (Date.now() - this.envioAnim.t0);
           if (resta > 0) await new Promise((ok) => setTimeout(ok, resta));
           if (!this.envioAnim.aberto) return; // o garçom tocou e fechou antes
           this.envioAnim.fase = 'entregue';
-          await new Promise((ok) => setTimeout(ok, 1300));
+          await new Promise((ok) => setTimeout(ok, 1000));
           this.fecharEnvioAnim();
         },
         // Padrão sempre consumo no local; entrega é escolha explícita do garçom.
@@ -984,20 +1033,59 @@
         // Itens lançados nesta sessão do modal (id do produto → vezes), para o selo ✓ e o
         // contador do rodapé: o toast fica por trás do modal, então o aviso precisa estar nele.
         browseAdded: {},
+        browseAddedProd: {},
+        browseErro: '',
         browseAddedCount() { return Object.values(this.browseAdded).reduce((a, n) => a + n, 0); },
+        browseAddedList() {
+          return Object.entries(this.browseAdded)
+            .filter(([, n]) => n > 0)
+            .map(([id, n]) => ({ p: this.browseAddedProd[id], n }))
+            .filter((a) => a.p);
+        },
         noteBrowseAdded(p) {
           if (!this.$refs.browseDlg?.open) return;
+          this.browseErro = '';
+          this.browseAddedProd = { ...this.browseAddedProd, [p.id]: p };
           this.browseAdded = { ...this.browseAdded, [p.id]: (this.browseAdded[p.id] || 0) + 1 };
+        },
+        /**
+         * Desfaz UMA unidade lançada nesta sessão do modal ("cliquei 2 vezes no açaí, só
+         * queria 1"). Remove o pedido mais recente daquele produto — nunca um que já
+         * estava na comanda antes de abrir o modal, porque só dá para desfazer o que o
+         * contador mostra. Se o produto tinha complementos, saem junto (é um pedido só).
+         */
+        async desfazerBrowse(p) {
+          if (!(this.browseAdded[p.id] > 0)) return;
+          this.browseErro = '';
+          const alvo = this.pedidos
+            .filter((ped) => ped.main.product_id === p.id)
+            .sort((a, b) => Number(b.main.id) - Number(a.main.id))[0];
+          if (!alvo) { this.browseErro = 'Ainda salvando o último item… tente de novo em um instante.'; return; }
+          try {
+            const r = await fetch('/api/comandas/comandas/' + this.comandaId + '/items/' + alvo.main.id, { method: 'DELETE' });
+            if (!r.ok) {
+              const b = await r.json().catch(() => ({}));
+              this.browseErro = b.error ?? b.data?.error ?? 'Não foi possível remover o item.';
+              return;
+            }
+            const n = this.browseAdded[p.id] - 1;
+            this.browseAdded = { ...this.browseAdded, [p.id]: n };
+            await this.load();
+          } catch {
+            this.browseErro = 'Sem conexão: o item NÃO foi removido. Confira a comanda.';
+          }
         },
         browseCategories: [],
         browseCategoryId: '',
-        browseView: 'grid',
+        browseView: 'list',
         pendingQty: 1,
         pendingQtyRaw: '1',
         qtyDlg: { item: null, name: '', unit: 'un', fractional: false, raw: '', error: '', saving: false },
         complementDlg: { product:null, groups:[], selections:{}, mainNotes:'', errors:{} },
 
         async init() {
+          this.$watch('browseResults', () => this.atualizarBrowse());
+          this.$watch('browseCategoryId', () => this.atualizarBrowse());
           void this.carregarCatalogo();
           await this.load();
           // A divisão redireciona para cá com ?origem=...&itens=... — sem este aviso,
@@ -1279,6 +1367,8 @@
         async openBrowse() {
           this.browseQ = '';
           this.browseAdded = {};
+          this.browseAddedProd = {};
+          this.browseErro = '';
           this.browseResults = [];
           this.browseCategoryId = '';
           this.$refs.browseDlg.showModal();
@@ -1299,10 +1389,12 @@
           const r = await fetch('/api/commercial/products' + qs);
           if (r.ok) this.browseResults = await r.json();
         },
+        browseShown: [],
         browseFiltered() {
           if (!this.browseCategoryId) return this.browseResults;
           return this.browseResults.filter((p) => p.category_id === this.browseCategoryId);
         },
+        atualizarBrowse() { this.browseShown = this.browseFiltered(); },
         isFractionalUnit(unit) { return ['kg','g','L','ml'].includes(String(unit||'').trim()); },
         parseQty(v) {
           const raw = String(v ?? '').trim().replace(',', '.');
@@ -1653,8 +1745,12 @@
           }
         },
         async enviarCozinha() {
+          // Segundo disparo enquanto o primeiro voa (duplo clique/toque, Enter): o servidor
+          // responderia "nada novo" e esse retorno fecharia o modal da animação na hora.
+          if (this.enviandoCozinha) return;
           this.enviandoCozinha = true;
-          if (this.kitchenPendingCount() > 0) this.abrirEnvioAnim();
+          const antes = this.kitchenPendingCount();
+          if (antes > 0) this.abrirEnvioAnim();
           let entregou = false;
           try {
             const r = await fetch(`/api/comandas/comandas/${this.comandaId}/enviar-cozinha`, {
@@ -1674,6 +1770,19 @@
             const min = Number(body?.data?.estimatedMinutes ?? 0);
             const unrouted = Array.isArray(body?.data?.unrouted) ? body.data.unrouted : [];
             entregou = sent > 0;
+            if (!entregou && antes > 0) {
+              // A resposta disse "nada novo", mas a tela achava que havia itens a enviar. Quem
+              // manda é o estado real: recarrega e vê se eles de fato viraram "na fila".
+              console.warn('[envio] resposta sem itens novos', JSON.stringify(body), 'pendentes antes:', antes);
+              await this.load().catch(() => {});
+              if (this.kitchenPendingCount() < antes) {
+                entregou = true;
+                const n = antes - this.kitchenPendingCount();
+                showToast(n === 1 ? '1 item enviado para a cozinha.' : n + ' itens enviados para a cozinha.', 'success');
+                await this.concluirEnvioAnim();
+                return;
+              }
+            }
             if (!entregou) this.fecharEnvioAnim();
             if (sent > 0) {
               const itens = sent === 1 ? '1 item enviado para a cozinha' : `${sent} itens enviados para a cozinha`;
