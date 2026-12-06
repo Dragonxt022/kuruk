@@ -45,6 +45,7 @@ router.get('/comandas', requireCapability('comandas.mesas'), requirePermission('
 // Precisa vir antes de '/comandas/:id', senão "sem-mesa" cai na rota de detalhe.
 router.get('/comandas/sem-mesa', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.listComandasSemMesa);
 router.get('/comandas/:id', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.getComanda);
+router.get('/comandas/:id/suggestions', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.suggestions);
 router.post('/comandas', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), validateBody(openComandaSchema), comandasController.openComandaAction);
 router.post('/comandas/:id/items', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), validateBody(addComandaItemSchema), comandasController.addItemAction);
 // Observação por item depois do lançamento (modal no clique no nome).

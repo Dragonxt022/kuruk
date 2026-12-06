@@ -7,6 +7,7 @@ import { openComanda, addItem, updateItemNotes, updateItemQty, sendToKitchen, vo
 import { storeTableRepository } from '../repositories/StoreTableRepository';
 import { comandaRepository, comandaItemRepository } from '../repositories/ComandaRepository';
 import { notifyTableEvents, subscribeTableEvents } from '../tableEvents';
+import { suggestFor } from '../suggestions';
 import { generateTables, listTableHistory } from '../tables';
 import { generateTableQr, getTableQr, getTableQrsForPrint, revokeTableQr } from '../qr';
 import { confirmQrOrders, rejectQrOrders, setItemTakeaway } from '../qrOrder';
@@ -333,6 +334,21 @@ export const comandasController = {
     if (!result.ok) { res.status(400).json(result); return; }
     notifyTableEvents();
     res.status(201).json({ id: result.id });
+  },
+
+  /**
+   * Sugestões de venda para a comanda: ids de produtos que combinam com o que já foi
+   * lançado (aprendido do histórico da loja). Calculado no servidor local, sem rede externa.
+   */
+  suggestions(req: Request, res: Response) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) { res.status(400).json({ error: 'Comanda invalida.' }); return; }
+    const rows = comandaItemRepository.raw(
+      `SELECT DISTINCT product_id FROM comanda_items
+        WHERE comanda_id = ? AND deleted_at IS NULL AND voided_at IS NULL`,
+      id,
+    ) as { product_id: number }[];
+    res.json({ suggestions: suggestFor(rows.map((r) => r.product_id), { limit: 8 }) });
   },
 
   addItemAction(req: Request, res: Response) {
