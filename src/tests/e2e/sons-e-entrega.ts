@@ -156,7 +156,9 @@ async function main(): Promise<void> {
     const pedidoIniciar = await call<{ id: number }>('POST', '/api/comandas/comandas', {});
     await call('POST', `/api/comandas/comandas/${pedidoIniciar.id}/items`, { productId: produto.id, qty: 1 });
     await call('POST', `/api/comandas/comandas/${pedidoIniciar.id}/enviar-cozinha`);
-    await page.waitForSelector('.kds-ack-btn', { state: 'visible', timeout: 12000 });
+    // `:visible`: pedidos já confirmados seguem no HTML com o botão escondido (pai em display:none) e,
+    // sem isso, o primeiro `.kds-ack-btn` do DOM é um deles e a espera nunca termina.
+    await page.waitForSelector('.kds-ack-btn:visible', { timeout: 12000 });
     await page.locator('.kds-card:has(.kds-ack-btn:visible) .kds-item-action', { hasText: 'Iniciar' }).click();
     const iniciarParou = await page.waitForFunction(
       () => !document.body.innerText.includes('aguardando confirmação'),
@@ -205,27 +207,14 @@ async function main(): Promise<void> {
     await snap(page, SHOTS, 'mesas-sons');
 
     // ─── Comanda: padrão local, com opção Entrega ─────────────────────────
-    reporter.section('Comanda — local x entrega');
-    const cEntrega = await call<{ id: number }>('POST', '/api/comandas/comandas', { tableId: mesaB.id });
-    await call('POST', `/api/comandas/comandas/${cEntrega.id}/items`, { productId: produto.id, qty: 1 });
-    await page.goto(`${base}/app/comandas/mesas/${cEntrega.id}`, { waitUntil: 'load' });
-    await page.waitForSelector('.comanda-service-type', { state: 'visible', timeout: 10000 });
-    reporter.check(
-      'comanda nasce em Consumir no local',
-      (await page.locator('.comanda-service-type .btn').first().getAttribute('class'))?.includes('active') === true,
-    );
-    await page.locator('.comanda-service-type .entrega').click();
-    await page.locator('button', { hasText: 'Enviar p/ cozinha' }).click();
-    await page.waitForTimeout(800);
-    const tickets = await call<Ticket[]>('GET', '/api/foodservice/kitchen/tickets');
-    const entrega = tickets.find((t) => t.source_type === 'comanda' && t.source_id === cEntrega.id);
-    reporter.check('comanda marcada como Entrega chega assim na cozinha', entrega?.service_type === 'entrega', entrega?.service_type);
-
+    reporter.section('Comanda — padrão local');
+    // A escolha Local/Entrega saiu da tela da comanda (o que vira embalagem é marcado por item,
+    // em "Viagem"); o servidor ainda aceita `serviceType`. Aqui trava o padrão pela interface.
     const cLocal = await call<{ id: number }>('POST', '/api/comandas/comandas', { tableId: mesaC.id });
     await call('POST', `/api/comandas/comandas/${cLocal.id}/items`, { productId: produto.id, qty: 1 });
     await page.goto(`${base}/app/comandas/mesas/${cLocal.id}`, { waitUntil: 'load' });
-    await page.waitForSelector('.comanda-service-type', { state: 'visible', timeout: 10000 });
-    await page.locator('button', { hasText: 'Enviar p/ cozinha' }).click();
+    await page.waitForSelector('.dock-kitchen', { state: 'visible', timeout: 10000 });
+    await page.locator('.dock-kitchen').click();
     await page.waitForTimeout(800);
     const tickets2 = await call<Ticket[]>('GET', '/api/foodservice/kitchen/tickets');
     const local = tickets2.find((t) => t.source_type === 'comanda' && t.source_id === cLocal.id);

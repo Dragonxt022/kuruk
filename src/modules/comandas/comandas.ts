@@ -118,6 +118,8 @@ export function openComanda(
         table_id: params.tableId ?? null,
         customer_id: params.customerId ?? null,
         opened_by: req.user.id,
+        // UTC no formato do SQLite (datetime('now')): a grade de Mesas calcula "aberta há…" daqui.
+        opened_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
         notes: params.notes ?? null,
         uuid: randomUUID(),
         origin_machine: req.headers['x-machine'] ?? null,
@@ -460,6 +462,8 @@ export function split(req: Request, comandaId: number, itemIds: number[]): { ok:
       table_id: null,
       customer_id: comanda.customer_id,
       opened_by: req.user.id,
+      // A conta dividida continua sendo a mesma mesa/atendimento: herda a hora de abertura.
+      opened_at: (comanda as { opened_at?: string | null }).opened_at ?? new Date().toISOString().slice(0, 19).replace('T', ' '),
       notes: comanda.notes,
       uuid: randomUUID(),
       origin_machine: req.headers['x-machine'] ?? null,

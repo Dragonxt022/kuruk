@@ -86,6 +86,10 @@ async function main() {
   check('comanda aberta', openR.status === 201 && !!comanda.id);
   const statusAfterOpen = await unwrap<{ id: number; status: string }[]>(await api('/api/comandas/tables/status', {}, admin!));
   check('Mesa 1 fica ocupada', statusAfterOpen.find((t) => t.id === tableA.id)?.status === 'ocupada');
+  // A grade mostra "aberta há…": a hora vem gravada na própria comanda, com o total já pedido.
+  const linhaMesa = statusAfterOpen.find((t) => t.id === tableA.id) as { opened_at?: string | null; total_cents?: number } | undefined;
+  check('comanda grava opened_at (UTC, sem depender da auditoria)', /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(linhaMesa?.opened_at ?? '')), String(linhaMesa?.opened_at));
+  check('grade devolve o total pedido da mesa (0 sem itens)', linhaMesa?.total_cents === 0);
 
   // ─── Adicionar itens (normal + kit + produzido) ───
   const addSuco = await api(`/api/comandas/comandas/${comanda.id}/items`, { method: 'POST', body: JSON.stringify({ productId: suco.id, qty: 2 }) }, admin!);

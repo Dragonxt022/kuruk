@@ -84,7 +84,7 @@ export const comandasController = {
     // continuar mostrando a mesa livre/ocupada antiga.
     res.setHeader('Cache-Control', 'no-store');
     const tables = storeTableRepository.raw(
-      `SELECT t.*, MAX(c.id) AS comanda_id, c.ready_for_payment_at,
+      `SELECT t.*, MAX(c.id) AS comanda_id, c.ready_for_payment_at, c.opened_at AS comanda_opened_at,
               (SELECT COUNT(*) FROM qr_orders q
                  JOIN comandas c2 ON c2.id = q.comanda_id
                 WHERE c2.table_id = t.id AND c2.status = 'aberta' AND c2.deleted_at IS NULL
@@ -169,7 +169,7 @@ export const comandasController = {
       return {
         ...t,
         kitchen_ready_count: temComanda ? (readyByComanda.get(comandaId) ?? 0) : 0,
-        opened_at: temComanda ? (openedAtByComanda.get(comandaId) ?? null) : null,
+        opened_at: temComanda ? ((t.comanda_opened_at as string | null) ?? openedAtByComanda.get(comandaId) ?? null) : null,
         total_cents: temComanda ? (totalByComanda.get(comandaId) ?? 0) : 0,
         items_count: temComanda ? (itemsByComanda.get(comandaId) ?? 0) : 0,
       };
