@@ -333,6 +333,25 @@
       </div>
     </dialog>
 
+    <%# Ao abrir o painel: pedidos de DIAS ANTERIORES ainda em aberto (esqueceram de dar
+        baixa) poluem as colunas. Pergunta uma vez se a cozinha quer finalizar tudo. %>
+    <dialog x-ref="ontemDlg" class="kds-ontem-dlg">
+      <div class="kds-ontem-body">
+        <h1>Pedidos de ontem em aberto</h1>
+        <p class="dialog-text">
+          Há <strong x-text="ontemCount + (ontemCount === 1 ? ' pedido' : ' pedidos')"></strong>
+          de dias anteriores que ficaram sem finalizar. Deseja finalizar todos agora?
+        </p>
+        <p class="muted text-sm">Eles saem das colunas e ficam em "Entregues". Os pedidos de hoje não são alterados.</p>
+        <div class="toolbar kds-ontem-actions">
+          <button type="button" class="btn secondary" @click="$refs.ontemDlg.close()" :disabled="ontemBusy">Agora não</button>
+          <button type="button" class="btn" @click="finalizarOntem()" :disabled="ontemBusy">
+            <span x-text="ontemBusy ? 'Finalizando…' : 'Finalizar todos'"></span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Dialog: detalhe ampliado do item — cozinha toca no nome do item para ler de longe. -->
     <dialog x-ref="itemDlg" class="kds-item-dlg" @close="itemDetail = null" @click="itemDlgBackdrop($event)">
       <template x-if="resolveItemDetail()">
@@ -851,6 +870,14 @@
     .kds-item-dlg-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
     .kds-item-dlg-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 52px; font-size: 1rem; font-weight: 700; }
     .kds-item-dlg-advance { background: var(--primary); }
+    dialog.kds-ontem-dlg {
+      width: min(440px, calc(100vw - 2rem)); border-radius: 18px; padding: 0;
+      border: 1px solid var(--border-light); background: var(--surface); color: var(--text);
+    }
+    .kds-ontem-body { padding: 1.2rem 1.4rem 1.3rem; }
+    .kds-ontem-body h1 { font-size: 1.2rem; margin: 0 0 .6rem; }
+    .kds-ontem-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
+    .kds-ontem-actions .btn { min-height: 46px; }
   </style>
   <style>
     :root { --kds-preparo: #2a78d6; --kds-mesa: #6d28d9; }
@@ -913,8 +940,44 @@
           { status: 'pronto', label: 'Prontos' },
           { status: 'entregue', label: 'Entregues' },
         ],
+        // Pedidos esquecidos de dias anteriores: o modal aparece uma vez por abertura do painel.
+        podeGerenciar: <%- JSON.stringify(user.permissions.has('foodservice.kitchen.manage')) %>,
+        ontemCount: 0,
+        ontemBusy: false,
+        reloadQueued: false,
+        /** Pedido em aberto cuja data (relógio local) é anterior a hoje. */
+        isFromPreviousDay(ticket) {
+          if (!['pendente', 'preparo', 'pronto'].includes(ticket.status)) return false;
+          const d = this.parseUtc(ticket.created_at || ticket.updated_at);
+          if (!d) return false;
+          const hoje = new Date();
+          hoje.setHours(0, 0, 0, 0);
+          return d.getTime() < hoje.getTime();
+        },
+        checkOntem() {
+          if (!this.podeGerenciar) return;
+          this.ontemCount = this.tickets.filter((t) => this.isFromPreviousDay(t)).length;
+          if (this.ontemCount > 0 && this.$refs.ontemDlg && !this.$refs.ontemDlg.open) this.$refs.ontemDlg.showModal();
+        },
+        async finalizarOntem() {
+          this.ontemBusy = true;
+          try {
+            const r = await this.escrever('/api/foodservice/kitchen/tickets/finalize-previous-days', { method: 'POST' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const body = await r.json().catch(() => ({}));
+            const n = body.finalized ?? this.ontemCount;
+            showToast(n + (n === 1 ? ' pedido antigo finalizado.' : ' pedidos antigos finalizados.'), 'success');
+            this.$refs.ontemDlg.close();
+            await this.load(true);
+          } catch {
+            showToast('Não foi possível finalizar os pedidos antigos. Tente de novo.', 'error');
+          } finally {
+            this.ontemBusy = false;
+          }
+        },
         async init() {
           await this.load();
+          this.checkOntem();
           // Política de autoplay: um play mudo no primeiro toque libera os próximos
           // avisos sonoros. Sem isso o primeiro pedido podia chegar em silêncio.
           document.addEventListener('pointerdown', () => this.unlockAudio(), { once: true, passive: true });
@@ -1064,7 +1127,10 @@
         async load(force) {
           // Um poll a cada 5 s não pode empilhar: se o caixa estiver lento, a requisição
           // anterior ainda está aberta e abrir outra só piora a fila.
-          if (this.loading) return;
+          // Se já há uma busca em andamento, ela pode ter saído ANTES da ação que o
+          // operador acabou de fazer (Pronto/Entregue) e devolver o estado velho — o
+          // botão parecia "voltar". Em vez de descartar, agenda uma nova busca ao final.
+          if (this.loading) { this.reloadQueued = true; return; }
           this.loading = true;
           try {
             const r = await this.fetchTimeout(
@@ -1138,6 +1204,10 @@
             if (this.falhasSeguidas >= 2) this.marcarOffline(true, e);
           } finally {
             this.loading = false;
+            if (this.reloadQueued) {
+              this.reloadQueued = false;
+              this.load(true);
+            }
           }
         },
         /**

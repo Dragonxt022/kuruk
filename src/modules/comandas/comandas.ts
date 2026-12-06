@@ -425,7 +425,21 @@ export function transfer(req: Request, comandaId: number, targetTableId: number)
     return { ok: false, error: e instanceof Error ? e.message : 'Erro ao transferir.' };
   }
   audit(req, 'transferir_comanda', 'comanda', comandaId, { tableIdAntes: comanda.table_id }, { tableIdDepois: targetTableId });
+  // A cozinha guarda o rótulo da mesa no ticket: sem atualizar, o pedido continuava
+  // aparecendo na mesa antiga. Best-effort — a transferência já aconteceu.
+  const novaMesa = (storeTableRepository.findByComandaTableId(targetTableId) as { label: string } | undefined)?.label;
+  relabelKitchenTickets(req, comandaId, comandaId, novaMesa);
   return { ok: true };
+}
+
+/** Faz os tickets abertos da cozinha seguirem a comanda (mesa nova ou comanda unida). */
+function relabelKitchenTickets(req: Request, fromComandaId: number, toComandaId: number, tableLabel?: string): void {
+  try {
+    if (!hasService('foodservice.kitchen')) return;
+    getService<FoodserviceKitchenService>('foodservice.kitchen').followComandaTickets(req, {
+      fromComandaId, toComandaId, tableLabel: tableLabel ?? null,
+    });
+  } catch { /* cozinha indisponível: a operação da comanda continua */ }
 }
 
 export function split(req: Request, comandaId: number, itemIds: number[]): { ok: true; newComandaId: number } | { ok: false; error: string } {
@@ -487,6 +501,11 @@ export function merge(req: Request, targetComandaId: number, sourceComandaId: nu
     comandaRepository.cancel(sourceComandaId);
     if (source.table_id) storeTableRepository.free(source.table_id);
     audit(req, 'unir_comandas', 'comanda', sourceComandaId, null, { origem: sourceComandaId, destino: targetComandaId });
+    // Os pedidos já enviados passam a ser da comanda destino, com a mesa dela.
+    const mesaDestino = target.table_id
+      ? (storeTableRepository.findByComandaTableId(target.table_id) as { label: string } | undefined)?.label
+      : undefined;
+    relabelKitchenTickets(req, sourceComandaId, targetComandaId, mesaDestino);
   });
   return { ok: true };
 }

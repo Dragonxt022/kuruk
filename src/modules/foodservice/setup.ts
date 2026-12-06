@@ -2,6 +2,7 @@ import { registerService } from '../../core/services/registry';
 import {
   adoptSaleDraft,
   cancelTicketsForSource,
+  followComandaTickets,
   hasOpenDeliveryTickets,
   moveComandaItemTickets,
   notifyDeliveryOrder,
@@ -18,6 +19,8 @@ export interface FoodserviceKitchenService {
   cancelTicketsForSource: typeof cancelTicketsForSource;
   /** Comanda foi dividida: tickets dos itens movidos passam a apontar para a comanda nova. */
   moveComandaItemTickets: typeof moveComandaItemTickets;
+  /** Comanda trocou de mesa ou foi unida: tickets abertos passam a mostrar a mesa atual. */
+  followComandaTickets: typeof followComandaTickets;
   /** Tickets enviados antes de a venda existir passam a apontar para a venda final. */
   adoptSaleDraft: typeof adoptSaleDraft;
   /** Item da comanda foi anulado: remove o item do ticket se ainda não foi pra produção. */
@@ -41,6 +44,7 @@ export interface FoodserviceKitchenService {
 export default function setup(): void {
   registerService('foodservice.kitchen', {
     notifyOrder, cancelTicketsForSource, adoptSaleDraft, voidComandaItem, syncItemNotes, readyTicketCountByComanda, moveComandaItemTickets,
+    followComandaTickets,
     notifyDeliveryOrder, hasOpenDeliveryTickets,
     findSentComandaItemIds: (ids) => kitchenTicketItemRepository.findSentComandaItemIds(ids),
     findRoutedProductIds: (ids) => kitchenRoutingRepository.findRoutedProductIds(ids),

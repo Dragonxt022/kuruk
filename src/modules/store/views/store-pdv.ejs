@@ -1898,7 +1898,13 @@
           }
         },
         async add(p, qty = 1) {
-          const existing = this.cart.find((i) => i.productId === p.id && !i.lineGroupUuid);
+          // Item vendido por peso/volume (kg, g, L, ml) NUNCA soma na linha existente: cada
+          // pesagem é uma venda própria (0,222 kg + 0,256 kg são duas linhas). Somar mistura
+          // pesagens de clientes diferentes e, com preço por faixa de quantidade, a primeira
+          // linha podia sair mais barata/cara que a segunda e a loja perdia dinheiro.
+          const existing = this.isFractionalUnit(p.unit)
+            ? null
+            : this.cart.find((i) => i.productId === p.id && !i.lineGroupUuid);
           if (existing) { existing.qty += qty; this.persistSlots(); this.repriceCart(); this.beep(true); return; }
           // Checar se produto tem complementos
           const r = await fetch(`/api/commercial/products/${p.id}/complement-groups`);

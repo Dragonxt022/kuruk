@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { audit } from '../../../core/audit/service';
-import { advanceItemStatus, advanceTicketStatus, acknowledgeTicket, cancelTicket, getItemsForTickets, listBoardTickets, listTickets } from '../kitchen';
+import { advanceItemStatus, advanceTicketStatus, acknowledgeTicket, cancelTicket, finalizePreviousDaysTickets, getItemsForTickets, listBoardTickets, listTickets } from '../kitchen';
 import { kitchenRoutingRepository } from '../repositories/KitchenRepository';
 import { productRepository } from '../../commercial/repositories/ProductRepository';
 
@@ -118,6 +118,11 @@ export const foodserviceController = {
     const result = advanceTicketStatus(req, id, status);
     if (!result.ok) { res.status(404).json(result); return; }
     res.json({ ok: true });
+  },
+
+  /** Finaliza de uma vez os pedidos esquecidos em aberto de dias anteriores. */
+  finalizePreviousDaysAction(req: Request, res: Response) {
+    res.json(finalizePreviousDaysTickets(req));
   },
 
   /** Cozinha cancela um pedido que já recebeu (item em falta, pedido errado etc.). */

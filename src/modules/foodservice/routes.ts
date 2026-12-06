@@ -17,6 +17,7 @@ router.put('/kitchen-routing/:id', requireCapability('foodservice.cozinha'), req
 router.delete('/kitchen-routing/:id', requireCapability('foodservice.cozinha'), requirePermission('foodservice.routing.manage'), foodserviceController.deleteKitchenRouting);
 
 router.get('/kitchen/tickets', requireCapability('foodservice.cozinha'), requirePermission('foodservice.kitchen.view'), foodserviceController.listKitchenTickets);
+router.post('/kitchen/tickets/finalize-previous-days', requireCapability('foodservice.cozinha'), requirePermission('foodservice.kitchen.manage'), foodserviceController.finalizePreviousDaysAction);
 router.post('/kitchen/tickets/:id/ack', requireCapability('foodservice.cozinha'), requirePermission('foodservice.kitchen.view'), foodserviceController.acknowledgeTicketAction);
 router.post('/kitchen/tickets/:id/cancel', requireCapability('foodservice.cozinha'), requirePermission('foodservice.kitchen.manage'), foodserviceController.cancelTicketAction);
 router.put('/kitchen/tickets/:ticketId/items/:itemId/status', requireCapability('foodservice.cozinha'), requirePermission('foodservice.kitchen.manage'), validateBody(kitchenStatusSchema), foodserviceController.advanceItemStatusAction);

@@ -376,6 +376,30 @@ export function advanceTicketStatus(req: Request, ticketId: number, newStatus: K
 }
 
 /**
+ * "Fechar o dia": finaliza (entregue) todo pedido que ficou aberto de dias anteriores
+ * — o garçom esqueceu de marcar e ele ficaria para sempre no painel. A data é a do
+ * relógio LOCAL da loja (created_at é UTC), então um pedido das 23h de ontem conta
+ * como ontem. Não anuncia "pronto" nem sincroniza marketplace: é só limpeza.
+ */
+export function finalizePreviousDaysTickets(req: Request): { finalized: number } {
+  const stale = kitchenTicketRepository.raw(
+    `SELECT id, status FROM kitchen_tickets
+      WHERE deleted_at IS NULL AND status IN ('pendente','preparo','pronto')
+        AND date(created_at, 'localtime') < date('now', 'localtime')`,
+  ) as { id: number; status: string }[];
+  if (!stale.length) return { finalized: 0 };
+  kitchenTicketRepository.transaction(() => {
+    for (const t of stale) {
+      kitchenTicketItemRepository.advanceOpenItems(t.id, 'entregue');
+      kitchenTicketRepository.updateStatus(t.id, 'entregue');
+      kitchenTicketRepository.acknowledge(t.id);
+      audit(req, 'finalizar_ticket_dia_anterior', 'kitchen_ticket', t.id, { status: t.status }, { status: 'entregue' });
+    }
+  });
+  return { finalized: stale.length };
+}
+
+/**
  * Cancela todos os tickets ainda em aberto de uma venda/comanda cancelada.
  * Best-effort pelos chamadores (PDV/mesas não podem falhar porque a cozinha falhou),
  * mas cada mudança é auditada. Tickets já 'entregue' ficam como estão — o que foi
@@ -543,6 +567,40 @@ export function moveComandaItemTickets(
 }
 
 /**
+ * A comanda mudou de mesa (transferência) ou foi unida a outra (a origem some e a
+ * mesa dela fica livre): os tickets que a cozinha ainda enxerga têm de passar a
+ * mostrar a mesa ATUAL. `table_label` é um retrato gravado no envio — sem esta troca a
+ * cozinha continuava entregando na mesa antiga, onde às vezes já há outro cliente.
+ *
+ * `fromComandaId === toComandaId` é a transferência simples (só o rótulo muda).
+ * Tickets entregues/cancelados ficam como estão: já não importam para a entrega.
+ */
+export function followComandaTickets(
+  req: Request,
+  params: { fromComandaId: number; toComandaId: number; tableLabel?: string | null },
+): number {
+  const open = kitchenTicketRepository.raw(
+    `SELECT id FROM kitchen_tickets
+      WHERE source_type = 'comanda' AND source_id = ? AND deleted_at IS NULL
+        AND status IN ('pendente','preparo','pronto')`,
+    params.fromComandaId,
+  ) as { id: number }[];
+  if (!open.length) return 0;
+  const label = params.tableLabel ?? null;
+  kitchenTicketRepository.transaction(() => {
+    for (const t of open) {
+      kitchenTicketRepository.rawRun(
+        `UPDATE kitchen_tickets SET source_id = ?, table_label = ?, updated_at = datetime('now') WHERE id = ?`,
+        params.toComandaId, label, t.id,
+      );
+      audit(req, 'mover_ticket_comanda', 'kitchen_ticket', t.id,
+        { sourceId: params.fromComandaId }, { sourceId: params.toComandaId, mesa: label });
+    }
+  });
+  return open.length;
+}
+
+/**
  * O PDV pode mandar itens para a cozinha ANTES de a venda existir, usando um id
  * negativo de rascunho. Quando a venda é concluída, os tickets desse rascunho passam
  * a apontar para o id real — é o que faz o cancelamento da venda cancelar a produção.
@@ -613,8 +671,12 @@ function recalcTicketStatus(
     ticketStatus = 'cancelado';
   } else {
     const statuses = new Set(rows.map((r) => r.status));
-    if (statuses.size === 1 && statuses.has('entregue')) ticketStatus = 'entregue';
-    else if (statuses.size === 1 && statuses.has('pronto')) ticketStatus = 'pronto';
+    // Itens só em 'pronto'/'entregue' = nada mais em produção: o pedido está PRONTO (esperando
+    // o garçom levar o resto). Antes, um item entregue + outro pronto contava como "preparo"
+    // e o pedido voltava sozinho para "Em preparo" assim que alguém tocava no botão do item.
+    const emProducao = statuses.has('pendente') || statuses.has('preparo');
+    if (!statuses.has('pronto') && !emProducao) ticketStatus = 'entregue';
+    else if (!emProducao) ticketStatus = 'pronto';
     else if (statuses.has('preparo') || statuses.has('pronto') || statuses.has('entregue')) ticketStatus = 'preparo';
     else ticketStatus = 'pendente';
   }
