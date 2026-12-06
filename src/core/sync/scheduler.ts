@@ -28,6 +28,8 @@ const DEBOUNCE_MS = 20_000;
 let timer: NodeJS.Timeout | null = null;
 let debounce: NodeJS.Timeout | null = null;
 let running = false;
+let failStreak = 0;
+let nextAllowedAt = 0;
 /** Evita repetir o mesmo aviso de empresa ausente a cada ciclo (ver `tick`). */
 let authIssueLogged = false;
 
@@ -46,9 +48,17 @@ function intervalMinutes(): number {
  */
 async function tick(motivo: string): Promise<void> {
   if (running) return;
+  // Recuo exponencial: com a rede fora (comum em loja com 2G/Wi-Fi ruim) não adianta
+  // tentar a cada 3 min nem a cada venda — só gasta CPU/banda e enche o log.
+  if (Date.now() < nextAllowedAt) return;
   running = true;
   try {
     const result = await runSync(systemRequest());
+    if (failStreak > 0) {
+      log.info(`[${motivo}] sync restabelecido após ${failStreak} falha(s) seguida(s).`);
+    }
+    failStreak = 0;
+    nextAllowedAt = 0;
     if (!result.skipped && (result.pushed || result.pulled)) {
       log.info(`[${motivo}] enviados=${result.pushed} recebidos=${result.pulled}`);
     }
@@ -81,8 +91,14 @@ async function tick(motivo: string): Promise<void> {
       }
     } else {
       authIssueLogged = false;
-      // Rede fora do ar é o caso comum e esperado — o próximo ciclo tenta de novo.
-      log.error(`[${motivo}] falhou`, (e as Error).message);
+      // Rede fora do ar é o caso comum e esperado — o próximo ciclo tenta de novo. Só a
+      // 1ª falha da sequência vira erro (e vai para o rastreamento); as seguintes são
+      // aviso a cada 10ª, senão uma loja offline gerava milhares de "falhou" iguais.
+      failStreak++;
+      const msg = (e as Error).message;
+      if (failStreak === 1) log.error(`[${motivo}] falhou`, msg);
+      else if (failStreak % 10 === 0) log.warn(`[${motivo}] ainda falhando (${failStreak} seguidas): ${msg}`);
+      nextAllowedAt = Date.now() + Math.min(30 * 60_000, 60_000 * 2 ** Math.min(failStreak, 5));
     }
   } finally {
     running = false;

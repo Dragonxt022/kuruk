@@ -383,7 +383,12 @@ export async function drainCommands(): Promise<{ aplicados: number; erros: numbe
       });
     }
   } catch (e) {
-    log.error('falha ao buscar/aplicar', (e as Error).message);
+    // Rede instável é esperada: vira aviso, não erro (erro vai para o rastreamento e
+    // 32 ocorrências iguais escondiam falhas reais). Erro de lógica segue como erro.
+    const err = e as Error & { cause?: unknown };
+    const rede = err.name === 'TimeoutError' || err.name === 'AbortError' || err.message === 'fetch failed';
+    if (rede) log.warn('sem rede ao buscar comandos:', err.message);
+    else log.error('falha ao buscar/aplicar', err.message);
     return null;
   } finally {
     draining = false;

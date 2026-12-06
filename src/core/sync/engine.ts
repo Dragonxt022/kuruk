@@ -23,7 +23,9 @@ import type {
   IncomingRecord,
 } from './types';
 
-const BATCH_SIZE = 200;
+// Lotes pequenos: em link 2G um POST de 200 registros estourava o timeout; o markSynced é
+// por lote, então lotes menores preservam o progresso entre tentativas.
+const BATCH_SIZE = 50;
 const ALWAYS_SKIP = new Set(['id', 'uuid', 'synced_at', 'origin_machine', 'updated_at', 'deleted_at', 'comment']);
 
 class UnresolvedForeignKeyError extends Error {}
@@ -451,7 +453,23 @@ async function pullAll(req: Request): Promise<number> {
   return count;
 }
 
-export async function runSync(req: Request): Promise<{ pushed: number; pulled: number; skipped?: boolean }> {
+type SyncResult = { pushed: number; pulled: number; skipped?: boolean };
+let syncInFlight: Promise<SyncResult> | null = null;
+
+/**
+ * Uma rodada por vez em todo o processo: edição de produto, venda, ciclo periódico e botão
+ * "Sincronizar agora" chamam isto. Em rede lenta, rodadas sobrepostas empurravam as mesmas
+ * linhas sujas duas vezes e disputavam a banda; quem chega com uma rodada em andamento
+ * simplesmente espera por ela.
+ */
+export function runSync(req: Request): Promise<SyncResult> {
+  if (syncInFlight) return syncInFlight;
+  const p = runSyncUnlocked(req).finally(() => { syncInFlight = null; });
+  syncInFlight = p;
+  return p;
+}
+
+async function runSyncUnlocked(req: Request): Promise<SyncResult> {
   // Telemetria (erros + inventário) pega carona no ciclo do sync e não depende do plano —
   // trial/prata também mandam. Best-effort: nunca atrapalha o sync.
   flushTelemetry().catch(() => { /* best-effort */ });

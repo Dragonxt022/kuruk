@@ -67,6 +67,8 @@ function authHeaders(): Record<string, string> {
   });
 }
 
+const SYNC_TIMEOUT_MS = 45_000;
+
 /** Envia um lote de registros alterados localmente para o cloud/ (idempotente). */
 export async function pushBatch(machineId: string, batch: OutgoingRecord[]): Promise<void> {
   if (!batch.length) return;
@@ -74,14 +76,22 @@ export async function pushBatch(machineId: string, batch: OutgoingRecord[]): Pro
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ machineId, batch }),
+    // Sem timeout, um 2G/Wi-Fi pela metade deixava o fetch pendurado para sempre e a trava
+    // `running` do agendador impedia qualquer ciclo seguinte.
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
   });
   if (!res.ok) await throwFromResponse('Push de sync falhou', res);
 }
 
 /** Busca uma página de registros alterados por outras máquinas desde o cursor informado. */
 export async function pullBatch(cursor: string | null): Promise<PullPage> {
-  const qs = new URLSearchParams({ limit: '500', ...(cursor ? { cursor } : {}) });
-  const res = await fetch(`${baseUrl()}/api/sync/pull?${qs.toString()}`, { headers: authHeaders() });
+  // Páginas menores: em link lento uma resposta de 500 registros estourava o timeout e o
+  // cursor nunca avançava; com 200 cada página cabe e o progresso é retomado de onde parou.
+  const qs = new URLSearchParams({ limit: '200', ...(cursor ? { cursor } : {}) });
+  const res = await fetch(`${baseUrl()}/api/sync/pull?${qs.toString()}`, {
+    headers: authHeaders(),
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
+  });
   if (!res.ok) await throwFromResponse('Pull de sync falhou', res);
   return (await res.json()) as PullPage;
 }

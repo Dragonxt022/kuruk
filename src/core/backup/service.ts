@@ -253,6 +253,8 @@ export async function uploadBackupToCloud(backupId: number): Promise<void> {
       'X-Kuruk-Machine-Id': machineId(),
     }),
     body: fs.readFileSync(row.file_path),
+    // Upload grande em 2G: dá tempo (5 min) mas não deixa o backup agendado pendurado.
+    signal: AbortSignal.timeout(5 * 60_000),
   });
   if (!res.ok) throw new Error(`Upload de backup falhou: ${res.status} ${await res.text()}`);
 
@@ -272,7 +274,7 @@ export async function listCloudBackups(): Promise<CloudBackupInfo[]> {
   const base = cloudBaseUrl();
   const auth = cloudAuthHeaders();
   if (!base || !auth) throw new Error('Licença/URL da nuvem não configurados.');
-  const res = await fetch(`${base}/api/backup`, { headers: auth });
+  const res = await fetch(`${base}/api/backup`, { headers: auth, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`Falha ao listar backups da nuvem: ${res.status} ${await res.text()}`);
   return (await res.json()) as CloudBackupInfo[];
 }
@@ -283,7 +285,7 @@ export async function deleteCloudBackup(cloudUuid: string): Promise<void> {
   const auth = cloudAuthHeaders();
   if (!base || !auth) return; // sem nuvem configurada, nada a fazer
 
-  const res = await fetch(`${base}/api/backup/${cloudUuid}`, { method: 'DELETE', headers: auth });
+  const res = await fetch(`${base}/api/backup/${cloudUuid}`, { method: 'DELETE', headers: auth, signal: AbortSignal.timeout(30_000) });
   if (!res.ok && res.status !== 404) {
     throw new Error(`Falha ao excluir backup da nuvem: ${res.status} ${await res.text()}`);
   }
@@ -298,7 +300,7 @@ export async function downloadCloudBackup(cloudUuid: string): Promise<BackupResu
   const auth = cloudAuthHeaders();
   if (!base || !auth) throw new Error('Licença/URL da nuvem não configurados.');
 
-  const res = await fetch(`${base}/api/backup/${cloudUuid}/download`, { headers: auth });
+  const res = await fetch(`${base}/api/backup/${cloudUuid}/download`, { headers: auth, signal: AbortSignal.timeout(5 * 60_000) });
   if (!res.ok) throw new Error(`Falha ao baixar backup da nuvem: ${res.status} ${await res.text()}`);
   const expectedChecksum =
     res.headers.get('X-Kuruk-Backup-Checksum') ?? res.headers.get('X-Kivo-Backup-Checksum');
