@@ -29,6 +29,12 @@
         </div>
 
         <%
+          // Indicador vira link só para quem pode abrir a tela de destino.
+          var _perms = typeof adminPermissions !== 'undefined' ? adminPermissions : [];
+          var canOpen = function (key) { return _perms.indexOf(key) !== -1; };
+          var can = function (key) { return canOpen(key) ? 'a' : 'div'; };
+        %>
+        <%
           var totalCompanies = Number(kpis.total_companies || 0);
           var activeCompanies = Number(kpis.active_companies || 0);
           var syncs7d = Number(kpis.syncs_7d || 0);
@@ -78,16 +84,16 @@
         %>
 
         <div class="dash-kpi-grid dash-kpi-main">
-          <div class="dash-kpi">
+          <<%= can('charges') %> class="dash-kpi" <% if (canOpen('charges')) { %>href="/admin/charges?status=paga"<% } %>>
             <div class="dash-kpi-icon green">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             </div>
             <div class="dash-kpi-value"><%= brl(comm.revenue30dCents / 100) %></div>
             <div class="dash-kpi-label">Receita recebida (30 dias)</div>
             <div class="dash-kpi-delta flat"><span class="delta-base"><%= comm.paidCount30d %> cobrança<%= comm.paidCount30d === 1 ? '' : 's' %> paga<%= comm.paidCount30d === 1 ? '' : 's' %></span></div>
-          </div>
+          </<%= can('charges') %>>
 
-          <div class="dash-kpi">
+          <<%= can('charges') %> class="dash-kpi" <% if (canOpen('charges')) { %>href="/admin/charges?status=pendente"<% } %>>
             <div class="dash-kpi-icon red">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             </div>
@@ -101,9 +107,9 @@
                 <span class="delta-base">nenhuma vencida</span>
               <% } %>
             </div>
-          </div>
+          </<%= can('charges') %>>
 
-          <div class="dash-kpi">
+          <<%= can('companies') %> class="dash-kpi" <% if (canOpen('companies')) { %>href="/admin/companies"<% } %>>
             <div class="dash-kpi-icon green">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
             </div>
@@ -114,9 +120,9 @@
               <span><%= deltaText(companyDelta) %></span><% } %>
               <span class="delta-base"><%= newCompanies30d %> em 30 dias</span>
             </div>
-          </div>
+          </<%= can('companies') %>>
 
-          <div class="dash-kpi">
+          <<%= can('companies') %> class="dash-kpi" <% if (canOpen('companies')) { %>href="/admin/companies"<% } %>>
             <div class="dash-kpi-icon blue">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             </div>
@@ -125,49 +131,49 @@
             <div class="dash-kpi-delta flat">
               <span class="delta-base"><%= activePct %>% da base · <%= activeDevices %> dispositivos</span>
             </div>
-          </div>
+          </<%= can('companies') %>>
         </div>
 
         <div class="dash-kpi-grid dash-kpi-mini">
-          <div class="dash-kpi">
+          <<%= can('usage') %> class="dash-kpi" <% if (canOpen('usage')) { %>href="/admin/usage"<% } %>>
             <div class="dash-kpi-icon amber">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
             </div>
             <div class="dash-kpi-value"><%= syncs7d.toLocaleString('pt-BR') %></div>
-            <div class="dash-kpi-label">Syncs nos últimos 7 dias</div>
+            <div class="dash-kpi-label">Sincronizações em 7 dias</div>
             <div class="dash-kpi-delta <%= deltaClass(syncDelta) %>">
               <% if (syncDelta !== null) { %><%- deltaIcon(deltaClass(syncDelta)) %>
               <span><%= deltaText(syncDelta) %></span><% } %>
               <span class="delta-base">vs. 7 dias antes</span>
             </div>
-          </div>
+          </<%= can('usage') %>>
 
-          <div class="dash-kpi">
+          <<%= can('companies') %> class="dash-kpi" <% if (canOpen('companies')) { %>href="/admin/companies?filtro=trial"<% } %>>
             <div class="dash-kpi-icon blue">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             </div>
             <div class="dash-kpi-value"><%= conversionPct %>%</div>
             <div class="dash-kpi-label">Conversão teste → pago</div>
             <div class="dash-kpi-delta flat"><span class="delta-base"><%= comm.converted %> de <%= comm.trials %> teste<%= comm.trials === 1 ? '' : 's' %></span></div>
-          </div>
+          </<%= can('companies') %>>
 
-          <div class="dash-kpi">
+          <<%= can('companies') %> class="dash-kpi" <% if (canOpen('companies')) { %>href="/admin/companies"<% } %>>
             <div class="dash-kpi-icon red">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
             </div>
             <div class="dash-kpi-value"><%= comm.churned %></div>
-            <div class="dash-kpi-label">Licenças vencidas (churn)</div>
+            <div class="dash-kpi-label">Licenças vencidas</div>
             <div class="dash-kpi-delta flat"><span class="delta-base">planos pagos fora da validade</span></div>
-          </div>
+          </<%= can('companies') %>>
 
-          <div class="dash-kpi">
+          <<%= can('usage') %> class="dash-kpi" <% if (canOpen('usage')) { %>href="/admin/usage"<% } %>>
             <div class="dash-kpi-icon amber">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </div>
             <div class="dash-kpi-value"><%= comm.inactive %></div>
             <div class="dash-kpi-label">Empresas inativas</div>
             <div class="dash-kpi-delta flat"><span class="delta-base">sem sincronizar há 30 dias</span></div>
-          </div>
+          </<%= can('usage') %>>
         </div>
 
         <div class="dash-two-col">
@@ -531,7 +537,7 @@
         <%- include('partials/plan-picker', { selectedPlan: '' }) %>
         <label>Válido até</label>
         <input type="date" name="validUntil">
-        <p class="field-hint">Deixe em branco no plano Trial para usar automaticamente hoje + 15 dias.</p>
+        <p class="field-hint">Deixe em branco no plano Teste para usar automaticamente hoje + 15 dias.</p>
         <%- include('partials/module-toggles', { checkedModules: [] }) %>
         <div class="modal-actions">
           <button type="button" class="btn secondary" onclick="document.getElementById('modal-new-company').close()">Cancelar</button>

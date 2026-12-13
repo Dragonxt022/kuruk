@@ -239,7 +239,7 @@
         <%- include('partials/plan-picker', { selectedPlan: '' }) %>
         <label>Válido até</label>
         <input type="date" name="validUntil">
-        <p class="field-hint">Deixe em branco no plano Trial para usar automaticamente hoje + 15 dias.</p>
+        <p class="field-hint">Deixe em branco no plano Teste para usar automaticamente hoje + 15 dias.</p>
         <%- include('partials/module-toggles', { checkedModules: [] }) %>
         <div class="modal-actions">
           <button type="button" class="btn secondary" onclick="document.getElementById('modal-new-company').close()">Cancelar</button>
@@ -258,7 +258,8 @@
         planLabels: <%- JSON.stringify(planLabels) %>,
         planTiers: <%- JSON.stringify(planTiers) %>,
         q: '',
-        planFilter: '',
+        // `?filtro=` permite que o Dashboard abra a lista já filtrada.
+        planFilter: new URLSearchParams(location.search).get('filtro') || '',
         contractsFor: null,
         openContracts(company) {
           this.contractsFor = company;

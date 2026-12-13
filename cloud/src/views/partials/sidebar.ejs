@@ -18,9 +18,17 @@
     <div id="menu-suggestions" role="listbox" hidden></div>
   </div>
   <nav class="sidebar-nav" aria-label="Menu do painel">
-    <% _nav.forEach(function (group) { %>
-    <div class="sidebar-group">
-      <div class="sidebar-group-label"><%= group.name %></div>
+    <% _nav.forEach(function (group, index) {
+         // Aberto por padrão: o primeiro grupo e o da tela atual.
+         var openNow = index === 0 || group.items.some(function (i) {
+           return _path === i.href || _path.indexOf(i.href + '/') === 0;
+         }); %>
+    <div class="sidebar-group<%= openNow ? '' : ' closed' %>" data-name="<%= group.name %>"<% if (openNow && index !== 0) { %> data-current<% } %>>
+      <button type="button" class="sidebar-group-label" aria-expanded="<%= openNow %>">
+        <span><%= group.name %></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="sidebar-group-items">
       <% group.items.forEach(function (item) {
            var on = _path === item.href || _path.indexOf(item.href + '/') === 0; %>
       <a class="sidebar-link<%= on ? ' active' : '' %>" href="<%= item.href %>" data-group="<%= group.name %>" data-search="<%= item.label + ' ' + item.description + ' ' + item.keywords %>"<% if (on) { %> aria-current="page"<% } %>>
@@ -28,6 +36,7 @@
         <span class="sidebar-label"><%= item.label %></span>
       </a>
       <% }) %>
+      </div>
     </div>
     <% }) %>
   </nav>
@@ -49,6 +58,25 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') set(false);
     });
+    // Grupos recolhíveis; a escolha fica guardada. O grupo da tela atual abre sempre.
+    var STORE = 'kuruk-menu-groups';
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) {}
+    function setGroup(group, open) {
+      group.classList.toggle('closed', !open);
+      group.querySelector('.sidebar-group-label').setAttribute('aria-expanded', String(open));
+    }
+    Array.prototype.forEach.call(sidebar.querySelectorAll('.sidebar-group'), function (group) {
+      var name = group.dataset.name;
+      if (name in saved && !group.querySelector('.sidebar-link.active')) setGroup(group, saved[name]);
+      group.querySelector('.sidebar-group-label').addEventListener('click', function () {
+        var open = group.classList.contains('closed');
+        setGroup(group, open);
+        saved[name] = open;
+        try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {}
+      });
+    });
+
     // Mantém o item atual visível quando o menu é mais alto que a tela.
     var nav = sidebar.querySelector('.sidebar-nav');
     var current = nav.querySelector('.sidebar-link.active');

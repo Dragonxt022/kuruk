@@ -1271,7 +1271,7 @@ body::before {
   --muted: #a2a2b0;
   --primary-text: #ff9a33;
 }
-.app-shell a:not(.btn):not(.sidebar-link):not(.chip):not(.usage-period),
+.app-shell a:not(.btn):not(.sidebar-link):not(.chip):not(.usage-period):not(.dash-kpi),
 .app-shell .cell-name,
 .app-shell .card-link,
 .app-shell .sidebar-link.active,
@@ -1330,4 +1330,79 @@ body::before {
 .sidebar-nav {
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
+}
+
+/* ─── Menu: grupos recolhíveis ─── */
+.sidebar button.sidebar-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  min-height: 32px;
+  color: var(--muted);
+}
+.sidebar button.sidebar-group-label:hover {
+  color: var(--text);
+}
+.sidebar-group-label svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 0.15s;
+}
+.sidebar-group.closed .sidebar-group-label svg {
+  transform: rotate(-90deg);
+}
+.sidebar-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sidebar-group.closed .sidebar-group-items {
+  display: none;
+}
+
+/* ─── Indicadores clicáveis: só o que é link reage ao mouse ─── */
+.app-shell a.dash-kpi {
+  color: var(--text);
+  text-decoration: none;
+  display: block;
+  cursor: pointer;
+}
+.app-shell div.dash-kpi:hover {
+  transform: none;
+  border-color: var(--border-light);
+}
+.app-shell a.dash-kpi:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ─── Modais: botões sempre à vista ─── */
+dialog .modal-body > .modal-actions {
+  position: sticky;
+  bottom: -20px;
+  z-index: 2;
+  margin: 16px -22px -20px;
+}
+dialog .plan-picker {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+dialog .plan-option label {
+  height: 100%;
+  gap: 4px;
+  padding: 10px 6px;
+}
+dialog .plan-option .plan-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
 }
