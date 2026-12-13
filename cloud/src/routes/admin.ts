@@ -555,16 +555,17 @@ router.get('/documentacao', requireAdminAuth, (req: AdminRequest, res) => {
  */
 router.get('/', requireAdminAuth, async (req: AdminRequest, res) => {
   const permissions = new Set(res.locals.adminPermissions as string[]);
-  const apps = ADMIN_BLOCKS.filter((b) => permissions.has(b.key));
+  const first = ADMIN_BLOCKS.find((b) => permissions.has(b.key));
   const deniedKey = typeof req.query.denied === 'string' ? req.query.denied : '';
   const denied = deniedKey ? adminBlock(deniedKey) : undefined;
 
-  res.render('home', {
-    adminApps: apps,
-    adminCategories: ADMIN_CATEGORIES,
-    deniedBlock: denied ? denied.label : '',
-    currentRole: res.locals.adminRole,
-  });
+  // A navegação é o menu lateral: a raiz só tem página própria para avisar que o
+  // acesso foi negado, ou que o grupo não libera nenhuma área.
+  if (first && !denied) {
+    res.redirect(first.href);
+    return;
+  }
+  res.render('home', { deniedBlock: denied ? denied.label : '' });
 });
 
 router.get('/dashboard', requireAdminAuth, async (_req, res) => {

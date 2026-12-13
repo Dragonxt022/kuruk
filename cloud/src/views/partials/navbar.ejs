@@ -7,13 +7,6 @@
     <button type="button" class="icon-btn" id="sidebar-toggle" aria-label="Abrir menu" aria-controls="sidebar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
-    <a href="/admin" class="icon-btn" title="Início — aplicações" aria-label="Início — aplicações">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-    </a>
-    <div class="navbar-search">
-      <input type="search" id="global-search" placeholder="Empresa ou máquina…" autocomplete="off" />
-      <div id="global-search-results"></div>
-    </div>
   </div>
   <a href="/admin" class="brand">
     <img id="brand-logo" class="logo-light" src="/img/landing/logo_kuruk-horizontal.png" alt="Kuruk" />
@@ -53,7 +46,6 @@
           <span>Grupo de acesso</span>
           <strong><%= _adminRoleName %></strong>
         </div>
-        <a href="/admin">Aplicações</a>
         <a href="/admin/profile">Meu perfil</a>
         <a href="/wiki">Wiki / Documentação</a>
         <% if (_adminPerms.indexOf('roles') !== -1) { %>
@@ -98,37 +90,6 @@
       userDropdown.classList.remove('open');
       notifDropdown.classList.remove('open');
     });
-
-    // Busca global: empresa (nome/documento/uuid) e máquina (machine id).
-    var searchInput = document.getElementById('global-search');
-    var searchBox = document.getElementById('global-search-results');
-    if (searchInput && searchBox) {
-      var searchTimer = null;
-      var closeSearch = function () { searchBox.style.display = 'none'; searchBox.innerHTML = ''; };
-      searchInput.addEventListener('input', function () {
-        var q = searchInput.value.trim();
-        clearTimeout(searchTimer);
-        if (q.length < 2) { closeSearch(); return; }
-        searchTimer = setTimeout(function () {
-          fetch('/admin/api/search?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
-            .then(function (r) { return r.ok ? r.json() : { results: [] }; })
-            .then(function (d) {
-              if (!d.results || !d.results.length) { closeSearch(); return; }
-              searchBox.innerHTML = d.results.map(function (r) {
-                var label = String(r.label).replace(/</g, '&lt;');
-                var sub = String(r.sub).replace(/</g, '&lt;');
-                return '<a href="' + r.href + '" style="display:block;padding:8px 12px;text-decoration:none;color:inherit;border-bottom:1px solid var(--border);">'
-                  + '<div style="font-size:.85rem;font-weight:600;">' + label + '</div>'
-                  + '<div style="font-size:.72rem;color:var(--text-muted);">' + r.type + ' · ' + sub + '</div></a>';
-              }).join('');
-              searchBox.style.display = 'block';
-            })
-            .catch(closeSearch);
-        }, 220);
-      });
-      document.addEventListener('click', function (e) { if (!e.target.closest('.navbar-search')) closeSearch(); });
-      searchInput.addEventListener('keydown', function (e) { if (e.key === 'Escape') { searchInput.value = ''; closeSearch(); } });
-    }
   })();
 </script>
 <%- include('admin-notifications') %>

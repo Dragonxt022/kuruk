@@ -4,261 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <%- include('partials/theme-init') %>
-  <title>Kuruk Cloud — Aplicações</title>
+  <title>Kuruk Cloud — Painel</title>
   <link rel="icon" type="image/png" href="/logo_kuruk-icon.png">
   <%- include('partials/styles') %>
   <script defer src="/vendor/alpine.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
+    <%- include('partials/sidebar') %>
     <main class="content">
       <%- include('partials/navbar', { active: 'home' }) %>
 
-      <div class="page launcher-page"
-           x-data="launcherPage()"
-           x-init="initLauncher()">
-        <%
-          // Saudação inicial renderizada no servidor; o Alpine recalcula no fuso do
-          // navegador logo em seguida, para o VPS em UTC não dizer "bom dia" à noite.
-          var _agora = new Date();
-          var _hora = _agora.getHours();
-          var _fimDeSemana = _agora.getDay() === 0 || _agora.getDay() === 6;
-          var _saudacao = _fimDeSemana
-            ? 'Bom fim de semana'
-            : (_hora >= 5 && _hora < 12 ? 'Bom dia' : (_hora >= 12 && _hora < 18 ? 'Boa tarde' : 'Boa noite'));
-          var _icone = _fimDeSemana ? 'weekend' : ((_hora >= 18 || _hora < 5) ? 'moon' : 'sun');
-          var _iconeSvg = _icone === 'moon'
-            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
-            : (_icone === 'weekend'
-              ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V10"/><path d="M12 10C9.5 6.5 6 6 4 7c1.5 2.5 4 4 8 3z"/><path d="M12 10c2.5-3.5 6-4 8-3-1.5 2.5-4 4-8 3z"/><path d="M12 10c-.5-3.5 1.5-6.5 4-7 .5 2.5-.5 5-4 7z"/></svg>'
-              : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>');
-        %>
-        <div class="launcher-hero">
-          <div>
-            <div class="breadcrumb">Painel</div>
-            <h1 class="launcher-greeting">
-              <span class="greeting-icon <%= _icone %>" x-html="greetingIconSvg()"><%- _iconeSvg %></span>
-              <span x-text="greetingText"><%= _saudacao %>, <%= adminUsername %></span>
-            </h1>
-          </div>
-        </div>
-
-        <div x-show="deniedLabel" x-cloak class="launcher-denied" role="alert">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span>Seu grupo de permissão não permite acessar <strong x-text="deniedLabel"></strong>.</span>
-          <button type="button" class="btn-reset" @click="deniedLabel = ''" aria-label="Fechar">&times;</button>
-        </div>
-
-        <div class="home-bar launcher-search">
-          <div class="search-wrap">
-            <span class="search-icon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            </span>
-            <input type="search" x-model="q" placeholder="Buscar aplicativo…" autocomplete="off"
-                   aria-label="Buscar aplicativo">
-          </div>
-          <span class="launcher-count" x-text="visibleApps.length + (visibleApps.length === 1 ? ' aplicativo' : ' aplicativos')"></span>
-        </div>
-
-        <section class="fav-section" x-show="!q || favoriteApps.length" x-cloak>
-          <div class="section-head">
-            <h2>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              Favoritos
-            </h2>
-            <span class="muted" x-text="favorites.length + '/' + maxFavorites"></span>
-          </div>
-          <div class="cloud-app-grid fav-grid">
-            <template x-for="a in favoriteApps" :key="'fav-' + a.key">
-              <div class="cloud-app-card is-favorite">
-                <a class="cloud-app-link" :href="a.href" :aria-label="a.label"></a>
-                <span class="cloud-app-icon" x-html="iconSvg(a.icon)"></span>
-                <span class="cloud-app-title" x-text="a.label"></span>
-                <span class="cloud-app-desc" x-text="a.description"></span>
-                <button type="button" class="cloud-fav-btn active" @click.prevent="toggleFav(a.key)"
-                        title="Remover dos favoritos" :aria-label="'Remover ' + a.label + ' dos favoritos'">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                </button>
-              </div>
-            </template>
-            <template x-for="i in emptySlots" :key="'empty-' + i">
-              <div class="cloud-app-card fav-empty">
-                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                <span>Fixe um aplicativo</span>
-              </div>
-            </template>
-          </div>
-          <p class="fav-warning" x-show="favWarning" x-text="favWarning"></p>
-        </section>
-
-        <template x-for="group in groups" :key="group.name">
-          <section class="app-group" x-show="group.apps.length">
-            <div class="section-head">
-              <h2 x-text="group.name"></h2>
-              <span class="muted" x-text="group.apps.length"></span>
-            </div>
-            <div class="cloud-app-grid">
-              <template x-for="a in group.apps" :key="a.key">
-                <div class="cloud-app-card" :class="{ 'is-favorite': isFav(a.key) }">
-                  <a class="cloud-app-link" :href="a.href" :aria-label="a.label"></a>
-                  <span class="cloud-app-icon" x-html="iconSvg(a.icon)"></span>
-                  <span class="cloud-app-title" x-text="a.label"></span>
-                  <span class="cloud-app-desc" x-text="a.description"></span>
-                  <button type="button" class="cloud-fav-btn" :class="{ active: isFav(a.key) }"
-                          @click.prevent="toggleFav(a.key)"
-                          :title="isFav(a.key) ? 'Remover dos favoritos' : 'Favoritar'"
-                          :aria-label="(isFav(a.key) ? 'Remover ' : 'Favoritar ') + a.label">
-                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="isFav(a.key) ? 'currentColor' : 'none'"
-                         stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                  </button>
-                </div>
-              </template>
-            </div>
-          </section>
-        </template>
-
-        <div class="app-empty" x-show="!visibleApps.length" x-cloak>
-          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <strong>Nenhum aplicativo encontrado</strong>
-          <span>Tente outro termo ou peça ao administrador para liberar mais blocos no seu grupo.</span>
+      <div class="page">
+        <div class="card">
+          <% if (deniedBlock) { %>
+          <h2>Sem acesso a <%= deniedBlock %></h2>
+          <p>Seu grupo de permissão não permite abrir essa área. Escolha outra no menu lateral.</p>
+          <% } else { %>
+          <h2>Nenhuma área liberada</h2>
+          <p>Peça ao administrador para liberar áreas no seu grupo de permissão.</p>
+          <% } %>
         </div>
       </div>
     </main>
   </div>
-
-  <%- include('partials/admin-icons') %>
-
-  <script>
-    const ADMIN_APPS = <%- JSON.stringify(adminApps) %>;
-    const ADMIN_CATEGORIES = <%- JSON.stringify(adminCategories) %>;
-    const ADMIN_USERNAME = <%- JSON.stringify(adminUsername || '') %>;
-    const DENIED_LABEL = <%- JSON.stringify(deniedBlock || '') %>;
-
-    function normalizeText(value) {
-      return String(value || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-    }
-
-    function launcherPage() {
-      return {
-        apps: ADMIN_APPS,
-        categories: ADMIN_CATEGORIES,
-        username: ADMIN_USERNAME,
-        deniedLabel: DENIED_LABEL,
-        q: '',
-        favorites: [],
-        favWarning: '',
-        greetingText: '',
-        greetingIcon: 'sun',
-        maxFavorites: 5,
-        storageKey: 'kuruk-cloud-favorites:' + ADMIN_USERNAME,
-
-        initLauncher() {
-          this.updateGreeting();
-          setInterval(() => this.updateGreeting(), 60000);
-          try {
-            const raw = JSON.parse(localStorage.getItem(this.storageKey) || '[]');
-            const valid = new Set(this.apps.map((a) => a.key));
-            this.favorites = (Array.isArray(raw) ? raw : []).filter((k) => valid.has(k)).slice(0, this.maxFavorites);
-          } catch (e) {
-            this.favorites = [];
-          }
-        },
-
-        /** Saudação pelo relógio do navegador; no fim de semana o ícone é especial. */
-        updateGreeting() {
-          const now = new Date();
-          const hour = now.getHours();
-          const weekend = now.getDay() === 0 || now.getDay() === 6;
-          if (weekend) {
-            this.greetingText = 'Bom fim de semana, ' + this.username;
-            this.greetingIcon = 'weekend';
-          } else if (hour >= 5 && hour < 12) {
-            this.greetingText = 'Bom dia, ' + this.username;
-            this.greetingIcon = 'sun';
-          } else if (hour >= 12 && hour < 18) {
-            this.greetingText = 'Boa tarde, ' + this.username;
-            this.greetingIcon = 'sun';
-          } else {
-            this.greetingText = 'Boa noite, ' + this.username;
-            this.greetingIcon = 'moon';
-          }
-        },
-
-        greetingIconSvg() {
-          if (this.greetingIcon === 'moon') {
-            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-          }
-          if (this.greetingIcon === 'weekend') {
-            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V10"/><path d="M12 10C9.5 6.5 6 6 4 7c1.5 2.5 4 4 8 3z"/><path d="M12 10c2.5-3.5 6-4 8-3-1.5 2.5-4 4-8 3z"/><path d="M12 10c-.5-3.5 1.5-6.5 4-7 .5 2.5-.5 5-4 7z"/></svg>';
-          }
-          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-        },
-
-        matches(app) {
-          const q = normalizeText(this.q.trim());
-          if (!q) return true;
-          return normalizeText([
-            app.label, app.description, app.keywords, app.category,
-          ].join(' ')).includes(q);
-        },
-
-        get visibleApps() {
-          return this.apps.filter((a) => this.matches(a));
-        },
-
-        get groups() {
-          const byCategory = new Map(this.categories.map((c) => [c, []]));
-          for (const app of this.visibleApps) {
-            if (!byCategory.has(app.category)) byCategory.set(app.category, []);
-            byCategory.get(app.category).push(app);
-          }
-          return [...byCategory.entries()]
-            .map(([name, apps]) => ({ name, apps }))
-            .filter((g) => g.apps.length);
-        },
-
-        get favoriteApps() {
-          const byKey = new Map(this.apps.map((a) => [a.key, a]));
-          return this.favorites
-            .map((key) => byKey.get(key))
-            .filter(Boolean)
-            .filter((a) => this.matches(a));
-        },
-
-        get emptySlots() {
-          if (this.q.trim()) return 0;
-          return Math.max(0, this.maxFavorites - this.favorites.length);
-        },
-
-        isFav(key) {
-          return this.favorites.includes(key);
-        },
-
-        toggleFav(key) {
-          this.favWarning = '';
-          const index = this.favorites.indexOf(key);
-          if (index >= 0) {
-            this.favorites.splice(index, 1);
-          } else {
-            if (this.favorites.length >= this.maxFavorites) {
-              this.favWarning = 'Você já tem ' + this.maxFavorites + ' favoritos. Remova um deles antes de adicionar outro.';
-              return;
-            }
-            this.favorites.push(key);
-          }
-          try {
-            localStorage.setItem(this.storageKey, JSON.stringify(this.favorites));
-          } catch (e) { /* modo privado: os favoritos valem só nesta sessão */ }
-        },
-
-        iconSvg(name) {
-          return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cloud-' + name + '"></use></svg>';
-        },
-      };
-    }
-  </script>
 </body>
 </html>

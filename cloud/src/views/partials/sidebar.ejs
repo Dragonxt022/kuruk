@@ -7,17 +7,23 @@
 %>
 <%- include('admin-icons') %>
 <aside class="sidebar" id="sidebar">
-  <a class="sidebar-brand" href="/admin" title="Início — aplicações">
+  <a class="sidebar-brand" href="/admin" title="Início">
     <img class="logo-light" src="/img/landing/logo_kuruk-horizontal.png" alt="Kuruk" />
     <img class="logo-dark" src="/img/landing/logo_kuruk-horizontal_branco.png" alt="Kuruk" />
   </a>
+  <div class="sidebar-search">
+    <input type="search" id="menu-search" placeholder="Buscar no painel…" autocomplete="off"
+           role="combobox" aria-label="Buscar páginas, empresas ou máquinas"
+           aria-expanded="false" aria-controls="menu-suggestions" />
+    <div id="menu-suggestions" role="listbox" hidden></div>
+  </div>
   <nav class="sidebar-nav" aria-label="Menu do painel">
     <% _nav.forEach(function (group) { %>
     <div class="sidebar-group">
       <div class="sidebar-group-label"><%= group.name %></div>
       <% group.items.forEach(function (item) {
            var on = _path === item.href || _path.indexOf(item.href + '/') === 0; %>
-      <a class="sidebar-link<%= on ? ' active' : '' %>" href="<%= item.href %>"<% if (on) { %> aria-current="page"<% } %>>
+      <a class="sidebar-link<%= on ? ' active' : '' %>" href="<%= item.href %>" data-group="<%= group.name %>" data-search="<%= item.label + ' ' + item.description + ' ' + item.keywords %>"<% if (on) { %> aria-current="page"<% } %>>
         <svg aria-hidden="true"><use href="#cloud-<%= item.icon %>"/></svg>
         <span class="sidebar-label"><%= item.label %></span>
       </a>
@@ -43,7 +49,119 @@
       if (e.key === 'Escape') set(false);
     });
     // Mantém o item atual visível quando o menu é mais alto que a tela.
-    var current = sidebar.querySelector('.sidebar-link.active');
-    if (current) sidebar.scrollTop = Math.max(0, current.offsetTop - sidebar.clientHeight / 2);
+    var nav = sidebar.querySelector('.sidebar-nav');
+    var current = nav.querySelector('.sidebar-link.active');
+    if (current) nav.scrollTop = Math.max(0, current.offsetTop - nav.offsetTop - nav.clientHeight / 2);
+
+    // ── Busca com sugestões: páginas do menu na hora; empresas e máquinas pela API. ──
+    var input = document.getElementById('menu-search');
+    var box = document.getElementById('menu-suggestions');
+    var selected = 0;
+    var timer = null;
+
+    function plain(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+    var pages = Array.prototype.map.call(nav.querySelectorAll('.sidebar-link'), function (a) {
+      return {
+        label: a.textContent.trim(),
+        sub: a.dataset.group,
+        href: a.getAttribute('href'),
+        name: plain(a.textContent),
+        text: plain(a.dataset.search),
+      };
+    });
+
+    function options() {
+      return box.querySelectorAll('a');
+    }
+    function select(index) {
+      var list = options();
+      if (!list.length) return;
+      selected = (index + list.length) % list.length;
+      Array.prototype.forEach.call(list, function (a, i) {
+        a.classList.toggle('selected', i === selected);
+        a.setAttribute('aria-selected', String(i === selected));
+      });
+      list[selected].scrollIntoView({ block: 'nearest' });
+    }
+    function add(item) {
+      var a = document.createElement('a');
+      a.href = item.href;
+      a.setAttribute('role', 'option');
+      var label = document.createElement('strong');
+      label.textContent = item.label;
+      var sub = document.createElement('span');
+      sub.textContent = item.sub;
+      a.append(label, sub);
+      box.appendChild(a);
+    }
+    function open(visible) {
+      box.hidden = !visible;
+      input.setAttribute('aria-expanded', String(visible));
+    }
+
+    function render() {
+      var q = plain(input.value.trim());
+      var found = pages.filter(function (p) { return p.text.indexOf(q) !== -1; });
+      // Quem casa pelo nome vem antes de quem casa só pela descrição.
+      if (q) found.sort(function (a, b) { return (b.name.indexOf(q) !== -1) - (a.name.indexOf(q) !== -1); });
+      box.textContent = '';
+      found.slice(0, 8).forEach(add);
+      if (!box.children.length) {
+        var empty = document.createElement('p');
+        empty.textContent = 'Nada encontrado';
+        box.appendChild(empty);
+      }
+      open(true);
+      select(0);
+    }
+
+    function searchRecords() {
+      var q = input.value.trim();
+      if (q.length < 2) return;
+      fetch('/admin/api/search?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : { results: [] }; })
+        .then(function (d) {
+          // Resposta atrasada de um termo antigo é descartada.
+          if (input.value.trim() !== q || box.hidden || !d.results || !d.results.length) return;
+          var empty = box.querySelector('p');
+          if (empty) empty.remove();
+          d.results.forEach(function (r) {
+            add({ label: r.label, sub: r.type + ' · ' + r.sub, href: r.href });
+          });
+          select(selected);
+        })
+        .catch(function () {});
+    }
+
+    input.addEventListener('focus', render);
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      render();
+      timer = setTimeout(searchRecords, 220);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        select(selected + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (e.key === 'Enter') {
+        var target = options()[selected];
+        if (target && !box.hidden) window.location.href = target.href;
+      } else if (e.key === 'Escape') {
+        input.value = '';
+        open(false);
+        input.blur();
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.sidebar-search')) open(false);
+    });
+    input.addEventListener('blur', function () {
+      // Sai por Tab; o atraso deixa o clique numa sugestão acontecer antes.
+      setTimeout(function () {
+        if (!box.contains(document.activeElement) && document.activeElement !== input) open(false);
+      }, 200);
+    });
   })();
 </script>

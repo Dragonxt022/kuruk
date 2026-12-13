@@ -19,6 +19,10 @@
 .app-shell:has(> .sidebar) .navbar .brand {
   display: none;
 }
+.app-shell:has(> .sidebar) .navbar .right {
+  grid-column: 3;
+  justify-self: end;
+}
 @media (max-width: 900px) {
   .app-shell:has(> .sidebar) #sidebar-toggle {
     display: grid;
@@ -1049,4 +1053,84 @@ body::before {
   .app-shell:has(> .sidebar) .navbar {
     left: var(--sidebar-width);
   }
+}
+
+/* Busca do menu lateral: campo fixo no topo, só a lista de áreas rola. */
+.sidebar {
+  overflow: visible;
+}
+.sidebar-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-wrap: nowrap;
+}
+.sidebar-group {
+  flex-shrink: 0;
+}
+.sidebar-search {
+  position: relative;
+  padding: 10px 0 4px;
+}
+.sidebar-search input {
+  width: 100%;
+  margin: 0;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 0.855rem;
+  color: var(--text);
+  background: var(--surface-hover);
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+}
+.sidebar-search input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+#menu-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+}
+#menu-suggestions a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: var(--text);
+  text-decoration: none;
+}
+#menu-suggestions a.selected,
+#menu-suggestions a:hover {
+  background: var(--primary-soft);
+}
+#menu-suggestions strong,
+#menu-suggestions span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#menu-suggestions strong {
+  font-size: 0.85rem;
+}
+#menu-suggestions span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+#menu-suggestions p {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
