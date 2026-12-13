@@ -200,12 +200,7 @@
               <%= aliasStats.total %> alias aprendido<%= aliasStats.total === 1 ? '' : 's' %> · <%= aliasStats.hits %> uso<%= aliasStats.hits === 1 ? '' : 's' %>
             </span>
           </div>
-          <p class="field-hint" style="margin-top:0;">
-            Nomes que as empresas procuraram e não acharam (anônimo). Use <strong>Buscar imagens</strong> para
-            receber sugestões e clique na que quiser — ela entra direto no catálogo aprovado e o termo
-            sai desta lista. A busca prioriza imagens já escolhidas por lojas e, se configurado, consulta
-            o Google Imagens (Creative Commons) e o Pexels.
-          </p>
+          <p class="field-hint" style="margin-top:0;">Produtos que as empresas procuraram e não acharam. Use <strong>Buscar imagens</strong> e clique na que quiser para aprová-la.</p>
 
           <form method="get" action="/admin/catalog" class="toolbar cat-filters" style="margin-top:10px;">
             <input type="hidden" name="tab" value="demanda">
@@ -217,11 +212,7 @@
           <div class="demand-batch-bar">
             <div>
               <strong>Preencher em lote</strong>
-              <p class="field-hint">
-                Baixa a primeira sugestão de cada termo como <strong>pendente</strong>. Você revisa e
-                aprova depois em Imagens → Pendentes; ao aprovar, a demanda correspondente sai sozinha.
-                Comece com 25 para não gastar a cota dos provedores de uma vez.
-              </p>
+              <p class="field-hint">Baixa a primeira sugestão de cada termo como <strong>pendente</strong>, para você revisar. Comece com 25 para poupar a cota.</p>
             </div>
             <div class="demand-batch-controls">
               <label for="batch-demand-limit" style="font-size:0.8125rem;color:var(--muted)">Quantos termos</label>
@@ -256,7 +247,7 @@
                           data-demand-id="<%= d.id %>" data-term="<%= d.term %>">Buscar imagens</button>
                   <a class="btn small secondary" href="/admin/catalog?tab=imagens&status=aprovada&q=<%= encodeURIComponent(d.term) %>">Buscar no catálogo</a>
                   <form method="post" action="/admin/catalog/demand/<%= d.id %>/delete" style="display:inline;"
-                        onsubmit="return confirm('Remover este termo da lista de demanda?');">
+                        data-confirm="Remover este termo da lista de demanda?">
                     <button type="submit" class="btn small secondary">Resolvido</button>
                   </form>
                 </td>
@@ -317,7 +308,7 @@
               <input type="hidden" name="redirectStatus" value="pendente">
               <button type="submit" class="btn small" style="background:var(--success);color:#fff;">✓ Aprovar selecionadas</button>
             </form>
-            <form method="post" action="/admin/catalog/batch-reject" style="display:inline;" @submit.prevent="if (confirm('Rejeitar ' + selectedIds.length + ' imagem(ns)?')) submitBatch($event)">
+            <form method="post" action="/admin/catalog/batch-reject" style="display:inline;" :data-confirm="'Rejeitar ' + selectedIds.length + ' imagem(ns)?'">
               <input type="hidden" name="ids" :value="selectedIds.join(',')">
               <input type="hidden" name="redirectStatus" value="pendente">
               <button type="submit" class="btn small danger">✕ Rejeitar selecionadas</button>
@@ -363,12 +354,12 @@
                   <input type="hidden" name="redirectStatus" value="pendente">
                   <button type="submit" class="btn" style="background:var(--success);color:#fff;" title="Aprovar">✓ Aprovar</button>
                 </form>
-                <form method="post" action="/admin/catalog/<%= img.id %>/reject" onsubmit="return confirm('Rejeitar e excluir esta imagem?');">
+                <form method="post" action="/admin/catalog/<%= img.id %>/reject" data-confirm="Rejeitar e excluir esta imagem?">
                   <input type="hidden" name="redirectStatus" value="pendente">
                   <button type="submit" class="btn danger" title="Rejeitar">✕</button>
                 </form>
                 <% } else { %>
-                <form method="post" action="/admin/catalog/<%= img.id %>/reject" onsubmit="return confirm('Remover esta imagem do catálogo aprovado?');">
+                <form method="post" action="/admin/catalog/<%= img.id %>/reject" data-confirm="Remover esta imagem do catálogo aprovado?">
                   <input type="hidden" name="redirectStatus" value="aprovada">
                   <button type="submit" class="btn danger">Remover</button>
                 </form>

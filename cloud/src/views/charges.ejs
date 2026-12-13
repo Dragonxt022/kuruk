@@ -131,7 +131,7 @@
                       <% } %>
                       <% if (ch.status !== 'paga') { %>
                       <form method="post" action="/admin/charges/<%= ch.id %>/delete"
-                            onsubmit="return confirm('Excluir esta cobrança? Não dá para desfazer.');">
+                            data-confirm="Excluir esta cobrança? Não dá para desfazer.">
                         <button type="submit" class="danger">Excluir</button>
                       </form>
                       <% } %>

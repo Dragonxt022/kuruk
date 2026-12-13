@@ -1,0 +1,71 @@
+<%# Confirmação própria para ações destrutivas. Uso: <form data-confirm="Excluir X? Consequência.">.
+    Com data-confirm-type="nome", o botão só libera depois de digitar o nome. %>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="modal-header">
+    <h2 id="confirm-title"></h2>
+  </div>
+  <div class="modal-body">
+    <p id="confirm-text" style="margin-top:0"></p>
+    <div id="confirm-type-box" hidden>
+      <label for="confirm-type">Para confirmar, digite <strong id="confirm-type-name"></strong></label>
+      <input type="text" id="confirm-type" autocomplete="off">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn secondary" id="confirm-back">Voltar</button>
+      <button type="button" class="btn" id="confirm-ok"></button>
+    </div>
+  </div>
+</dialog>
+<script>
+  (function () {
+    var dialog = document.getElementById('confirm-dialog');
+    var input = document.getElementById('confirm-type');
+    var ok = document.getElementById('confirm-ok');
+    var pending = null;
+    var approved = null;
+    var expected = '';
+
+    function norm(value) { return String(value || '').trim().toLocaleLowerCase('pt-BR'); }
+
+    // Captura: roda antes dos demais handlers de submit da página.
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      var message = form.getAttribute('data-confirm');
+      if (!message || form === approved) { approved = null; return; }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      var cut = message.indexOf('? ');
+      var title = cut > -1 ? message.slice(0, cut + 1) : message;
+      var verb = title.split(' ')[0];
+      document.getElementById('confirm-title').textContent = title;
+      var text = document.getElementById('confirm-text');
+      text.textContent = cut > -1 ? message.slice(cut + 2) : '';
+      text.hidden = cut === -1;
+      ok.textContent = verb === 'Cancelar' ? 'Sim, cancelar' : verb;
+      ok.classList.toggle('danger', !/^(Liberar|Enviar)$/.test(verb));
+
+      expected = form.getAttribute('data-confirm-type') || '';
+      document.getElementById('confirm-type-box').hidden = !expected;
+      document.getElementById('confirm-type-name').textContent = expected;
+      input.value = '';
+      ok.disabled = !!expected;
+      pending = { form: form, submitter: event.submitter };
+      dialog.showModal();
+      if (expected) input.focus(); else document.getElementById('confirm-back').focus();
+    }, true);
+
+    input.addEventListener('input', function () { ok.disabled = norm(input.value) !== norm(expected); });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && !ok.disabled) ok.click();
+    });
+    document.getElementById('confirm-back').addEventListener('click', function () { dialog.close(); });
+    ok.addEventListener('click', function () {
+      var current = pending;
+      dialog.close();
+      if (!current) return;
+      approved = current.form;
+      current.form.requestSubmit(current.submitter || undefined);
+    });
+  })();
+</script>

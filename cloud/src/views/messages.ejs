@@ -77,12 +77,7 @@
         <% } %>
 
         <div class="card">
-          <p class="card-intro" style="margin:0">
-            A mensagem aparece na tela <strong>Notificações</strong> do Kuruk. Marque
-            <strong>urgente</strong> para ela abrir como aviso na tela inicial. A entrega é
-            automática — a loja recebe no próximo sync. Abaixo de cada mensagem você vê
-            <strong>quem abriu</strong> no aplicativo.
-          </p>
+          <p class="card-intro" style="margin:0">Aparece em <strong>Notificações</strong> no Kuruk, no próximo sync. <strong>Urgente</strong> abre um aviso na tela inicial.</p>
         </div>
 
         <% if (!messages.length) { %>
@@ -169,7 +164,7 @@
                     <button type="submit" class="btn small">Publicar</button>
                   </form>
                 <% } %>
-                <form method="post" action="/admin/messages/<%= m.uuid %>/delete" onsubmit="return confirm('Excluir a mensagem \"<%= m.title %>\"?');">
+                <form method="post" action="/admin/messages/<%= m.uuid %>/delete" data-confirm="Excluir a mensagem &quot;<%= m.title %>&quot;?">
                   <button type="submit" class="btn danger small">Excluir</button>
                 </form>
               </div>

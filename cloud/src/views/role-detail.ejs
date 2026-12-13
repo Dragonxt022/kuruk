@@ -103,7 +103,7 @@
             <p>Só é possível excluir grupos sem administradores vinculados.</p>
           </div>
           <form method="post" action="/admin/cargos/<%= role.id %>/delete"
-                onsubmit="return confirm('Excluir este grupo de permissão?');">
+                data-confirm="Excluir este grupo de permissão?">
             <button type="submit" class="btn danger">Excluir grupo</button>
           </form>
         </div>

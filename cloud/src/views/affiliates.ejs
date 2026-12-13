@@ -106,7 +106,7 @@
                         <button type="submit"><%= a.active ? 'Desativar' : 'Ativar' %></button>
                       </form>
                       <form method="post" action="/admin/affiliates/<%= a.id %>/delete"
-                            onsubmit="return confirm('Remover <%= a.name %>? As empresas ligadas a ele voltam a pagar o valor cheio.');">
+                            data-confirm="Remover <%= a.name %>? As empresas ligadas a ele voltam a pagar o valor cheio.">
                         <button type="submit" class="danger">Excluir</button>
                       </form>
                     </div>

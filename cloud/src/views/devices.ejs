@@ -21,9 +21,7 @@
           <h1>Dispositivos</h1>
         </div>
         <p class="field-hint" style="margin-top:0">
-          Toda máquina que já validou uma licença, de todas as empresas. Remover libera a vaga daquela empresa e
-          bloqueia imediatamente a máquina removida — use para autorizar troca de computador de um cliente sem
-          precisar abrir a ficha da empresa.
+          Máquinas de todas as empresas. Remover libera a vaga e bloqueia a máquina na hora.
         </p>
 
         <div class="toolbar" style="margin-bottom: 14px;">
@@ -53,7 +51,7 @@
                   <td class="text-right">
                     <form method="post" :action="'/admin/companies/' + d.company_uuid + '/devices/' + d.id + '/delete'"
                           x-show="!d.removed_at"
-                          @submit.prevent="if (confirm('Remover este dispositivo de ' + (d.company_name || d.company_uuid) + '? Ele será bloqueado imediatamente na próxima tentativa de uso.')) $el.submit()">
+                          :data-confirm="'Remover este dispositivo de ' + (d.company_name || d.company_uuid) + '? Ele será bloqueado imediatamente na próxima tentativa de uso.'">
                       <input type="hidden" name="redirectTo" value="/admin/devices">
                       <button type="submit" class="btn danger small">Remover</button>
                     </form>
@@ -69,10 +67,7 @@
           <h2>Testes grátis reivindicados</h2>
         </div>
         <p class="field-hint" style="margin-top:0">
-          Cada máquina só pode pedir os 15 dias de avaliação uma vez — é esta lista que decide isso. Liberar apaga a
-          marca e a máquina volta a poder solicitar o teste. Linhas com <strong>empresa excluída</strong> são restos de
-          empresas que já foram apagadas: enquanto elas existirem, aquela máquina continua recebendo
-          “Esta máquina já utilizou o período de teste gratuito.”
+          Cada máquina tem um teste de 15 dias. Liberar permite pedir de novo, inclusive nas de <strong>empresas excluídas</strong>.
         </p>
 
         <div class="card" style="padding: 0;">
@@ -94,7 +89,7 @@
                   <td x-text="fmtDateTime(t.claimed_at)"></td>
                   <td class="text-right">
                     <form method="post" :action="'/admin/trials/' + encodeURIComponent(t.machine_id_hash) + '/release'"
-                          @submit.prevent="if (confirm('Liberar o teste grátis desta máquina? Ela poderá solicitar os 15 dias de avaliação novamente.')) $el.submit()">
+                          data-confirm="Liberar o teste grátis desta máquina? Ela poderá solicitar os 15 dias de avaliação novamente.">
                       <button type="submit" class="btn danger small">Liberar teste</button>
                     </form>
                   </td>

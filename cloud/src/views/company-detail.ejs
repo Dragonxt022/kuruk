@@ -104,7 +104,7 @@
           <form method="post" action="/admin/companies/<%= company.company_uuid %>/profile">
             <div class="card">
               <h2>Dados da empresa</h2>
-              <p class="card-intro">Estes dados descem automaticamente para o Kuruk do cliente na ativação da licença e preenchem o cadastro dele (nome no cupom, documento e endereço) — sem sobrescrever o que ele já tiver ajustado.</p>
+              <p class="card-intro">Vão para o Kuruk do cliente na ativação, sem sobrescrever o que ele já ajustou.</p>
 
               <div class="form-section">
                 <div class="form-section-head">
@@ -239,10 +239,7 @@
 
           <div class="card">
             <h2>Chave de licença</h2>
-            <p class="field-hint" style="margin-top:0">
-              A chave fica guardada de forma <strong>cifrada</strong> no servidor e pode ser revelada
-              aqui sempre que o cliente precisar. A autenticação continua usando só o hash.
-            </p>
+            <p class="field-hint" style="margin-top:0">Guardada <strong>cifrada</strong> no servidor; pode ser revelada aqui quando o cliente precisar.</p>
             <div class="form-actions-bar" style="border-top:none;padding-top:0;margin-top:12px">
               <form method="post" action="/admin/companies/<%= company.company_uuid %>/reveal-key#licenca" style="margin:0">
                 <button type="submit" class="btn secondary">Revelar chave</button>
@@ -250,11 +247,7 @@
               <div class="spacer"></div>
               <button type="button" class="btn danger" onclick="window.document.getElementById('modal-rotate-key').showModal()">Gerar nova chave de licença</button>
             </div>
-            <p class="field-hint" style="margin-bottom:0">
-              Empresas criadas antes deste recurso passam a ter a cópia cifrada na próxima vez que o
-              cliente abrir o Kuruk conectado. Se ele perdeu a chave, gere uma nova — a anterior deixa
-              de funcionar imediatamente.
-            </p>
+            <p class="field-hint" style="margin-bottom:0">Empresa antiga: a chave aparece aqui quando o cliente abrir o Kuruk conectado. Se foi perdida, gere outra (a anterior para de funcionar).</p>
           </div>
 
           <%# Resgate de senha do Kuruk local. O lojista liga, dita o código que aparece na
@@ -262,21 +255,9 @@
               nunca é exibido — só o código derivado, que vale para UM desafio só. %>
           <div class="card" id="resgate-senha">
             <h2>Resgate de senha do cliente</h2>
-            <p class="field-hint" style="margin-top:0">
-              Use quando o cliente perdeu a senha do Kuruk e <strong>não tem outro
-              administrador</strong> para redefini-la. Ele clica em "Esqueci minha senha"
-              na tela de login, dita o código que aparecer, e você devolve a resposta abaixo.
-              <br>
-              <strong>Confirme antes quem está do outro lado da linha.</strong> Este código
-              troca a senha de um usuário do sistema dele — o Kuruk registra a troca na
-              auditoria, mas quem valida a identidade de quem ligou é você.
-            </p>
+            <p class="field-hint" style="margin-top:0">Para o cliente que perdeu a senha e <strong>não tem outro administrador</strong>: ele clica em "Esqueci minha senha", dita o código e você devolve a resposta. <br> <strong>Confirme antes a identidade de quem ligou.</strong></p>
             <% if (!company.recovery_secret) { %>
-              <p class="field-hint" style="color: var(--danger)">
-                Esta empresa ainda não tem segredo de resgate. Ele é criado sozinho na
-                próxima vez que o Kuruk do cliente validar a licença (até 4h, ou na próxima
-                abertura do programa). Peça para ele abrir o Kuruk conectado à internet.
-              </p>
+              <p class="field-hint" style="color: var(--danger)">Ainda sem segredo de resgate. Peça ao cliente para abrir o Kuruk conectado à internet.</p>
             <% } else { %>
             <form method="post" action="/admin/companies/<%= company.company_uuid %>/recovery-code">
               <div class="field">
@@ -305,10 +286,7 @@
               <h2>Dispositivos ativados</h2>
               <span class="table-count"><%= devices.length %> de <%= company.max_devices || 1 %> vaga<%= (company.max_devices || 1) === 1 ? '' : 's' %></span>
             </div>
-            <p class="field-hint" style="margin-top:0">
-              Máquinas que já validaram esta licença. Remover libera a vaga e bloqueia imediatamente aquela máquina —
-              use para autorizar a troca de computador de um cliente.
-            </p>
+            <p class="field-hint" style="margin-top:0">Máquinas que usam esta licença. Remover libera a vaga e bloqueia a máquina na hora.</p>
             <div class="table-scroll">
               <table>
                 <thead><tr><th>Machine ID</th><th>Primeira vez visto</th><th>Visto por último</th><th></th></tr></thead>
@@ -320,7 +298,7 @@
                     <td><%= fmtDateTimeBr(d.last_seen_at) %></td>
                     <td class="text-right">
                       <form method="post" action="/admin/companies/<%= company.company_uuid %>/devices/<%= d.id %>/delete"
-                            onsubmit="return confirm('Remover este dispositivo? Ele será bloqueado imediatamente na próxima tentativa de uso.')">
+                            data-confirm="Remover este dispositivo? Ele será bloqueado imediatamente na próxima tentativa de uso.">
                         <input type="hidden" name="redirectTo" value="/admin/companies/<%= company.company_uuid %>">
                         <button type="submit" class="btn danger small">Remover</button>
                       </form>
@@ -376,7 +354,7 @@
                           </form>
                           <% if (ct.status === 'ativo') { %>
                             <form method="post" action="/admin/contracts/<%= ct.id %>/cancel"
-                                  onsubmit="return confirm('Cancelar o contrato e as parcelas em aberto? As já pagas continuam no histórico.');">
+                                  data-confirm="Cancelar o contrato e as parcelas em aberto? As já pagas continuam no histórico.">
                               <button type="submit" class="btn secondary small danger">Cancelar</button>
                             </form>
                           <% } %>
@@ -497,7 +475,7 @@
                             <template x-if="ch.status !== 'paga'">
                               <div>
                                 <form method="post" :action="'/admin/companies/<%= company.company_uuid %>/charges/' + ch.id + '/delete'"
-                                      @submit.prevent="if (confirm('Excluir esta cobrança? Não dá para desfazer.')) $el.submit()">
+                                      data-confirm="Excluir esta cobrança? Não dá para desfazer.">
                                   <button type="submit" class="danger">Excluir</button>
                                 </form>
                               </div>
@@ -586,7 +564,7 @@
                 <button type="submit" class="btn secondary">Pedir diagnóstico</button>
               </form>
               <form method="post" action="/admin/companies/<%= company.company_uuid %>/commands"
-                    onsubmit="return confirm('Enviar a atualização para todas as máquinas desta empresa? Elas baixam em silêncio e aplicam ao fechar o Kuruk.');">
+                    data-confirm="Enviar a atualização para todas as máquinas desta empresa? Elas baixam em silêncio e aplicam ao fechar o Kuruk.">
                 <input type="hidden" name="kind" value="support.force_update" />
                 <button type="submit" class="btn secondary">Forçar atualização</button>
               </form>

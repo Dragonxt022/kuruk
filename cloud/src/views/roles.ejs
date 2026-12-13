@@ -24,12 +24,7 @@
           <button class="btn" onclick="document.getElementById('modal-new-role').showModal()">+ Novo grupo</button>
         </div>
 
-        <p class="page-intro">
-          Cada administrador pertence a um grupo. O grupo define quais blocos aparecem no
-          menu lateral e quais páginas ele pode acessar. Os grupos
-          <strong>Administrador</strong>, <strong>Afiliados</strong> e <strong>Suporte</strong>
-          já vêm criados; ajuste as permissões conforme a sua equipe.
-        </p>
+        <p class="page-intro">O grupo define quais páginas cada administrador vê e acessa.</p>
 
         <% if (typeof error !== 'undefined' && error) { %>
           <div class="error-banner"><%= error %></div>

@@ -28,11 +28,7 @@
         <div class="page-header">
           <div class="breadcrumb"><%= adminSection %></div>
           <h1>Contratos</h1>
-          <p class="field-hint" style="margin-top:0">
-            O contrato assinado do cliente e o bloco de cobranças que ele gera: 12 meses viram
-            12 parcelas mensais, cada uma com vencimento próprio e pagável por Pix ou
-            cartão — e a licença anda sozinha a cada parcela paga.
-          </p>
+          <p class="field-hint" style="margin-top:0">Cada contrato gera parcelas mensais (Pix ou cartão). A licença se renova a cada parcela paga.</p>
         </div>
 
         <div class="card table-card">
@@ -86,7 +82,7 @@
                         </form>
                         <% if (c.status === 'ativo') { %>
                           <form method="post" action="/admin/contracts/<%= c.id %>/cancel"
-                                onsubmit="return confirm('Cancelar o contrato <%= c.contract_number %> e as parcelas em aberto? As já pagas continuam no histórico.');">
+                                data-confirm="Cancelar o contrato <%= c.contract_number %> e as parcelas em aberto? As já pagas continuam no histórico.">
                             <button type="submit" class="icon-btn xs danger" title="Cancelar contrato" aria-label="Cancelar contrato">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                             </button>

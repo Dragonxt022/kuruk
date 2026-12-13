@@ -24,11 +24,7 @@
           <button class="btn" onclick="document.getElementById('modal-new-admin').showModal()">+ Novo administrador</button>
         </div>
 
-        <p class="page-intro">
-          O grupo de permissão define quais blocos cada administrador vê no menu lateral e
-          pode acessar. Gerencie os grupos em
-          <a href="/admin/cargos">Grupos de permissão</a>.
-        </p>
+        <p class="page-intro">O grupo define o que cada administrador acessa. <a href="/admin/cargos">Gerenciar grupos</a>.</p>
 
         <% if (typeof error !== 'undefined' && error) { %>
           <div class="error-banner"><%= error %></div>
@@ -66,7 +62,7 @@
                   <td x-text="fmtDateTime(a.created_at)"></td>
                   <td style="text-align: right;">
                     <form method="post" :action="'/admin/admins/' + a.id + '/delete'"
-                          @submit.prevent="if (confirm('Excluir o administrador \'' + a.username + '\'?')) $el.submit()">
+                          :data-confirm="'Excluir o administrador ' + a.username + '?'">
                       <button type="submit" class="btn danger small">Excluir</button>
                     </form>
                   </td>

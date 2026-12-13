@@ -70,7 +70,7 @@
                       <button type="submit" class="btn secondary small">Descartar</button>
                     </form>
                     <form method="post" :action="'/admin/leads/' + l.id + '/delete'" class="inline"
-                          @submit.prevent="if (confirm('Excluir definitivamente o lead de ' + l.name + '?')) $el.submit()">
+                          :data-confirm="'Excluir definitivamente o lead de ' + l.name + '?'">
                       <button type="submit" class="btn danger small">Excluir</button>
                     </form>
                   </td>

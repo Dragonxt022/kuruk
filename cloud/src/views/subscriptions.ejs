@@ -154,7 +154,7 @@
                         <% } %>
                         <% if (s.status === 'autorizada' || s.status === 'pausada' || s.status === 'pendente') { %>
                           <form method="post" action="/admin/subscriptions/<%= s.id %>/cancel"
-                                onsubmit="return confirm('Cancelar esta assinatura no Mercado Pago? Os meses já pagos continuam valendo.');">
+                                data-confirm="Cancelar esta assinatura no Mercado Pago? Os meses já pagos continuam valendo.">
                             <button type="submit" class="action-btn action-cancel is-icon"
                                     title="Cancelar assinatura" aria-label="Cancelar assinatura">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -163,7 +163,7 @@
                         <% } %>
                         <% if (s.status === 'erro' || s.status === 'cancelada' || s.status === 'encerrada') { %>
                           <form method="post" action="/admin/subscriptions/<%= s.id %>/delete"
-                                onsubmit="return confirm('Remover esta assinatura do painel?\n\nAs cobranças já registradas continuam no histórico da empresa. Esta ação não pode ser desfeita.');">
+                                data-confirm="Remover esta assinatura do painel? As cobranças já registradas continuam no histórico da empresa. Esta ação não pode ser desfeita.">
                             <button type="submit" class="action-btn action-delete is-icon"
                                     title="Remover assinatura do painel" aria-label="Remover assinatura do painel">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>

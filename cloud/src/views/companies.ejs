@@ -131,7 +131,7 @@
                     <td class="text-right">
                       <div class="companies-actions">
                         <form method="post" :action="'/admin/companies/' + c.company_uuid + '/delete'"
-                              @submit.prevent="if (confirm('Excluir ' + (c.plan === 'trial' ? 'o teste' : 'a licença') + ' de ' + (c.name || c.company_uuid) + '? Todos os dados dessa empresa serão apagados. Não dá para desfazer.')) $el.submit()">
+                              :data-confirm="'Excluir ' + (c.plan === 'trial' ? 'o teste' : 'a licença') + ' de ' + (c.name || c.company_uuid) + '? Todos os dados dessa empresa serão apagados. Não dá para desfazer.'" :data-confirm-type="c.name || c.company_uuid">
                           <button type="submit" class="icon-btn xs danger"
                                   :title="c.plan === 'trial' ? 'Excluir teste' : 'Excluir empresa'"
                                   :aria-label="c.plan === 'trial' ? 'Excluir teste' : 'Excluir empresa'">

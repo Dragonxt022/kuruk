@@ -55,10 +55,7 @@
         <div class="page-header">
           <p class="breadcrumb"><a href="/admin/gateways" style="color:inherit;text-decoration:none">Gateways de pagamento</a> · Kuruk Pay</p>
           <h1>Kuruk Pay · maquininha Point</h1>
-          <p class="field-hint" style="margin-top:0">
-            Cada empresa conecta a <strong>própria conta Mercado Pago</strong> e usa os terminais Point dela.
-            O dinheiro cai direto na conta do lojista — este produto é separado da assinatura do Kuruk.
-          </p>
+          <p class="field-hint" style="margin-top:0">Cada empresa conecta a <strong>própria conta Mercado Pago</strong>; o dinheiro cai direto nela. É separado da assinatura do Kuruk.</p>
         </div>
 
         <% if (ok) { %><div class="pay-alert ok"><%= ok %></div><% } %>
@@ -192,7 +189,7 @@
                       <td><%= a.last_order_at ? fmtDateTimeBr(a.last_order_at) : '—' %></td>
                       <td>
                         <div class="pay-actions">
-                          <form method="post" action="/admin/pay/accounts/<%= a.company_uuid %>/disconnect" onsubmit="return confirm('Desconectar esta conta? O lojista precisa autorizar de novo para voltar a cobrar.');">
+                          <form method="post" action="/admin/pay/accounts/<%= a.company_uuid %>/disconnect" data-confirm="Desconectar esta conta? O lojista precisa autorizar de novo para voltar a cobrar.">
                             <input type="hidden" name="environment" value="<%= a.environment %>" />
                             <button class="btn secondary pay-btn-sm" type="submit">Desconectar</button>
                           </form>
@@ -239,7 +236,7 @@
                             <form method="post" action="/admin/pay/orders/<%= o.uuid %>/simulate"><button class="btn secondary pay-btn-sm" type="submit">Simular pago</button></form>
                           <% } %>
                           <% if (o.paid && !o.refundedAmountCents) { %>
-                            <form method="post" action="/admin/pay/orders/<%= o.uuid %>/refund" onsubmit="return confirm('Estornar esta cobrança no Mercado Pago?');"><button class="btn secondary pay-btn-sm" type="submit">Estornar</button></form>
+                            <form method="post" action="/admin/pay/orders/<%= o.uuid %>/refund" data-confirm="Estornar esta cobrança no Mercado Pago?"><button class="btn secondary pay-btn-sm" type="submit">Estornar</button></form>
                           <% } %>
                         </div>
                       </td>

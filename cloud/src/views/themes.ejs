@@ -101,7 +101,7 @@
               <div class="theme-actions">
                 <button type="button" class="btn secondary small" onclick="openPreviewTheme(<%= t.id %>)">Pré-visualizar</button>
                 <button type="button" class="btn secondary small" onclick="openEditTheme(<%= t.id %>)">Editar</button>
-                <form method="post" action="/admin/themes/<%= t.id %>/delete" onsubmit="return confirm('Remover o tema <%= t.name %>? Empresas que já baixaram mantêm os ícones.');">
+                <form method="post" action="/admin/themes/<%= t.id %>/delete" data-confirm="Remover o tema <%= t.name %>? Empresas que já baixaram mantêm os ícones.">
                   <button type="submit" class="btn danger small">Excluir</button>
                 </form>
               </div>
@@ -125,7 +125,7 @@
                     <% lista.forEach(function(g) { %>
                       <span class="theme-grant-chip">
                         <%= g.company_name || g.company_uuid %>
-                        <form method="post" action="/admin/themes/<%= t.id %>/revoke" onsubmit="return confirm('Revogar o acesso desta empresa?');">
+                        <form method="post" action="/admin/themes/<%= t.id %>/revoke" data-confirm="Revogar o acesso desta empresa?">
                           <input type="hidden" name="companyUuid" value="<%= g.company_uuid %>">
                           <button type="submit" title="Revogar">&times;</button>
                         </form>

@@ -65,12 +65,7 @@
 
               <div class="card settings-panel" data-settings-panel="email" hidden>
                 <h2>Servidor de e-mail (SMTP)</h2>
-                <p class="field-hint" style="margin-top:0">
-                  Usado pelo Kuruk Cloud para enviar e-mails. Exemplo Gmail:
-                  <strong>smtp.gmail.com</strong>, porta <strong>587</strong>, segurança <strong>STARTTLS</strong>,
-                  usuário <strong>seu_email@gmail.com</strong> e uma <strong>senha de app de 16 dígitos</strong>
-                  (não é a senha normal da conta — gere em Conta Google &rarr; Segurança &rarr; Senhas de app).
-                </p>
+                <p class="field-hint" style="margin-top:0">Para enviar e-mails. No Gmail: <strong>smtp.gmail.com</strong>, porta <strong>587</strong>, <strong>STARTTLS</strong> e uma <strong>senha de app</strong> (Conta Google &rarr; Segurança).</p>
 
                 <label>Servidor SMTP</label>
                 <input type="text" name="smtpHost" value="<%= settings.smtp_host || '' %>" placeholder="smtp.gmail.com" autocomplete="off">
@@ -118,14 +113,7 @@
 
               <div class="card settings-panel" data-settings-panel="imagens" hidden>
                 <h2>Busca de imagens (API)</h2>
-                <p class="field-hint" style="margin-top:0">
-                  Centraliza a busca de fotos do sugestor de imagens dos produtos: configurando aqui, os
-                  clientes usam a busca <strong>sem chave própria</strong>. Provedor: <strong>Pexels</strong>
-                  (plano gratuito — o app mostra o crédito "Fotos fornecidas por Pexels"). Obtenha a chave em
-                  <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a>.
-                  O primeiro lugar consultado é sempre o nosso banco de imagens; a API só entra quando não há
-                  resultado — e o que for confirmado vai para a curadoria.
-                </p>
+                <p class="field-hint" style="margin-top:0">Fotos de produtos para os clientes, <strong>sem chave própria</strong>. Usa o nosso banco primeiro e o Pexels quando não acha. <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">Obter chave</a>.</p>
                 <label style="display:flex;align-items:center;gap:8px;">
                   <input type="checkbox" name="imageApiEnabled" value="1" <%= settings.image_api_enabled !== '0' ? 'checked' : '' %> style="width:auto;">
                   Ativar busca externa de imagens
@@ -147,19 +135,8 @@
 
                 <hr style="border:none;border-top:1px solid var(--border-light);margin:1.25rem 0">
                 <h3 style="margin:0 0 .35rem">Google Imagens (Creative Commons)</h3>
-                <p class="field-hint" style="margin-top:0">
-                  Opcional. Usa a API oficial do Google Programmable Search com o filtro
-                  <strong>Licenças Creative Commons</strong> e uso comercial — o mesmo filtro
-                  da tela do Google Imagens, sem scraping. Precisa de uma API Key e do ID do
-                  mecanismo (<strong>cx</strong>) com “Pesquisar toda a web” e “Pesquisa de
-                  imagens” ativados.
-                </p>
-                <p class="field-hint" style="margin-top:0">
-                  <strong>Observação:</strong> o Google encerrou novas adesões ao Custom Search
-                  JSON API. Se a sua conta ainda tiver acesso, funciona aqui; se não, o modal
-                  de demandas oferece o link “Abrir no Google Imagens (CC)” para conferência
-                  manual, e o Pexels continua como alternativa.
-                </p>
+                <p class="field-hint" style="margin-top:0">Opcional. Busca no Google só imagens Creative Commons. Precisa da API Key e do <strong>cx</strong>, com pesquisa de imagens e em toda a web ativadas.</p>
+                <p class="field-hint" style="margin-top:0"><strong>Atenção:</strong> o Google não aceita novas adesões a esta API. Sem acesso, use o Pexels.</p>
                 <label>API Key (Google Custom Search)</label>
                 <input type="password" name="imageGoogleApiKey" value="" autocomplete="new-password"
                        autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
@@ -176,12 +153,7 @@
 
               <div class="card settings-panel" data-settings-panel="ia" hidden>
                 <h2>KURUK IA (provedores)</h2>
-                <p class="field-hint" style="margin-top:0">
-                  Centraliza a IA do Kuruk: configurando aqui, os clientes usam o assistente
-                  <strong>sem chave própria</strong>. O <strong>Ollama</strong> roda na VPS;
-                  OpenAI/DeepSeek/Anthropic só entram na lista quando têm chave. As chaves ficam
-                  guardadas no servidor e nunca são exibidas de volta.
-                </p>
+                <p class="field-hint" style="margin-top:0">IA para os clientes, <strong>sem chave própria</strong>. O Ollama roda na VPS; os demais aparecem quando têm chave.</p>
                 <label style="display:flex;align-items:center;gap:8px;">
                   <input type="checkbox" name="aiEnabled" value="1" <%= ai.enabled ? 'checked' : '' %> style="width:auto;">
                   Ativar a KURUK IA
@@ -240,12 +212,7 @@
 
               <div class="card settings-panel" data-settings-panel="maisdelivery" hidden>
                 <h2>Mais Delivery — credenciais da sede</h2>
-                <p class="field-hint" style="margin-top:0">
-                  Configure aqui as credenciais da sede que serão usadas por todas as lojas
-                  (franqueados). Cada loja preencherá apenas o <strong>código de integração</strong>
-                  fornecido pelo suporte do Mais Delivery. Os valores são guardados no servidor
-                  e nunca exibidos de volta — só sinalizamos se já estão salvos.
-                </p>
+                <p class="field-hint" style="margin-top:0">Credenciais da sede, usadas por todas as lojas. Cada loja informa só o <strong>código de integração</strong>.</p>
 
                 <label>Basic Auth</label>
                 <input type="password" name="mdBasicAuth" value="" autocomplete="new-password"
@@ -276,11 +243,7 @@
                 </label>
                 <p class="field-hint">Quando ligado, todas as operações usam <code>sandBox: true</code>.</p>
 
-                <p class="field-hint" style="margin-top:1rem">
-                  <strong>Fluxo:</strong> o administrador salva estas credenciais aqui na VPS.
-                  O franqueado abre o Kuruk, entra em Integrações &rarr; Mais Delivery &rarr; Configurar,
-                  e preenche apenas o <strong>código de integração</strong> da sua loja.
-                </p>
+                <p class="field-hint" style="margin-top:1rem"><strong>Na loja:</strong> Integrações &rarr; Mais Delivery &rarr; Configurar, e informar o código de integração.</p>
               </div>
 
               <div class="modal-actions" style="justify-content: flex-start; margin-top:1rem">

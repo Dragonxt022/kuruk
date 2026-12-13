@@ -72,7 +72,7 @@
                   <button type="submit" class="btn secondary small">Marcar concluído</button>
                 </form>
                 <form method="post" action="/admin/contracts/<%= contrato.id %>/cancel"
-                      onsubmit="return confirm('Cancelar o contrato e as parcelas em aberto? As já pagas continuam no histórico.');">
+                      data-confirm="Cancelar o contrato e as parcelas em aberto? As já pagas continuam no histórico.">
                   <button type="submit" class="btn secondary small danger">Cancelar contrato</button>
                 </form>
               <% } else if (contrato.status === 'concluido') { %>
@@ -96,7 +96,7 @@
               <div class="anexo-acoes">
                 <a class="btn secondary small" href="/admin/contracts/<%= contrato.id %>/document" target="_blank" rel="noopener">Abrir</a>
                 <form method="post" action="/admin/contracts/<%= contrato.id %>/document/remove"
-                      onsubmit="return confirm('Remover o PDF deste contrato?');">
+                      data-confirm="Remover o PDF deste contrato?">
                   <button type="submit" class="btn secondary small danger">Remover anexo</button>
                 </form>
               </div>
