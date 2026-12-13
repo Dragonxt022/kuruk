@@ -4,11 +4,25 @@
    favoritos no topo (até 4) e botão de estrela em cada card.
    ───────────────────────────────────────────────────────────────────────────── */
 
-/* O menu lateral foi removido do painel. O `display:none` também cobre telas antigas
-   que ainda incluam o partial, evitando um menu órfão durante a transição. */
-.sidebar,
-.sidebar-backdrop {
-  display: none !important;
+/* Menu lateral: nas telas internas ele carrega a marca, então o navbar não a repete.
+   A tela inicial (cards) não inclui o menu e não mostra o botão de abri-lo. */
+.sidebar-link svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#sidebar-toggle {
+  display: none;
+}
+.app-shell:has(> .sidebar) .navbar .brand {
+  display: none;
+}
+@media (max-width: 900px) {
+  .app-shell:has(> .sidebar) #sidebar-toggle {
+    display: grid;
+  }
 }
 
 /* O Kuruk desktop usa a mesma largura para o navbar e para o conteúdo. O Cloud tinha
@@ -16,6 +30,12 @@
 .page:not(.page-wide),
 .page-wide {
   max-width: 1100px;
+}
+.app-shell:has(> .sidebar) .page:not(.page-wide) {
+  max-width: 1200px;
+}
+.app-shell:has(> .sidebar) .page-wide {
+  max-width: 1440px;
 }
 
 /* Devolve o fundo colorido que o navbar de vidro precisa para ter o que desfocar.
@@ -1014,5 +1034,19 @@ body::before {
   .tabs {
     flex-wrap: wrap;
     overflow-x: visible;
+  }
+}
+
+/* Com menu lateral, ele ocupa a altura toda e a barra de vidro fica sobre o conteúdo.
+   Precisa vir depois das regras do navbar flutuante. */
+.app-shell:has(> .sidebar) {
+  padding-top: 0;
+}
+.app-shell:has(> .sidebar) > main.content {
+  padding-top: 80px;
+}
+@media (min-width: 901px) {
+  .app-shell:has(> .sidebar) .navbar {
+    left: var(--sidebar-width);
   }
 }

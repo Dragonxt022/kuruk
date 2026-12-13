@@ -77,42 +77,14 @@
           }
         %>
 
-        <div class="dash-kpi-grid">
+        <div class="dash-kpi-grid dash-kpi-main">
           <div class="dash-kpi">
             <div class="dash-kpi-icon green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             </div>
-            <div class="dash-kpi-value"><%= totalCompanies %></div>
-            <div class="dash-kpi-label">Empresas cadastradas</div>
-            <div class="dash-kpi-delta <%= deltaClass(companyDelta) %>">
-              <%- deltaIcon(deltaClass(companyDelta)) %>
-              <span><%= deltaText(companyDelta) %></span>
-              <span class="delta-base"><%= newCompanies30d %> em 30 dias</span>
-            </div>
-          </div>
-
-          <div class="dash-kpi">
-            <div class="dash-kpi-icon blue">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            </div>
-            <div class="dash-kpi-value"><%= activeCompanies %></div>
-            <div class="dash-kpi-label">Com plano ativo</div>
-            <div class="dash-kpi-delta flat">
-              <span class="delta-base"><%= activePct %>% da base · <%= activeDevices %> dispositivos</span>
-            </div>
-          </div>
-
-          <div class="dash-kpi">
-            <div class="dash-kpi-icon amber">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            </div>
-            <div class="dash-kpi-value"><%= syncs7d.toLocaleString('pt-BR') %></div>
-            <div class="dash-kpi-label">Syncs nos últimos 7 dias</div>
-            <div class="dash-kpi-delta <%= deltaClass(syncDelta) %>">
-              <%- deltaIcon(deltaClass(syncDelta)) %>
-              <span><%= deltaText(syncDelta) %></span>
-              <span class="delta-base">vs. 7 dias antes</span>
-            </div>
+            <div class="dash-kpi-value"><%= brl(comm.revenue30dCents / 100) %></div>
+            <div class="dash-kpi-label">Receita recebida (30 dias)</div>
+            <div class="dash-kpi-delta flat"><span class="delta-base"><%= comm.paidCount30d %> cobrança<%= comm.paidCount30d === 1 ? '' : 's' %> paga<%= comm.paidCount30d === 1 ? '' : 's' %></span></div>
           </div>
 
           <div class="dash-kpi">
@@ -130,16 +102,44 @@
               <% } %>
             </div>
           </div>
-        </div>
 
-        <div class="dash-kpi-grid">
           <div class="dash-kpi">
             <div class="dash-kpi-icon green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
             </div>
-            <div class="dash-kpi-value"><%= brl(comm.revenue30dCents / 100) %></div>
-            <div class="dash-kpi-label">Receita recebida (30 dias)</div>
-            <div class="dash-kpi-delta flat"><span class="delta-base"><%= comm.paidCount30d %> cobrança<%= comm.paidCount30d === 1 ? '' : 's' %> paga<%= comm.paidCount30d === 1 ? '' : 's' %></span></div>
+            <div class="dash-kpi-value"><%= totalCompanies %></div>
+            <div class="dash-kpi-label">Empresas cadastradas</div>
+            <div class="dash-kpi-delta <%= deltaClass(companyDelta) %>">
+              <% if (companyDelta !== null) { %><%- deltaIcon(deltaClass(companyDelta)) %>
+              <span><%= deltaText(companyDelta) %></span><% } %>
+              <span class="delta-base"><%= newCompanies30d %> em 30 dias</span>
+            </div>
+          </div>
+
+          <div class="dash-kpi">
+            <div class="dash-kpi-icon blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="dash-kpi-value"><%= activeCompanies %></div>
+            <div class="dash-kpi-label">Com plano ativo</div>
+            <div class="dash-kpi-delta flat">
+              <span class="delta-base"><%= activePct %>% da base · <%= activeDevices %> dispositivos</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-kpi-grid dash-kpi-mini">
+          <div class="dash-kpi">
+            <div class="dash-kpi-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <div class="dash-kpi-value"><%= syncs7d.toLocaleString('pt-BR') %></div>
+            <div class="dash-kpi-label">Syncs nos últimos 7 dias</div>
+            <div class="dash-kpi-delta <%= deltaClass(syncDelta) %>">
+              <% if (syncDelta !== null) { %><%- deltaIcon(deltaClass(syncDelta)) %>
+              <span><%= deltaText(syncDelta) %></span><% } %>
+              <span class="delta-base">vs. 7 dias antes</span>
+            </div>
           </div>
 
           <div class="dash-kpi">
@@ -170,65 +170,8 @@
           </div>
         </div>
 
-        <%
-          var billingData = billing || {};
-          var hojeIso = new Date().toLocaleDateString('en-CA');
-        %>
-        <div class="card" style="margin-bottom: 24px;">
-          <div class="viz-head">
-            <h2>Cobranças</h2>
-            <a href="/admin/charges" class="card-link">Gerenciar cobranças →</a>
-          </div>
-          <div class="stat-row">
-            <div class="stat"><div class="value"><%= brl(Number(billingData.pending_cents || 0) / 100) %></div><div class="label">A receber (pendente)</div></div>
-            <div class="stat"><div class="value" style="<%= Number(billingData.overdue_cents || 0) ? 'color:#dc2626' : '' %>"><%= brl(Number(billingData.overdue_cents || 0) / 100) %></div><div class="label">Vencidas (<%= Number(billingData.overdue_count || 0) %>)</div></div>
-            <div class="stat"><div class="value"><%= brl(Number(billingData.paid_month_cents || 0) / 100) %></div><div class="label">Recebido no mês</div></div>
-            <div class="stat"><div class="value"><%= brl(Number(billingData.discount_month_cents || 0) / 100) %></div><div class="label">Descontos de indicação</div></div>
-          </div>
-          <% if (upcomingCharges && upcomingCharges.length) { %>
-          <div style="margin-top:14px">
-            <% upcomingCharges.forEach(function(ch) { var atrasada = String(ch.due_date).slice(0, 10) < hojeIso; %>
-            <div class="dash-activity-item" style="align-items:center">
-              <div class="dash-activity-dot" style="background: <%= atrasada ? '#dc2626' : '#22c55e' %>"></div>
-              <div style="flex:1; min-width:0">
-                <div class="dash-activity-text"><strong><%= ch.company_name || String(ch.company_uuid).slice(0, 8) %></strong> — <%= ch.description %></div>
-                <div class="dash-activity-time">vence <%= fmtDateBr(ch.due_date) %></div>
-              </div>
-              <div style="font-weight:700; white-space:nowrap"><%= brl(Number(ch.amount_cents || 0) / 100) %></div>
-            </div>
-            <% }); %>
-          </div>
-          <% } else { %>
-          <div class="dash-empty">Nenhuma cobrança pendente. <a href="/admin/charges">Registrar uma →</a></div>
-          <% } %>
-          <p class="field-hint" style="margin-top:12px">
-            Empresas com <strong>afiliado</strong> (indicação) têm o desconto do afiliado aplicado
-            automaticamente em toda cobrança. Veja <a href="/admin/affiliates">Afiliados</a>.
-          </p>
-        </div>
-
-        <%
-          var aff = affiliateStats || {};
-        %>
-        <div class="card" style="margin-bottom: 24px;">
-          <div class="viz-head">
-            <h2>Afiliados</h2>
-            <a href="/admin/affiliates" class="card-link">Gerenciar afiliados →</a>
-          </div>
-          <div class="stat-row">
-            <div class="stat"><div class="value"><%= brl(Number(aff.available_cents || 0) / 100) %></div><div class="label">Comissões disponíveis</div></div>
-            <div class="stat"><div class="value"><%= brl(Number(aff.requested_cents || 0) / 100) %></div><div class="label">Aguardando pagamento</div></div>
-            <div class="stat"><div class="value"><%= brl(Number(aff.paid_month_cents || 0) / 100) %></div><div class="label">Pago no mês</div></div>
-            <div class="stat"><div class="value"><%= brl(Number(aff.forecast_cents || 0) / 100) %></div><div class="label">Previsão (cobranças pendentes)</div></div>
-          </div>
-          <p class="field-hint" style="margin-top:12px">
-            <strong><%= Number(aff.active_affiliates || 0) %></strong> afiliado(s) ativo(s).
-            <a href="/admin/payouts">Pedidos de pagamento</a> aguardando: <strong><%= Number(aff.requested_count || 0) %></strong>.
-          </p>
-        </div>
-
-        <% if (alerts.length) { %>
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="dash-two-col">
+        <div class="card">
           <h2 style="margin-bottom: 14px;">Avisos</h2>
           <% alerts.forEach(function(a) { %>
           <div class="dash-alert-card <%= a.type %>">
@@ -251,8 +194,41 @@
             </div>
           </div>
           <% }) %>
+          <% if (!alerts.length) { %><div class="dash-empty">Nada pendente por aqui.</div><% } %>
         </div>
-        <% } %>
+
+        <%
+          var billingData = billing || {};
+          var hojeIso = new Date().toLocaleDateString('en-CA');
+        %>
+        <div class="card">
+          <div class="viz-head">
+            <h2>Cobranças</h2>
+            <a href="/admin/charges" class="card-link">Gerenciar cobranças →</a>
+          </div>
+          <div class="stat-row compact">
+            <div class="stat"><div class="value" style="<%= Number(billingData.overdue_cents || 0) ? 'color:#dc2626' : '' %>"><%= brl(Number(billingData.overdue_cents || 0) / 100) %></div><div class="label">Vencidas (<%= Number(billingData.overdue_count || 0) %>)</div></div>
+            <div class="stat"><div class="value"><%= brl(Number(billingData.paid_month_cents || 0) / 100) %></div><div class="label">Recebido no mês</div></div>
+            <div class="stat"><div class="value"><%= brl(Number(billingData.discount_month_cents || 0) / 100) %></div><div class="label">Descontos de indicação</div></div>
+          </div>
+          <% if (upcomingCharges && upcomingCharges.length) { %>
+          <div style="margin-top:14px">
+            <% upcomingCharges.forEach(function(ch) { var atrasada = String(ch.due_date).slice(0, 10) < hojeIso; %>
+            <div class="dash-activity-item" style="align-items:center">
+              <div class="dash-activity-dot" style="background: <%= atrasada ? '#dc2626' : '#22c55e' %>"></div>
+              <div style="flex:1; min-width:0">
+                <div class="dash-activity-text"><strong><%= ch.company_name || String(ch.company_uuid).slice(0, 8) %></strong> — <%= ch.description %></div>
+                <div class="dash-activity-time">vence <%= fmtDateBr(ch.due_date) %></div>
+              </div>
+              <div style="font-weight:700; white-space:nowrap"><%= brl(Number(ch.amount_cents || 0) / 100) %></div>
+            </div>
+            <% }); %>
+          </div>
+          <% } else { %>
+          <div class="dash-empty">Nenhuma cobrança pendente. <a href="/admin/charges">Registrar uma →</a></div>
+          <% } %>
+        </div>
+        </div>
 
         <%
           // ─── Geometria do gráfico de área (sincronizações, 14 dias) ───
@@ -516,6 +492,26 @@
             <div class="dash-empty">Nenhuma sincronização registrada ainda.</div>
             <% } %>
           </div>
+        </div>
+
+        <%
+          var aff = affiliateStats || {};
+        %>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="viz-head">
+            <h2>Afiliados</h2>
+            <a href="/admin/affiliates" class="card-link">Gerenciar afiliados →</a>
+          </div>
+          <div class="stat-row compact">
+            <div class="stat"><div class="value"><%= brl(Number(aff.available_cents || 0) / 100) %></div><div class="label">Comissões disponíveis</div></div>
+            <div class="stat"><div class="value"><%= brl(Number(aff.requested_cents || 0) / 100) %></div><div class="label">Aguardando pagamento</div></div>
+            <div class="stat"><div class="value"><%= brl(Number(aff.paid_month_cents || 0) / 100) %></div><div class="label">Pago no mês</div></div>
+            <div class="stat"><div class="value"><%= brl(Number(aff.forecast_cents || 0) / 100) %></div><div class="label">Previsão (cobranças pendentes)</div></div>
+          </div>
+          <p class="field-hint" style="margin-top:12px">
+            <strong><%= Number(aff.active_affiliates || 0) %></strong> afiliado(s) ativo(s).
+            <a href="/admin/payouts">Pedidos de pagamento</a> aguardando: <strong><%= Number(aff.requested_count || 0) %></strong>.
+          </p>
         </div>
 
       </div>

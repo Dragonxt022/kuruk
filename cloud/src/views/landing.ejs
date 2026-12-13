@@ -5,16 +5,6 @@
     title: 'Kuruk — tecnologia que cresce junto com o seu negócio',
     description: 'Conheça a Kuruk: empresa de tecnologia do Norte do Brasil. A história do nome, a nossa visão e os produtos para lojas, farmácias, restaurantes, serviços e odontologia. Números reais de clientes e crescimento.'
   }) %>
-  <%# Esconde o hero só enquanto o GSAP vai animá-lo. Sem JS (ou com "reduzir
-      animações") a classe não entra e o conteúdo aparece normalmente. %>
-  <script>
-    (function () {
-      try {
-        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!reduce) document.documentElement.classList.add('hero-motion');
-      } catch (e) {}
-    })();
-  </script>
 </head>
 <body>
   <%- include('partials/site/topbar', { page: 'home', downloadUrl: downloadUrl }) %>
@@ -339,8 +329,5 @@
     ctaText: 'Conheça o sistema de perto: a gente entende o seu negócio, mostra as telas e ajuda a escolher por onde começar. Sem pressa e sem compromisso.'
   }) %>
   <%- include('partials/site/footer', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
-
-  <%# O GSAP e o site-motion.js vêm do partial de cabeçalho; aqui só a entrada do hero. %>
-  <script defer src="/js/hero-motion.js"></script>
 </body>
 </html>

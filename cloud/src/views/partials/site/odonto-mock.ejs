@@ -1,7 +1,7 @@
 <%
   /* Mockup em CSS de uma tela do Kuruk Odonto (não usa imagem). Variantes:
        'painel', 'agenda', 'odontograma', 'planos'.
-     O `.tilt-stage[data-motion-media]` faz a moldura ganhar o tilt 3D via site-motion.js.
+     A moldura usa o `.tilt-stage` das screenshots.
      Todo o conteúdo é decorativo (aria-hidden): é uma ilustração, não dado real. */
   var v = typeof variant !== 'undefined' ? variant : 'painel';
   var menu = [
@@ -17,7 +17,7 @@
   var active = activeByVariant[v] || 'painel';
   var teeth = ['18','17','16','15','14','13','12','11','21','22','23','24','25','26','27','28'];
 %>
-<div class="tilt-stage" data-motion-media>
+<div class="tilt-stage">
   <div class="shot-frame odonto-frame">
     <div class="bar"><i></i><i></i><i></i></div>
     <div class="odonto-mock" aria-hidden="true">

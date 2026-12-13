@@ -3266,3 +3266,34 @@ input[type='file']::file-selector-button:hover {
     align-items: flex-start;
   }
 }
+
+/* ─── Dashboard: quatro indicadores principais + faixa compacta ─── */
+.dash-kpi-main,
+.dash-kpi-mini {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dash-kpi-mini .dash-kpi {
+  padding: 12px 16px;
+}
+.dash-kpi-mini .dash-kpi-icon {
+  display: none;
+}
+.dash-kpi-mini .dash-kpi-value {
+  font-size: 1.3rem;
+}
+.dash-two-col > .card {
+  min-width: 0;
+  margin-bottom: 0;
+}
+@media (max-width: 1100px) {
+  .dash-kpi-main,
+  .dash-kpi-mini {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .dash-kpi-main,
+  .dash-kpi-mini {
+    grid-template-columns: 1fr;
+  }
+}

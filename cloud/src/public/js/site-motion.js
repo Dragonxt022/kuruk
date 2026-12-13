@@ -1,128 +1,71 @@
 /*
- * Motion das seções do site (GSAP).
+ * Motion das páginas públicas, sem biblioteca externa.
  *
- * - `[data-reveal]`: o próprio elemento entra (fade + subida) quando aparece.
- * - `[data-reveal-children]`: os filhos entram em cascata.
- * - `[data-motion-media]` (o `.tilt-stage` de cada screenshot): a moldura entra
- *   em profundidade e, depois, flutua e segue o mouse com tilt 3D.
+ * - `[data-reveal]` / `[data-reveal-children]`: entrada curta ao rolar até o
+ *   elemento. Nada é escondido antes da hora: só anima quem ainda está abaixo
+ *   da dobra, e o conteúdo nunca depende deste arquivo para aparecer.
+ * - `[data-count]`: contagem crescente dos números.
  *
- * Só roda quando o GSAP carregou e o usuário não pediu "reduzir animações"; em
- * qualquer outro caso remove a classe que esconde os alvos (nada fica invisível).
+ * Com "reduzir animações" não faz nada.
  */
 (function () {
-  var root = document.documentElement;
-  var gsap = window.gsap;
-  var prefersReduced =
-    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  function bail() {
-    root.classList.remove('motion-js');
+  function each(selector, fn) {
+    Array.prototype.forEach.call(document.querySelectorAll(selector), fn);
   }
 
-  if (!gsap || prefersReduced) {
-    bail();
-    return;
-  }
-
-  var finePointer =
-    window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
+  /* Dispara a ação uma vez, quando o elemento está quase entrando na tela. */
+  var actions = new Map();
   var io = new IntersectionObserver(
     function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
-        var el = entry.target;
-        io.unobserve(el);
-        if (el.hasAttribute('data-motion-media')) {
-          revealMedia(el);
-        } else if (el.hasAttribute('data-reveal-children')) {
-          gsap.to(el.children, {
-            opacity: 1,
-            y: 0,
-            duration: 0.6,
-            ease: 'power3.out',
-            stagger: 0.08,
-          });
-        } else {
-          gsap.to(el, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' });
-        }
+        io.unobserve(entry.target);
+        actions.get(entry.target)();
       });
     },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    { rootMargin: '0px 0px 80px 0px' },
   );
 
-  // Estado inicial escondido + observação de cada alvo. Feito antes de soltar a
-  // classe `.motion-js`, então não há piscada do conteúdo.
-  document.querySelectorAll('[data-reveal]').forEach(function (el) {
-    gsap.set(el, { opacity: 0, y: 22 });
+  function onView(el, fn) {
+    actions.set(el, fn);
     io.observe(el);
-  });
-
-  document.querySelectorAll('[data-reveal-children]').forEach(function (el) {
-    if (el.children.length) {
-      gsap.set(el.children, { opacity: 0, y: 22 });
-      io.observe(el);
-    }
-  });
-
-  document.querySelectorAll('[data-motion-media]').forEach(function (stage) {
-    var frame = stage.querySelector('.shot-frame');
-    if (!frame) return;
-    gsap.set(frame, { opacity: 0, y: 48, rotateX: 14, scale: 0.96 });
-    io.observe(stage);
-  });
-
-  root.classList.remove('motion-js');
-
-  /** Entrada em profundidade da moldura e, em seguida, flutuação + tilt. */
-  function revealMedia(stage) {
-    var frame = stage.querySelector('.shot-frame');
-    if (!frame) return;
-    gsap.to(frame, {
-      opacity: 1,
-      y: 0,
-      rotateX: 0,
-      scale: 1,
-      duration: 1,
-      ease: 'power3.out',
-      onComplete: function () {
-        startMediaIdle(stage, frame);
-      },
-    });
   }
 
-  function startMediaIdle(stage, frame) {
-    gsap.to(frame, { y: -10, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-    if (!finePointer) return;
-
-    var targetX = 0;
-    var targetY = 0;
-    var ticking = false;
-
-    function apply() {
-      ticking = false;
-      gsap.to(frame, {
-        rotateX: targetX,
-        rotateY: targetY,
-        duration: 0.6,
-        ease: 'power2.out',
-        overwrite: 'auto',
+  function reveal(el, delay) {
+    if (!el.animate || el.getBoundingClientRect().top < window.innerHeight) return;
+    onView(el, function () {
+      el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], {
+        duration: 350,
+        delay: delay,
+        easing: 'ease-out',
+        fill: 'backwards',
       });
-    }
-
-    stage.addEventListener('pointermove', function (e) {
-      var r = stage.getBoundingClientRect();
-      targetY = ((e.clientX - r.left) / r.width - 0.5) * 10;
-      targetX = -((e.clientY - r.top) / r.height - 0.5) * 8;
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(apply);
-      }
-    });
-    stage.addEventListener('pointerleave', function () {
-      targetX = 0;
-      targetY = 0;
-      gsap.to(frame, { rotateX: 0, rotateY: 0, duration: 0.7, ease: 'power2.out', overwrite: 'auto' });
     });
   }
+
+  each('[data-reveal]', function (el) {
+    reveal(el, 0);
+  });
+  each('[data-reveal-children]', function (parent) {
+    Array.prototype.forEach.call(parent.children, function (child, i) {
+      reveal(child, Math.min(i, 5) * 40);
+    });
+  });
+
+  var format = new Intl.NumberFormat('pt-BR');
+  each('[data-count]', function (el) {
+    var target = Number(el.getAttribute('data-count')) || 0;
+    if (target <= 0) return;
+    onView(el, function () {
+      var start = performance.now();
+      requestAnimationFrame(function step(now) {
+        var t = Math.min(1, Math.max(0, (now - start) / 900));
+        el.textContent = format.format(Math.round(target * (1 - Math.pow(1 - t, 3))));
+        if (t < 1) requestAnimationFrame(step);
+      });
+    });
+  });
 })();

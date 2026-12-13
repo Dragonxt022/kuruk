@@ -1,4 +1,49 @@
-<%# Menu lateral removido — a navegação agora é feita pelos cards da tela inicial
-    (views/home.ejs). O partial foi mantido vazio para não quebrar as telas que ainda
-    fazem `include('partials/sidebar')`. As notificações do topo vivem em
-    partials/admin-notifications.ejs. %>
+<%# Menu lateral do painel: blocos liberados para o grupo do usuário, por categoria.
+    `adminNav` e `adminPath` vêm de requireAdminAuth. No celular vira gaveta,
+    aberta pelo botão do navbar. %>
+<%
+  var _nav = typeof adminNav !== 'undefined' ? adminNav : [];
+  var _path = typeof adminPath !== 'undefined' ? adminPath : '';
+%>
+<%- include('admin-icons') %>
+<aside class="sidebar" id="sidebar">
+  <a class="sidebar-brand" href="/admin" title="Início — aplicações">
+    <img class="logo-light" src="/img/landing/logo_kuruk-horizontal.png" alt="Kuruk" />
+    <img class="logo-dark" src="/img/landing/logo_kuruk-horizontal_branco.png" alt="Kuruk" />
+  </a>
+  <nav class="sidebar-nav" aria-label="Menu do painel">
+    <% _nav.forEach(function (group) { %>
+    <div class="sidebar-group">
+      <div class="sidebar-group-label"><%= group.name %></div>
+      <% group.items.forEach(function (item) {
+           var on = _path === item.href || _path.indexOf(item.href + '/') === 0; %>
+      <a class="sidebar-link<%= on ? ' active' : '' %>" href="<%= item.href %>"<% if (on) { %> aria-current="page"<% } %>>
+        <svg aria-hidden="true"><use href="#cloud-<%= item.icon %>"/></svg>
+        <span class="sidebar-label"><%= item.label %></span>
+      </a>
+      <% }) %>
+    </div>
+    <% }) %>
+  </nav>
+</aside>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<script>
+  (function () {
+    var sidebar = document.getElementById('sidebar');
+    var backdrop = document.getElementById('sidebar-backdrop');
+    function set(open) {
+      sidebar.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
+    }
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('#sidebar-toggle')) set(!sidebar.classList.contains('open'));
+      else if (e.target === backdrop) set(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') set(false);
+    });
+    // Mantém o item atual visível quando o menu é mais alto que a tela.
+    var current = sidebar.querySelector('.sidebar-link.active');
+    if (current) sidebar.scrollTop = Math.max(0, current.offsetTop - sidebar.clientHeight / 2);
+  })();
+</script>

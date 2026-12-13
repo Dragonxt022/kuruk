@@ -2,7 +2,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import type { Request, Response, NextFunction } from 'express';
 import { getPool } from './db';
-import { blockForPath, loadAdminAccess, type AdminAccess } from './adminPermissions';
+import { ADMIN_BLOCKS, ADMIN_CATEGORIES, blockForPath, loadAdminAccess, type AdminAccess } from './adminPermissions';
 
 export const ADMIN_SESSION_COOKIE = 'kuruk_admin_session';
 const SESSION_TTL_MS = 12 * 3600e3; // 12h
@@ -291,6 +291,12 @@ export async function requireAdminAuth(req: AdminRequest, res: Response, next: N
   res.locals.adminAccess = access;
   res.locals.adminRole = { slug: access.roleSlug, name: access.roleName };
   res.locals.adminPermissions = [...access.permissions];
+  // Menu lateral: só os blocos liberados, agrupados na mesma ordem da tela inicial.
+  res.locals.adminNav = ADMIN_CATEGORIES.map((name) => ({
+    name,
+    items: ADMIN_BLOCKS.filter((b) => b.category === name && access.permissions.has(b.key)),
+  })).filter((group) => group.items.length);
+  res.locals.adminPath = req.originalUrl.split('?')[0];
 
   const block = blockForPath(req.originalUrl || req.url);
   if (block && !access.permissions.has(block)) {

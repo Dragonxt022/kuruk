@@ -221,7 +221,7 @@ img {
   padding: 4.5rem 0 2.5rem;
   text-align: center;
 }
-/* Orbes de fundo: decorativos, ficam atrás do conteúdo e são animados pelo GSAP. */
+/* Orbes de fundo: decorativos e estáticos. Degradê radial no lugar de filter: blur(), que pesa na rolagem. */
 .hero-bg {
   position: absolute;
   inset: 0;
@@ -232,23 +232,21 @@ img {
 .hero-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
-  opacity: 0.4;
-  will-change: transform;
+  opacity: 0.55;
 }
 .hero-orb.a {
-  width: 340px;
-  height: 340px;
-  top: -110px;
-  left: -90px;
-  background: color-mix(in srgb, var(--primary) 32%, transparent);
+  width: 520px;
+  height: 520px;
+  top: -200px;
+  left: -180px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 26%, transparent), transparent);
 }
 .hero-orb.b {
-  width: 300px;
-  height: 300px;
-  top: 20px;
-  right: -100px;
-  background: color-mix(in srgb, var(--accent-blue) 26%, transparent);
+  width: 480px;
+  height: 480px;
+  top: -70px;
+  right: -190px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-blue) 22%, transparent), transparent);
 }
 .hero .wrap {
   position: relative;
@@ -265,28 +263,34 @@ img {
   color: var(--primary);
   font-style: normal;
 }
-/* Cada frase do título é um bloco; o miolo recebe o flip 3D do GSAP. */
+/* Cada frase do título é um bloco. */
 .hero h1 .hero-line {
   display: block;
 }
 .hero h1 .hero-line-inner {
   display: block;
 }
-/* Estado inicial do hero só enquanto o GSAP vai animá-lo. Sem JS, CDN bloqueado
-   ou "reduzir animações", a classe não entra e o conteúdo aparece direto. */
-.hero-motion [data-hero-line],
-.hero-motion [data-hero-fade],
-.hero-motion [data-hero-chips] .chip,
-.hero-motion [data-hero-media] {
-  opacity: 0;
+/* Entrada do hero: curta e só em CSS, começa no primeiro quadro. */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
-/* Palco com perspectiva para o tilt 3D da screenshot. */
-.hero-media-3d {
-  perspective: 1300px;
-}
-.hero-media-3d .shot-frame {
-  transform-style: preserve-3d;
-  will-change: transform;
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero-line],
+  [data-hero-fade],
+  [data-hero-chips],
+  [data-hero-media] {
+    animation: hero-in 0.45s ease-out both;
+  }
+  [data-hero-fade],
+  [data-hero-chips] {
+    animation-delay: 0.08s;
+  }
+  [data-hero-media] {
+    animation-delay: 0.16s;
+  }
 }
 .hero p.sub {
   font-size: clamp(1.05rem, 2vw, 1.3rem);
