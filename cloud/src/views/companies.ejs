@@ -16,10 +16,10 @@
       border-radius: 999px;
       background: var(--surface-hover);
       color: var(--text-secondary);
-      font-size: 0.66rem;
+      font-size: 0.75rem;
       white-space: nowrap;
     }
-    .module-more { color: var(--muted); font-size: 0.68rem; line-height: 1.6; }
+    .module-more { color: var(--muted); font-size: 0.75rem; line-height: 1.6; }
     .contract-link {
       color: var(--primary);
       border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
@@ -38,7 +38,7 @@
         <% if (typeof ok !== 'undefined' && ok) { %><p class="success-banner"><%= ok %></p><% } %>
         <div class="page-header">
           <div>
-            <div class="breadcrumb">Geral</div>
+            <div class="breadcrumb"><%= adminSection %></div>
             <h1>Empresas</h1>
           </div>
           <div class="header-actions">

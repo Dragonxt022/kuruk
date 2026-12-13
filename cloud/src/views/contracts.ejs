@@ -9,7 +9,7 @@
   <%- include('partials/styles') %>
   <style>
     .contrato-num { font-weight: 700; }
-    .contrato-titulo { color: var(--muted); font-size: .82rem; }
+    .contrato-titulo { color: var(--muted); font-size: 0.8125rem; }
     .contrato-acoes { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: nowrap; }
     .contrato-acoes form { margin: 0; }
     .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -26,6 +26,7 @@
         <% if (typeof error !== 'undefined' && error) { %><p class="error-banner"><%= error %></p><% } %>
 
         <div class="page-header">
+          <div class="breadcrumb"><%= adminSection %></div>
           <h1>Contratos</h1>
           <p class="field-hint" style="margin-top:0">
             O contrato assinado do cliente e o bloco de cobranças que ele gera: 12 meses viram

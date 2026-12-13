@@ -19,13 +19,13 @@
       width: 46px; height: 46px; flex: none; border-radius: 13px;
       display: grid; place-items: center;
       background: color-mix(in srgb, #00b1ea 12%, var(--surface));
-      color: #00a3d9; font-weight: 900; font-size: .7rem; letter-spacing: -.03em;
+      color: #00a3d9; font-weight: 900; font-size: 0.75rem; letter-spacing: -.03em;
     }
     .gateway-body { flex: 1; min-width: 0; }
     .gateway-body h2 { margin: 0; font-size: 1rem; }
-    .gateway-body p { margin: 4px 0 0; font-size: .8rem; color: var(--muted); line-height: 1.45; }
+    .gateway-body p { margin: 4px 0 0; font-size: 0.8125rem; color: var(--muted); line-height: 1.45; }
     .gateway-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-    .gateway-meta .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+    .gateway-meta .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .gateway-meta .pill.on { background: var(--primary-soft); color: var(--primary); }
     .gateway-meta .pill.off { background: var(--surface-hover); color: var(--muted); }
     .gateway-meta .pill.warn { background: #fff4e5; color: #b45309; }
@@ -35,7 +35,7 @@
       color: var(--muted);
     }
     .gateway-placeholder .gateway-logo { background: var(--surface-hover); color: var(--muted); }
-    .gateway-note { margin-top: 14px; font-size: .8rem; color: var(--muted); line-height: 1.5; }
+    .gateway-note { margin-top: 14px; font-size: 0.8125rem; color: var(--muted); line-height: 1.5; }
     @media (max-width: 640px) {
       .gateway-card { align-items: flex-start; flex-wrap: wrap; }
       .gateway-actions { width: 100%; }
@@ -50,6 +50,7 @@
       <%- include('partials/navbar', { active: 'gateways' }) %>
       <div class="page">
         <div class="page-header">
+          <div class="breadcrumb"><%= adminSection %></div>
           <h1>Gateways de pagamento</h1>
           <p class="field-hint" style="margin-top:0">
             Provedores que podem receber a assinatura do Kuruk. O Mercado Pago é o gateway ativo

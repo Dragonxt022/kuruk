@@ -18,6 +18,7 @@
 
       <div class="page" x-data="chatDetail()" x-init="init()">
         <div class="page-header" style="flex-wrap: wrap; gap: .75rem;">
+          <div class="breadcrumb"><%= adminSection %></div>
           <h1 style="display:flex; align-items:center; gap:.6rem;">
             Ticket #<%= ticket.id %> — <span x-text="subject"><%= ticket.subject %></span>
             <span class="badge" :class="statusBadge" x-text="statusLabel"><%= ticket.status %></span>

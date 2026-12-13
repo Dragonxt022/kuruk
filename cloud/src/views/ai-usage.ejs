@@ -28,21 +28,21 @@
       color: var(--primary);
     }
     .ai-kpi-icon svg { width: 20px; height: 20px; }
-    .ai-kpi .label { font-size: .78rem; color: var(--muted); font-weight: 600; }
-    .ai-kpi .value { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
-    .ai-kpi .sub { font-size: .72rem; color: var(--muted); margin-top: 1px; }
+    .ai-kpi .label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .ai-kpi .value { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+    .ai-kpi .sub { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
 
     /* ─── Layout dos gráficos ─── */
     .ai-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
     .ai-card { margin-bottom: 0; }
     .ai-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
     .ai-card-head h2 { margin: 0; }
-    .ai-card-head .sub { font-size: .78rem; color: var(--muted); }
+    .ai-card-head .sub { font-size: 0.75rem; color: var(--muted); }
 
     .ai-chart { width: 100%; height: auto; overflow: visible; }
     .ai-chart .grid-line { stroke: var(--viz-grid); stroke-width: 1; }
     .ai-chart .axis-line { stroke: var(--viz-axis); stroke-width: 1; }
-    .ai-chart .tick { fill: var(--viz-ink-muted); font-size: 10px; }
+    .ai-chart .tick { fill: var(--viz-ink-muted); font-size: 0.75rem; }
     .ai-chart .bar { fill: var(--primary); transition: opacity .15s; }
     .ai-chart .bar-col:hover .bar { opacity: .72; }
 
@@ -55,17 +55,17 @@
       position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
     }
     .ai-donut-center .n { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
-    .ai-donut-center .l { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-    .ai-legend { display: flex; flex-direction: column; gap: .4rem; font-size: .84rem; flex: 1; min-width: 150px; }
+    .ai-donut-center .l { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .ai-legend { display: flex; flex-direction: column; gap: .4rem; font-size: 0.8125rem; flex: 1; min-width: 150px; }
     .ai-legend-row { display: flex; align-items: center; gap: .5rem; }
     .ai-legend-row .dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
     .ai-legend-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ai-legend-row .tokens { margin-left: auto; color: var(--muted); white-space: nowrap; }
-    .ai-empty { color: var(--muted); font-size: .9rem; padding: 2rem 0; text-align: center; }
+    .ai-empty { color: var(--muted); font-size: 0.875rem; padding: 2rem 0; text-align: center; }
 
     /* ─── Tabela de créditos ─── */
     .ai-credit-name { font-weight: 600; }
-    .ai-credit-uuid { font-size: .72rem; color: var(--muted); }
+    .ai-credit-uuid { font-size: 0.75rem; color: var(--muted); }
     .ai-progress { width: 130px; height: 7px; border-radius: 999px; background: var(--border-light); overflow: hidden; margin-top: 5px; }
     .ai-progress > span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
     .ai-progress.warn > span { background: var(--warning); }
@@ -75,7 +75,7 @@
     .ai-limit-form .btn { padding: 7px 12px; }
     .ai-tool-usage { margin: 0 0 .7rem; }
     .ai-tool-usage:last-child { margin-bottom: 0; }
-    .ai-tool-usage-head { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; margin-bottom: 3px; }
+    .ai-tool-usage-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8125rem; margin-bottom: 3px; }
     .ai-tool-usage .ai-progress { width: 100%; }
     .ai-tool-usage .ai-credit-uuid { margin: 2px 0 4px; }
     .ai-tools-btn {
@@ -94,20 +94,20 @@
       box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 1.1rem 1.25rem;
     }
     .ai-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
-    .ai-modal-head h3 { margin: 0; font-size: 1.02rem; }
-    .ai-modal-sub { margin: .2rem 0 0; color: var(--muted); font-size: .82rem; }
-    .ai-modal-close { border: 0; background: none; font-size: 1.5rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 .25rem; }
+    .ai-modal-head h3 { margin: 0; font-size: 1rem; }
+    .ai-modal-sub { margin: .2rem 0 0; color: var(--muted); font-size: 0.8125rem; }
+    .ai-modal-close { border: 0; background: none; font-size: 1.75rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 .25rem; }
     .ai-modal-close:hover { color: var(--text); }
-    .ai-modal-company { margin: .1rem 0 .5rem; font-size: .85rem; color: var(--muted); }
+    .ai-modal-company { margin: .1rem 0 .5rem; font-size: 0.875rem; color: var(--muted); }
     .ai-modal-body .ai-tool-usage { padding: .7rem 0; border-top: 1px solid var(--border-light); }
     .ai-modal-body .ai-tool-usage:first-of-type { border-top: 0; padding-top: 0; }
     .ai-modal-body .ai-progress { width: 100%; }
-    .ai-tool-hint { color: var(--muted); font-size: .72rem; margin-top: 4px; }
+    .ai-tool-hint { color: var(--muted); font-size: 0.75rem; margin-top: 4px; }
     .ai-tool-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border-light); }
     .ai-tool-form:first-of-type { border-top: 0; }
     .ai-tool-name { flex: 1; min-width: 200px; display: flex; flex-direction: column; }
     .ai-tool-form input[type="number"] { width: 100px; margin: 0; }
-    .ai-tool-check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .82rem; }
+    .ai-tool-check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8125rem; }
     .ai-tool-check input { width: auto; }
     .ai-table-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--border-light); }
     .ai-table-scroll { overflow-x: auto; }
@@ -152,10 +152,10 @@
 
         <div class="page-header">
           <div>
-            <div class="breadcrumb">Sistema</div>
+            <div class="breadcrumb"><%= adminSection %></div>
             <h1>KURUK IA</h1>
           </div>
-          <span class="badge plan" style="font-size:.85rem;padding:6px 14px;">Período <%= period %></span>
+          <span class="badge plan" style="font-size:0.875rem;padding:6px 14px;">Período <%= period %></span>
         </div>
 
         <% if (typeof ok !== 'undefined' && ok) { %><p class="success-banner"><%= ok %></p><% } %>
@@ -271,14 +271,14 @@
 
         <div class="card ai-card" style="margin-top:20px">
           <h2 style="margin:0 0 4px">Ferramentas de IA (por uso)</h2>
-          <p class="sub" style="margin:0 0 14px;font-size:.8rem;color:var(--muted)">
+          <p class="sub" style="margin:0 0 14px;font-size:0.8125rem;color:var(--muted)">
             Cada uso cobra créditos. A cota reinicia todo dia à meia-noite (fuso do cliente). 0 = ilimitado.
           </p>
           <% tools.forEach(function (t) { %>
             <form class="ai-tool-form" method="post" action="/admin/ai/tools/<%= t.id %>">
               <div class="ai-tool-name">
                 <strong><%= t.label %></strong>
-                <span class="muted" style="font-size:.78rem"><%= t.description || '' %></span>
+                <span class="muted" style="font-size:0.75rem"><%= t.description || '' %></span>
               </div>
               <label>Custo (créditos/uso)</label>
               <input type="number" name="cost" min="1" step="1" value="<%= t.cost %>">
@@ -294,7 +294,7 @@
           <div class="ai-table-toolbar">
             <div>
               <h2 style="margin:0">Créditos por empresa</h2>
-              <p class="sub" style="margin:2px 0 0;font-size:.8rem;color:var(--muted)">
+              <p class="sub" style="margin:2px 0 0;font-size:0.8125rem;color:var(--muted)">
                 Defina o teto de tokens por mês (0 = ilimitado). O consumo zera todo dia 1º.
               </p>
             </div>
@@ -330,7 +330,7 @@
                     </td>
                     <td><% if (c.plan) { %><span class="badge plan"><%= c.plan %></span><% } else { %><span class="muted">—</span><% } %></td>
                     <td>
-                      <div><strong><%= compact(c.used) %></strong> <% if (c.limit > 0) { %><span class="muted" style="font-size:.78rem">de <%= compact(c.limit) %></span><% } %></div>
+                      <div><strong><%= compact(c.used) %></strong> <% if (c.limit > 0) { %><span class="muted" style="font-size:0.75rem">de <%= compact(c.limit) %></span><% } %></div>
                       <% if (c.limit > 0) { %>
                         <div class="ai-progress <%= cls %>" title="<%= pct %>% do teto"><span style="width:<%= pct %>%"></span></div>
                       <% } %>
@@ -379,8 +379,8 @@
                var tcls = t.limit > 0 ? (tpct >= 100 ? 'over' : tpct >= 80 ? 'warn' : '') : ''; %>
             <div class="ai-tool-usage">
               <div class="ai-tool-usage-head">
-                <span><%= t.label %><% if (!t.enabled) { %> <span class="muted" style="font-size:.72rem">(desligada)</span><% } %></span>
-                <span class="muted" style="font-size:.72rem"><%= t.used %><% if (t.limit > 0) { %>/<%= t.limit %><% } else { %> · ilimitado<% } %></span>
+                <span><%= t.label %><% if (!t.enabled) { %> <span class="muted" style="font-size:0.75rem">(desligada)</span><% } %></span>
+                <span class="muted" style="font-size:0.75rem"><%= t.used %><% if (t.limit > 0) { %>/<%= t.limit %><% } else { %> · ilimitado<% } %></span>
               </div>
               <% if (t.limit > 0) { %>
                 <div class="ai-progress <%= tcls %>" title="<%= tpct %>% da cota do dia"><span style="width:<%= tpct %>%"></span></div>

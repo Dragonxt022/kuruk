@@ -16,7 +16,8 @@
       <%- include('partials/navbar', { active: 'devices' }) %>
 
       <div class="page" x-data="devicesPage()">
-        <div class="page-header">
+        <div class="page-header">
+          <div class="breadcrumb"><%= adminSection %></div>
           <h1>Dispositivos</h1>
         </div>
         <p class="field-hint" style="margin-top:0">

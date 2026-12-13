@@ -14,7 +14,7 @@
     .settings-nav-item {
       text-align: left; padding: 10px 14px; border-radius: 10px;
       border: 1px solid transparent; background: transparent; color: var(--muted);
-      font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer;
+      font: inherit; font-weight: 600; font-size: 0.875rem; cursor: pointer;
     }
     .settings-nav-item:hover { background: var(--surface-hover); }
     .settings-nav-item.active { background: var(--primary-soft); color: var(--primary); }
@@ -37,6 +37,7 @@
         <% if (typeof error !== 'undefined' && error) { %><p class="error-banner"><%= error %></p><% } %>
 
         <div class="page-header">
+          <div class="breadcrumb"><%= adminSection %></div>
           <h1>Configurações</h1>
         </div>
 

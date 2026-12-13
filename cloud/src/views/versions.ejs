@@ -18,7 +18,7 @@
       <div class="page">
         <div class="page-header">
           <div>
-            <div class="breadcrumb">Sistema</div>
+            <div class="breadcrumb"><%= adminSection %></div>
             <h1>Versões</h1>
           </div>
           <a href="/admin/downloads" class="btn secondary">Downloads e testes</a>
@@ -46,7 +46,7 @@
         </div>
 
         <div class="card table-card">
-          <div class="table-toolbar"><h2 style="margin:0; font-size:1.05rem;">Distribuição de versões</h2></div>
+          <div class="table-toolbar"><h2 style="margin:0; font-size:1rem;">Distribuição de versões</h2></div>
           <div class="table-scroll">
             <table>
               <thead><tr><th>Versão</th><th class="text-right">Instalações</th></tr></thead>
@@ -62,7 +62,7 @@
 
         <div class="card table-card">
           <div class="table-toolbar">
-            <h2 style="margin:0; font-size:1.05rem;">Instalações</h2>
+            <h2 style="margin:0; font-size:1rem;">Instalações</h2>
             <div class="table-count"><%= totalDevices %> <%= totalDevices === 1 ? 'instalação' : 'instalações' %></div>
           </div>
           <div class="table-scroll">

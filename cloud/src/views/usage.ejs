@@ -16,7 +16,7 @@
     .usage-period {
       display: inline-flex; align-items: center; justify-content: center;
       min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 700;
+      background: var(--surface); color: var(--muted); font-size: 0.75rem; font-weight: 700;
       text-decoration: none; white-space: nowrap;
     }
     .usage-period:hover { border-color: var(--primary); color: var(--primary); }
@@ -26,28 +26,28 @@
     .usage-table .btn { white-space: nowrap; min-height: 30px; }
     .usage-table th,
     .usage-table td { background: transparent; padding: 9px 12px; }
-    .usage-table thead th { background: var(--surface-hover); font-size: .67rem; text-transform: uppercase; letter-spacing: .05em; }
+    .usage-table thead th { background: var(--surface-hover); font-size: 0.75rem; text-transform: uppercase; letter-spacing: .05em; }
     .usage-company { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-width: 180px; }
-    .usage-company strong { color: var(--text); font-size: .9rem; }
+    .usage-company strong { color: var(--text); font-size: 0.875rem; }
     .usage-company:hover strong { color: var(--primary); }
-    .usage-plan { color: var(--muted); font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-    .usage-last { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-weight: 700; font-size: .84rem; }
-    .usage-last .badge { font-size: .64rem; }
+    .usage-plan { color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .usage-last { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-weight: 700; font-size: 0.8125rem; }
+    .usage-last .badge { font-size: 0.75rem; }
     .usage-modules { display: flex; flex-wrap: wrap; gap: 4px; max-width: 320px; }
     .usage-module {
       display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
       border-radius: 999px; background: var(--surface-hover); border: 1px solid var(--border-light);
-      color: var(--text-secondary); font-size: .68rem; white-space: nowrap;
+      color: var(--text-secondary); font-size: 0.75rem; white-space: nowrap;
     }
     .usage-module b { color: var(--primary); font-variant-numeric: tabular-nums; }
-    .cell-muted { color: var(--muted); font-size: .76rem; line-height: 1.35; }
+    .cell-muted { color: var(--muted); font-size: 0.75rem; line-height: 1.35; }
     .usage-empty { padding: 28px 16px; text-align: center; color: var(--muted); }
-    .usage-hint { margin: 0; font-size: .8rem; color: var(--muted); }
-    .usage-filter-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -4px 0 12px; color: var(--muted); font-size: .78rem; }
+    .usage-hint { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+    .usage-filter-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -4px 0 12px; color: var(--muted); font-size: 0.75rem; }
     .usage-filters { display: flex; gap: 6px; flex-wrap: wrap; }
     .usage-pager { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 0 2px; flex-wrap: wrap; }
     .usage-pager .disabled { opacity: .45; pointer-events: none; }
-    .usage-pager span { color: var(--muted); font-size: .78rem; }
+    .usage-pager span { color: var(--muted); font-size: 0.75rem; }
   </style>
 </head>
 <body>
@@ -58,7 +58,7 @@
       <div class="page page-wide">
         <div class="page-header">
           <div>
-            <div class="breadcrumb">Visão geral</div>
+            <div class="breadcrumb"><%= adminSection %></div>
             <h1>Uso das empresas</h1>
             <p class="page-subtitle">
               Quem está usando o Kuruk, quando usou pela última vez, com que frequência sincroniza e

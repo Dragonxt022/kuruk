@@ -297,6 +297,9 @@ export async function requireAdminAuth(req: AdminRequest, res: Response, next: N
     items: ADMIN_BLOCKS.filter((b) => b.category === name && access.permissions.has(b.key)),
   })).filter((group) => group.items.length);
   res.locals.adminPath = req.originalUrl.split('?')[0];
+  // Nome da seção no topo da tela: o mesmo grupo em que ela aparece no menu.
+  const current = blockForPath(req.originalUrl);
+  res.locals.adminSection = ADMIN_BLOCKS.find((b) => b.key === current)?.category ?? '';
 
   const block = blockForPath(req.originalUrl || req.url);
   if (block && !access.permissions.has(block)) {

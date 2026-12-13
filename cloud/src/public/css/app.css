@@ -194,7 +194,7 @@ a:hover {
   margin-bottom: 6px;
 }
 .sidebar-group-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -216,7 +216,7 @@ a:hover {
   background: transparent;
   color: var(--muted);
   font-weight: 500;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   cursor: pointer;
   font-family: inherit;
   text-align: left;
@@ -265,7 +265,7 @@ a:hover {
   margin-left: auto;
   background: var(--danger);
   color: #fff;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   min-width: 16px;
   height: 16px;
@@ -325,7 +325,7 @@ main.content {
 }
 .navbar .brand {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1rem;
   color: var(--text);
   display: flex;
   align-items: center;
@@ -400,7 +400,7 @@ main.content {
   right: -4px;
   background: var(--danger);
   color: #fff;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   min-width: 16px;
   height: 16px;
@@ -431,7 +431,7 @@ main.content {
 .notif-dropdown-header {
   padding: 8px 10px 10px;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -450,18 +450,18 @@ main.content {
 }
 .notif-item .notif-title {
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   margin-bottom: 2px;
 }
 .notif-item .notif-meta {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .notif-empty {
   padding: 22px 10px;
   text-align: center;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .user-menu {
@@ -477,7 +477,7 @@ main.content {
   padding: 6px 12px 6px 6px;
   border-radius: 999px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .user-menu-btn .avatar {
@@ -517,7 +517,7 @@ main.content {
   border: 0;
   background: transparent;
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   cursor: pointer;
   font-family: inherit;
 }
@@ -541,12 +541,12 @@ main.content {
   flex-wrap: wrap;
 }
 .page-header h1 {
-  font-size: 1.45rem;
+  font-size: 1.75rem;
   margin: 0;
   letter-spacing: -0.02em;
 }
 .breadcrumb {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -569,7 +569,7 @@ main.content {
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .card h2 {
-  font-size: 1.05rem;
+  font-size: 1rem;
   margin: 0 0 16px;
   letter-spacing: -0.01em;
 }
@@ -592,12 +592,12 @@ td {
   text-align: left;
   padding: 10px 8px;
   border-bottom: 1px solid var(--border-light);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
 }
 th {
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -619,7 +619,7 @@ tbody tr:last-child td {
   color: var(--text);
 }
 .sort-arrow {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   margin-left: 3px;
 }
 
@@ -629,7 +629,7 @@ tbody tr:last-child td {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   min-width: 220px;
 }
 .input-search:focus {
@@ -664,7 +664,7 @@ tbody tr:last-child td {
   border: 0;
   background: transparent;
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   cursor: pointer;
   font-family: inherit;
 }
@@ -696,7 +696,7 @@ td.empty-state {
   stroke: var(--border-light);
 }
 .empty-state-box p {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   margin: 0;
 }
 
@@ -718,7 +718,7 @@ td.empty-state {
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .pager-arrow:hover:not(:disabled),
 .pager-num:hover:not(:disabled) {
@@ -745,7 +745,7 @@ td.empty-state {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -790,12 +790,12 @@ td.empty-state {
   border-radius: 999px;
   background: var(--surface-hover);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 /* Blocos de contrato reaproveitados pela lista, pela aba da empresa e pelo detalhe. */
 .contrato-num { font-weight: 700; }
-.contrato-titulo { color: var(--muted); font-size: 0.82rem; }
+.contrato-titulo { color: var(--muted); font-size: 0.8125rem; }
 .contrato-acoes { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .contrato-acoes form { margin: 0; }
 .contrato-previa {
@@ -804,7 +804,7 @@ td.empty-state {
   border-radius: 10px;
   background: var(--surface-hover);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -815,7 +815,7 @@ td.empty-state {
   padding: 8px 16px;
   border-radius: 8px;
   border: 1px solid transparent;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   background: var(--primary);
@@ -886,7 +886,7 @@ form.inline {
 label {
   display: block;
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   margin-bottom: 6px;
   color: var(--text);
 }
@@ -902,7 +902,7 @@ textarea {
   margin-bottom: 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
@@ -923,14 +923,14 @@ textarea {
   text-overflow: ellipsis;
 }
 .field-hint {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
   margin: -12px 0 16px;
 }
 
 /* ─── Formulários em seções + grade responsiva (cadastro completo) ─── */
 .card > .card-intro {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--muted);
   margin: -6px 0 18px;
   line-height: 1.5;
@@ -964,12 +964,12 @@ textarea {
   height: 14px;
 }
 .form-section-head h3 {
-  font-size: 0.95rem;
+  font-size: 1rem;
   margin: 0 0 2px;
   font-weight: 700;
 }
 .form-section-head p {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
   margin: 0;
   line-height: 1.4;
@@ -1058,7 +1058,7 @@ textarea {
 }
 .module-toggle-row .label {
   font-weight: 500;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--text);
 }
 .switch {
@@ -1108,7 +1108,7 @@ textarea {
   margin-bottom: 20px;
 }
 .key-reveal code {
-  font-size: 1.05rem;
+  font-size: 1rem;
   user-select: all;
 }
 
@@ -1134,12 +1134,12 @@ dialog .modal-header {
 }
 dialog .modal-header h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 dialog .modal-close {
   background: none;
   border: none;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   cursor: pointer;
   color: var(--muted);
   line-height: 1;
@@ -1163,11 +1163,11 @@ dialog .modal-actions {
   min-width: 160px;
 }
 .stat .value {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 .stat .label {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -1177,7 +1177,7 @@ dialog .modal-actions {
   padding: 10px 14px;
   border-radius: 8px;
   margin-bottom: 16px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .success-banner {
   background: var(--primary-soft);
@@ -1185,7 +1185,7 @@ dialog .modal-actions {
   padding: 10px 14px;
   border-radius: 8px;
   margin-bottom: 16px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 select {
@@ -1195,7 +1195,7 @@ select {
   margin-bottom: 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
@@ -1259,7 +1259,7 @@ select:focus {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   margin-top: 2px;
 }
@@ -1310,12 +1310,12 @@ select:focus {
   color: var(--danger);
 }
 .dash-kpi-value {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
 }
 .dash-kpi-label {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   font-weight: 500;
 }
@@ -1350,7 +1350,7 @@ select:focus {
   gap: 12px;
 }
 .dash-bar-label {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   min-width: 80px;
   text-align: right;
@@ -1387,13 +1387,13 @@ select:focus {
   padding: 0 8px;
 }
 .dash-bar-fill span {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #fff;
   white-space: nowrap;
 }
 .dash-bar-count {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
   min-width: 28px;
 }
@@ -1432,7 +1432,7 @@ select:focus {
   background: var(--danger);
 }
 .dash-activity-text {
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 .dash-activity-text strong {
@@ -1480,14 +1480,14 @@ select:focus {
   height: 18px;
 }
 .dash-alert-text {
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 .dash-alert-text strong {
   font-weight: 700;
 }
 .dash-alert-action {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   margin-top: 4px;
 }
@@ -1499,7 +1499,7 @@ select:focus {
   text-align: center;
   padding: 24px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .drop-zone {
@@ -1512,7 +1512,7 @@ select:focus {
     border-color 0.15s,
     background 0.15s;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 .drop-zone:hover,
 .drop-zone.dragover {
@@ -1545,7 +1545,7 @@ select:focus {
   background: var(--surface-hover);
 }
 .upload-preview-name {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-align: center;
   margin-top: 3px;
@@ -1563,14 +1563,14 @@ select:focus {
   background: var(--danger);
   color: #fff;
   border: 2px solid var(--surface);
-  font-size: 11px;
+  font-size: 0.75rem;
   cursor: pointer;
   display: grid;
   place-items: center;
   line-height: 1;
 }
 .upload-counter {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 10px;
 }
@@ -1595,7 +1595,7 @@ select:focus {
   margin: 0;
 }
 .viz-sub {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
   margin: 0 0 14px;
 }
@@ -1661,19 +1661,19 @@ select:focus {
   box-shadow: var(--shadow);
   padding: 7px 10px;
   min-width: 96px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text);
   transform: translate(-50%, -100%);
   white-space: nowrap;
 }
 .viz-tooltip .tt-label {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   margin-bottom: 2px;
 }
 .viz-tooltip .tt-value {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 /* Barras verticais (receita) — extremidade arredondada, ancorada na base. */
@@ -1689,7 +1689,7 @@ select:focus {
   background: none;
   border: 0;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-family: inherit;
   cursor: pointer;
   padding: 2px 0;
@@ -1705,14 +1705,14 @@ select:focus {
 .viz-table th,
 .viz-table td {
   padding: 5px 8px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 .viz-table[hidden] {
   display: none;
 }
 
 .card-link {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1740,7 +1740,7 @@ select:focus {
   margin-bottom: -1px;
   color: var(--muted);
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -1765,7 +1765,7 @@ select:focus {
 .tab-badge {
   background: var(--danger);
   color: #fff;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   min-width: 17px;
   height: 17px;
@@ -1784,7 +1784,7 @@ select:focus {
   gap: 6px;
   padding: 3px 10px 3px 7px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
   color: var(--seal);
@@ -1871,13 +1871,13 @@ select:focus {
   height: 20px;
 }
 .plan-option .plan-name {
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text);
   line-height: 1.2;
 }
 .plan-option .plan-desc {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--muted);
   line-height: 1.3;
 }
@@ -1934,12 +1934,12 @@ select:focus {
   margin-top: 6px;
 }
 .entity-uuid {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--muted);
   font-family: ui-monospace, 'Cascadia Code', monospace;
 }
 .actions-hint {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1982,7 +1982,7 @@ select:focus {
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-family: inherit;
 }
 .table-search input:focus {
@@ -1990,7 +1990,7 @@ select:focus {
   border-color: var(--primary);
 }
 .table-count {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   font-weight: 600;
   white-space: nowrap;
@@ -2008,7 +2008,7 @@ select:focus {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -2065,7 +2065,7 @@ select:focus {
   white-space: nowrap;
 }
 .cell-sub {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--muted);
   font-family: ui-monospace, 'Cascadia Code', monospace;
   margin-top: 2px;
@@ -2074,7 +2074,7 @@ select:focus {
   color: var(--muted);
 }
 .cell-modules {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   max-width: 200px;
   white-space: nowrap;
@@ -2178,7 +2178,7 @@ select:focus {
     padding: 0 14px;
   }
   .navbar .brand {
-    font-size: 0.98rem;
+    font-size: 1rem;
   }
   .page {
     margin: 18px auto;
@@ -2192,7 +2192,7 @@ select:focus {
   .sidebar-link,
   .sidebar-parent {
     padding: 11px 12px;
-    font-size: 0.92rem;
+    font-size: 0.875rem;
   }
   .icon-btn,
   .theme-toggle {
@@ -2208,7 +2208,7 @@ select:focus {
     padding: 14px 16px;
   }
   .dash-kpi-value {
-    font-size: 1.35rem;
+    font-size: 1.25rem;
   }
 
   /* O SVG encolhe junto com o card e leva o texto do eixo com ele; em unidades
@@ -2233,7 +2233,7 @@ select:focus {
 @media (max-width: 560px) {
   .navbar .brand span,
   .user-menu-btn {
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
   /* Só o avatar cabe; o nome sai. */
   .user-menu-btn {
@@ -2257,7 +2257,7 @@ select:focus {
     max-width: calc(100vw - 24px);
   }
   .viz-hero {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
   }
 }
 
@@ -2307,7 +2307,7 @@ img {
 }
 
 body {
-  font-size: 14.5px;
+  font-size: 0.875rem;
   background: var(--bg);
 }
 body::before {
@@ -2361,7 +2361,7 @@ body::before {
   margin-top: 4px;
 }
 .sidebar-group-label {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.085em;
   padding: 4px 12px 7px;
 }
@@ -2369,7 +2369,7 @@ body::before {
 .sidebar-parent {
   padding: 9px 12px;
   border-radius: 9px;
-  font-size: 0.855rem;
+  font-size: 0.875rem;
   color: var(--text-secondary, var(--muted));
   gap: 11px;
 }
@@ -2439,7 +2439,7 @@ body::before {
   align-items: flex-start;
 }
 .page-header h1 {
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
@@ -2447,7 +2447,7 @@ body::before {
   max-width: 760px;
   margin: 6px 0 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .header-actions {
@@ -2457,7 +2457,7 @@ body::before {
   flex-wrap: wrap;
 }
 .breadcrumb {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   font-weight: 700;
@@ -2551,7 +2551,7 @@ body::before {
 .btn.small {
   min-height: 30px;
   padding: 4px 10px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 input[type='text'],
 input[type='password'],
@@ -2564,7 +2564,7 @@ textarea {
   padding: 9px 12px;
   border-radius: var(--radius-sm);
   border-color: var(--border);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 select {
   display: block;
@@ -2582,7 +2582,7 @@ textarea:focus {
 }
 .badge {
   padding: 4px 10px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.01em;
 }
 .dash-kpi-grid {
@@ -2594,11 +2594,11 @@ textarea:focus {
   padding: 18px 20px;
 }
 .dash-kpi-value {
-  font-size: 1.9rem;
+  font-size: 1.75rem;
   letter-spacing: -0.045em;
 }
 .dash-kpi-label {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.055em;
   font-weight: 700;
@@ -2656,7 +2656,7 @@ textarea:focus {
   display: block;
 }
 .subscription-public-card h1 {
-  font-size: 1.65rem;
+  font-size: 1.75rem;
   letter-spacing: -0.04em;
   margin: 14px 0 4px;
 }
@@ -2690,12 +2690,12 @@ textarea:focus {
   gap: 3px;
 }
 .subscription-public-summary strong {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .subscription-public-text {
   color: var(--text-secondary);
   line-height: 1.55;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .subscription-public-btn {
   width: 100%;
@@ -2710,7 +2710,7 @@ textarea:focus {
   padding-top: 16px;
   border-top: 1px solid var(--border-light);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 @media (max-width: 560px) {
   .subscription-public-card {
@@ -2780,7 +2780,7 @@ dialog .modal-actions {
 }
 .gateway-alert p {
   margin: 3px 0 0;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-secondary);
 }
 .gateway-alert.ok {
@@ -2794,7 +2794,7 @@ dialog .modal-actions {
   max-width: 100%;
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 .page-header {
@@ -2818,12 +2818,12 @@ dialog .modal-actions {
   background: var(--surface-hover);
 }
 .stat .value {
-  font-size: 1.45rem;
+  font-size: 1.75rem;
   letter-spacing: -0.035em;
 }
 .stat .label {
   margin-top: 2px;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.055em;
@@ -2843,10 +2843,10 @@ dialog .modal-actions {
 }
 .affiliate-note p {
   margin: 4px 0 0 !important;
-  font-size: 0.84rem !important;
+  font-size: 0.8125rem !important;
 }
 .affiliate-note strong {
-  font-size: 0.92rem;
+  font-size: 0.875rem;
 }
 .filtros {
   display: flex;
@@ -2880,7 +2880,7 @@ dialog .modal-actions {
   padding: 0;
   color: var(--danger);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2905,7 +2905,7 @@ dialog .modal-actions {
 }
 .subs-table .cell-sub {
   font-family: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   white-space: normal;
 }
@@ -2931,7 +2931,7 @@ dialog .modal-actions {
   border-radius: 9px;
   border: 1px solid transparent;
   font-family: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -3013,7 +3013,7 @@ dialog .modal-actions {
     content: attr(data-label);
     flex: none;
     color: var(--muted);
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -3085,17 +3085,17 @@ dialog .modal-actions {
   grid-column: 2;
 }
 .kpi-compact .dash-kpi-value {
-  font-size: 1.28rem;
+  font-size: 1.25rem;
   line-height: 1.2;
 }
 .kpi-compact .dash-kpi-label {
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   line-height: 1.25;
   letter-spacing: 0.045em;
 }
 .kpi-compact .dash-kpi-delta {
   margin-top: 1px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.3;
 }
 
@@ -3108,10 +3108,10 @@ dialog .modal-actions {
   padding: 10px 12px;
 }
 .stat-row.compact .stat .value {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 .stat-row.compact .stat .label {
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 /* Controles de barra de filtros com a mesma altura (input x botão x select). */
@@ -3203,12 +3203,12 @@ dialog.modal-wide {
   gap: 10px;
 }
 .contract-item-head strong {
-  font-size: 0.92rem;
+  font-size: 0.875rem;
 }
 .contract-item-title {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 .contract-item-meta {
   display: flex;
@@ -3216,7 +3216,7 @@ dialog.modal-wide {
   gap: 4px 14px;
   margin-top: 8px;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 .contract-item-meta strong {
   color: var(--text);
@@ -3236,7 +3236,7 @@ input[type='file'] {
   margin: 0 0 16px;
   color: var(--muted);
   font-family: inherit;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 input[type='file']::file-selector-button {
   margin-right: 10px;
@@ -3246,7 +3246,7 @@ input[type='file']::file-selector-button {
   background: var(--surface-hover);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -3279,7 +3279,7 @@ input[type='file']::file-selector-button:hover {
   display: none;
 }
 .dash-kpi-mini .dash-kpi-value {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
 }
 .dash-two-col > .card {
   min-width: 0;

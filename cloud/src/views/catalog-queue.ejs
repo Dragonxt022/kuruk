@@ -19,11 +19,11 @@
     .cat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cat-check { position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; cursor: pointer; }
     .cat-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-    .cat-name { font-weight: 600; font-size: 0.9rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .cat-meta { font-size: 0.74rem; color: var(--muted, #888); }
+    .cat-name { font-weight: 600; font-size: 0.875rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .cat-meta { font-size: 0.75rem; color: var(--muted, #888); }
     .cat-actions { display: flex; gap: 6px; padding: 0 12px 12px; margin-top: auto; }
     .cat-actions form { margin: 0; display: inline; }
-    .cat-actions .btn { min-height: 30px; padding: 4px 9px; font-size: 0.76rem; }
+    .cat-actions .btn { min-height: 30px; padding: 4px 9px; font-size: 0.75rem; }
     .cat-actions .btn[title='Baixar'] { width: 32px; justify-content: center; }
     .pager a { text-decoration: none; }
     .pager a.is-disabled { pointer-events: none; opacity: .45; }
@@ -63,14 +63,14 @@
       overflow: hidden;
       min-height: 2.2em;
       color: var(--muted);
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       line-height: 1.3;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
     }
     .demand-suggest-card .btn { width: 100%; justify-content: center; }
-    .demand-origin-badge { color: var(--primary); font-size: 0.63rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
-    .demand-suggest-loading { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    .demand-origin-badge { color: var(--primary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+    .demand-suggest-loading { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 0.875rem; }
 
     /* Preenchimento em lote da demanda. */
     .demand-batch-bar {
@@ -85,12 +85,12 @@
       border-radius: 10px;
       background: var(--surface-hover);
     }
-    .demand-batch-bar strong { font-size: 0.88rem; }
+    .demand-batch-bar strong { font-size: 0.875rem; }
     .demand-batch-bar .field-hint { margin: 2px 0 0; }
     .demand-batch-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .demand-batch-controls select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--surface); color: var(--text); }
     .batch-demand-progress { margin: 8px 0 12px; }
-    .batch-demand-progress-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; font-size: 0.8rem; color: var(--muted); }
+    .batch-demand-progress-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; font-size: 0.8125rem; color: var(--muted); }
     .batch-demand-bar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-hover); }
     #batch-demand-bar-fill { height: 100%; width: 0; background: var(--primary); transition: width 0.25s; }
     .batch-demand-mark {
@@ -100,7 +100,7 @@
       border-radius: 999px;
       background: var(--surface-hover);
       color: var(--muted);
-      font-size: 0.65rem;
+      font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.03em;
       text-transform: uppercase;
@@ -156,7 +156,7 @@
       <div class="page">
         <div class="page-header">
           <div>
-            <div class="breadcrumb">Catálogo</div>
+            <div class="breadcrumb"><%= adminSection %></div>
             <h1>Banco de imagens</h1>
             <p class="page-subtitle">
               Fotos de produtos enviadas pelas empresas e buscas externas. Aprove o que entra
@@ -195,7 +195,7 @@
         <% if (activeTab === 'demanda') { %>
         <div class="card" style="padding: 16px 20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
-            <h2 style="margin:0; font-size:1.05rem;">Demanda do catálogo</h2>
+            <h2 style="margin:0; font-size:1rem;">Demanda do catálogo</h2>
             <span class="field-hint" style="margin:0;">
               <%= aliasStats.total %> alias aprendido<%= aliasStats.total === 1 ? '' : 's' %> · <%= aliasStats.hits %> uso<%= aliasStats.hits === 1 ? '' : 's' %>
             </span>
@@ -224,7 +224,7 @@
               </p>
             </div>
             <div class="demand-batch-controls">
-              <label for="batch-demand-limit" style="font-size:0.8rem;color:var(--muted)">Quantos termos</label>
+              <label for="batch-demand-limit" style="font-size:0.8125rem;color:var(--muted)">Quantos termos</label>
               <select id="batch-demand-limit">
                 <option value="10">10</option>
                 <option value="25" selected>25</option>
@@ -269,7 +269,7 @@
           </table>
 
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px;">
-            <span class="cell-muted" style="font-size:0.82rem;"><span id="demand-total-count"><%= demandTotal %></span> termo(s) · página <%= demandPage %> de <%= demandTotalPages %></span>
+            <span class="cell-muted" style="font-size:0.8125rem;"><span id="demand-total-count"><%= demandTotal %></span> termo(s) · página <%= demandPage %> de <%= demandTotalPages %></span>
             <% renderPager(demandPage, demandTotalPages, demandPageWindow); %>
           </div>
         </div>
@@ -279,7 +279,7 @@
             <a href="/admin/catalog?tab=imagens&status=pendente" class="tab <%= activeStatus === 'pendente' ? 'active' : '' %>">Pendentes (<%= stats.pending %>)</a>
             <a href="/admin/catalog?tab=imagens&status=aprovada" class="tab <%= activeStatus === 'aprovada' ? 'active' : '' %>">Aprovadas (<%= stats.approved %>)</a>
           </div>
-          <span class="cell-muted" style="font-size:0.82rem;"><%= totalImages %> imagem(ns) · página <%= page %> de <%= totalPages %></span>
+          <span class="cell-muted" style="font-size:0.8125rem;"><%= totalImages %> imagem(ns) · página <%= page %> de <%= totalPages %></span>
         </div>
 
         <form method="get" action="/admin/catalog" class="toolbar cat-filters">
@@ -311,7 +311,7 @@
         <div x-data="catalogSelection()">
           <% if (activeStatus === 'pendente') { %>
           <div class="batch-bar" x-show="selectedIds.length > 0" x-cloak style="display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--surface-hover); border:1px solid var(--border-light); border-radius:10px; margin-bottom:12px; flex-wrap:wrap;">
-            <span style="font-size:0.85rem; font-weight:600;" x-text="selectedIds.length + ' selecionada(s)'"></span>
+            <span style="font-size:0.875rem; font-weight:600;" x-text="selectedIds.length + ' selecionada(s)'"></span>
             <form method="post" action="/admin/catalog/batch-approve" style="display:inline;" @submit.prevent="submitBatch($event)">
               <input type="hidden" name="ids" :value="selectedIds.join(',')">
               <input type="hidden" name="redirectStatus" value="pendente">
@@ -329,7 +329,7 @@
           <% if (images.length) { %>
           <div class="cat-toolbar-row">
             <% if (activeStatus === 'pendente') { %>
-            <label class="label-checkbox" style="font-size:0.82rem; margin:0;">
+            <label class="label-checkbox" style="font-size:0.8125rem; margin:0;">
               <input type="checkbox" @change="toggleAllPage($event.target.checked, <%- JSON.stringify(images.map(function (i) { return i.id; })) %>)">
               Selecionar esta página
             </label>
@@ -351,7 +351,7 @@
                 <div class="cat-meta"><%= img.source === 'manual' ? 'Manual' : (img.source === 'api' ? 'Busca externa' : (img.company_uuid ? 'Empresa ' + img.company_uuid.slice(0, 8) + '…' : 'Enviada')) %> · <%= fmtDateTimeBr(img.created_at) %></div>
                 <div class="cat-meta" style="display:flex;align-items:center;gap:6px;">
                   <span>EAN: <strong><%= img.barcode || '—' %></strong></span>
-                  <button type="button" class="btn secondary" style="padding:1px 6px;font-size:0.72rem" onclick="setBarcode(<%= img.id %>, '<%= img.barcode || '' %>')">editar</button>
+                  <button type="button" class="btn secondary" style="padding:1px 6px;font-size:0.75rem" onclick="setBarcode(<%= img.id %>, '<%= img.barcode || '' %>')">editar</button>
                 </div>
               </div>
               <div class="cat-actions">
@@ -405,7 +405,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
         </div>
         <div>Arraste imagens aqui ou clique para selecionar</div>
-        <div style="font-size: 0.78rem; margin-top: 4px; color: var(--muted);">Pode selecionar várias imagens de uma vez</div>
+        <div style="font-size: 0.75rem; margin-top: 4px; color: var(--muted);">Pode selecionar várias imagens de uma vez</div>
       </div>
       <input type="file" id="manual-image-file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" multiple style="display:none">
 
@@ -414,12 +414,12 @@
         <strong id="upload-count-num">0</strong> imagem(ns) selecionada(s)
       </div>
 
-      <p style="color: var(--danger); font-size: 0.85rem; margin-top: 10px; display: none;" id="manual-upload-error"></p>
+      <p style="color: var(--danger); font-size: 0.875rem; margin-top: 10px; display: none;" id="manual-upload-error"></p>
 
       <div id="upload-progress" style="display:none; margin-top: 12px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-          <span style="font-size:0.85rem; font-weight:600;" id="upload-progress-text">Enviando...</span>
-          <span style="font-size:0.82rem; color:var(--muted);" id="upload-progress-count"></span>
+          <span style="font-size:0.875rem; font-weight:600;" id="upload-progress-text">Enviando...</span>
+          <span style="font-size:0.8125rem; color:var(--muted);" id="upload-progress-count"></span>
         </div>
         <div style="height:6px; background:var(--surface-hover); border-radius:999px; overflow:hidden;">
           <div id="upload-progress-bar" style="height:100%; background:var(--primary); border-radius:999px; transition: width .3s; width: 0;"></div>
@@ -440,10 +440,10 @@
     </div>
     <div class="modal-body">
       <p>Tem certeza que deseja apagar <strong id="delete-all-count">0</strong> imagem(ns) da aba <strong id="delete-all-status-label">Pendentes</strong>?</p>
-      <p style="color: var(--danger); font-size: 0.85rem; margin-top: 8px;">Esta ação não pode ser desfeita. Os arquivos serão removidos permanentemente do disco.</p>
+      <p style="color: var(--danger); font-size: 0.875rem; margin-top: 8px;">Esta ação não pode ser desfeita. Os arquivos serão removidos permanentemente do disco.</p>
 
       <div style="margin-top: 16px;">
-        <label style="font-size: 0.85rem; font-weight: 600;">Digite <strong>APAGAR</strong> para confirmar:</label>
+        <label style="font-size: 0.875rem; font-weight: 600;">Digite <strong>APAGAR</strong> para confirmar:</label>
         <input type="text" id="delete-all-confirm-input" class="input-search" placeholder="APAGAR" style="margin-top: 6px;" oninput="validateDeleteAllInput()">
       </div>
 

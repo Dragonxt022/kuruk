@@ -10,52 +10,52 @@
   <style>
     .usage-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
     .usage-detail-head h1 { margin-bottom: 4px; }
-    .usage-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: .8rem; }
-    .usage-meta code { font-size: .72rem; }
+    .usage-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 0.8125rem; }
+    .usage-meta code { font-size: 0.75rem; }
     .usage-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .usage-periods { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 18px; }
     .usage-period {
       display: inline-flex; align-items: center; justify-content: center;
       min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 700;
+      background: var(--surface); color: var(--muted); font-size: 0.75rem; font-weight: 700;
       text-decoration: none; white-space: nowrap;
     }
     .usage-period:hover { border-color: var(--primary); color: var(--primary); }
     .usage-period.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .usage-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 14px; margin-bottom: 14px; }
     .usage-panel { padding: 16px 18px; }
-    .usage-panel h2 { margin: 0 0 3px; font-size: .98rem; }
-    .usage-panel-sub { margin: 0 0 12px; color: var(--muted); font-size: .74rem; }
+    .usage-panel h2 { margin: 0 0 3px; font-size: 1rem; }
+    .usage-panel-sub { margin: 0 0 12px; color: var(--muted); font-size: 0.75rem; }
     .usage-bars { display: flex; flex-direction: column; gap: 7px; }
     .usage-bar-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 56px 108px; gap: 8px; align-items: center; }
-    .usage-bar-label { font-size: .78rem; font-weight: 600; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .usage-bar-label { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .usage-bar-track { height: 8px; overflow: hidden; border-radius: 999px; background: var(--border-light); }
     .usage-bar-fill { height: 100%; border-radius: 999px; background: var(--primary); }
-    .usage-bar-value { text-align: right; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .usage-bar-last { margin: 0; color: var(--muted); font-size: .64rem; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .usage-bar-value { text-align: right; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .usage-bar-last { margin: 0; color: var(--muted); font-size: 0.75rem; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .usage-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; height: 118px; }
     .usage-hour { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; min-width: 0; }
     .usage-hour-bar { width: 100%; min-height: 3px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--primary) 75%, var(--surface)); }
     .usage-hour-bar.zero { background: var(--border-light); }
-    .usage-hour-label { color: var(--muted); font-size: .55rem; white-space: nowrap; }
+    .usage-hour-label { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
     .usage-days { display: grid; grid-template-columns: repeat(<%= days.length %>, minmax(0, 1fr)); gap: 4px; align-items: end; height: 148px; }
     .usage-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; min-width: 0; }
     .usage-day-bar { width: 100%; min-height: 3px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--primary) 78%, var(--surface)); }
     .usage-day-bar.zero { background: var(--border-light); }
-    .usage-day-label { color: var(--muted); font-size: .56rem; white-space: nowrap; }
+    .usage-day-label { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
     .usage-insights { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .usage-insight {
       display: flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 10px;
-      border: 1px solid var(--border-light); background: var(--surface); font-size: .76rem;
+      border: 1px solid var(--border-light); background: var(--surface); font-size: 0.75rem;
     }
-    .usage-insight strong { font-size: .9rem; }
+    .usage-insight strong { font-size: 0.875rem; }
     .usage-insight span { color: var(--muted); }
     .usage-table { margin: 0; box-shadow: none; border-radius: 0; }
     .usage-table th, .usage-table td { background: transparent; padding: 8px 10px; }
-    .usage-table td { font-size: .8rem; }
-    .usage-table thead th { background: var(--surface-hover); font-size: .64rem; text-transform: uppercase; letter-spacing: .05em; }
-    .usage-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; color: var(--muted); word-break: break-all; }
-    .usage-empty { padding: 18px 8px; color: var(--muted); font-size: .8rem; text-align: center; }
+    .usage-table td { font-size: 0.8125rem; }
+    .usage-table thead th { background: var(--surface-hover); font-size: 0.75rem; text-transform: uppercase; letter-spacing: .05em; }
+    .usage-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--muted); word-break: break-all; }
+    .usage-empty { padding: 18px 8px; color: var(--muted); font-size: 0.8125rem; text-align: center; }
     @media (max-width: 980px) { .usage-columns { grid-template-columns: 1fr; } }
     @media (max-width: 720px) {
       .usage-bar-row { grid-template-columns: 96px minmax(0, 1fr) 48px; }
@@ -100,7 +100,7 @@
         <div class="dash-kpi-grid kpi-compact">
           <div class="dash-kpi">
             <div class="dash-kpi-icon amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-            <div class="dash-kpi-value" style="font-size:1.15rem"><%= lastActivityLabel %></div>
+            <div class="dash-kpi-value" style="font-size:1.25rem"><%= lastActivityLabel %></div>
             <div class="dash-kpi-label">Última atividade</div>
           </div>
           <div class="dash-kpi">

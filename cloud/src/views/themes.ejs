@@ -13,16 +13,16 @@
     .theme-card-head { display: flex; gap: 14px; align-items: flex-start; }
     .theme-cover { width: 120px; height: 76px; flex: none; border-radius: 10px; overflow: hidden; background: #f4f4f5; display: grid; place-items: center; border: 1px solid #e5e7eb; }
     .theme-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .theme-cover-empty { font-size: 12px; color: #888; }
+    .theme-cover-empty { font-size: 0.75rem; color: #888; }
     .theme-card-info { flex: 1; min-width: 0; }
-    .theme-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; margin-top: 4px; }
+    .theme-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8125rem; margin-top: 4px; }
     .theme-grants { border-top: 1px solid #eee; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
     .theme-grant-form { display: flex; gap: 8px; flex-wrap: wrap; }
     .theme-grant-form select { min-width: 240px; }
     .theme-granted { display: flex; flex-wrap: wrap; gap: 8px; }
-    .theme-grant-chip { display: inline-flex; align-items: center; gap: 6px; background: #f4f4f5; border: 1px solid #e5e7eb; border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; }
+    .theme-grant-chip { display: inline-flex; align-items: center; gap: 6px; background: #f4f4f5; border: 1px solid #e5e7eb; border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 0.75rem; }
     .theme-grant-chip form { display: inline; margin: 0; }
-    .theme-grant-chip button { border: 0; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; color: #888; padding: 0 4px; }
+    .theme-grant-chip button { border: 0; background: transparent; cursor: pointer; font-size: 0.875rem; line-height: 1; color: #888; padding: 0 4px; }
     .theme-grant-chip button:hover { color: #dc2626; }
     .preview-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; max-height: 60vh; overflow-y: auto; padding: 6px; border-radius: 10px; }
@@ -30,16 +30,16 @@
     .preview-cell { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 6px; border-radius: 10px; border: 1px solid #eee; }
     .preview-grid.dark .preview-cell { border-color: #2a2d36; }
     .preview-cell svg { width: 30px; height: 30px; }
-    .preview-cell span { font-size: 10px; color: #888; text-align: center; word-break: break-word; line-height: 1.15; }
+    .preview-cell span { font-size: 0.75rem; color: #888; text-align: center; word-break: break-word; line-height: 1.15; }
     .preview-grid.dark .preview-cell span { color: #9aa0aa; }
     /* Upload estilizado: o <input type=file> nativo fica escondido dentro do label; o
        clique no label abre o seletor e o nome do arquivo aparece ao lado. */
     .file-pick { display: flex; align-items: center; gap: 10px; cursor: pointer; border: 1.5px dashed #d4d4d8; border-radius: 10px; padding: 10px 12px; background: #fafafa; margin: 2px 0 6px; transition: border-color .15s, background .15s; }
     .file-pick:hover { border-color: var(--primary, #ff8000); background: #fff7ed; }
     .file-pick-input { display: none; }
-    .file-pick-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--primary, #ff8000); color: #fff; font-weight: 600; font-size: 13px; padding: 7px 13px; border-radius: 8px; flex: none; }
+    .file-pick-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--primary, #ff8000); color: #fff; font-weight: 600; font-size: 0.8125rem; padding: 7px 13px; border-radius: 8px; flex: none; }
     .file-pick-btn svg { width: 15px; height: 15px; }
-    .file-pick-name { font-size: 12px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-pick-name { font-size: 0.75rem; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -50,6 +50,7 @@
 
       <div class="page">
         <div class="page-header">
+          <div class="breadcrumb"><%= adminSection %></div>
           <h1>Temas</h1>
           <button class="btn" onclick="openNewTheme()">+ Novo tema</button>
         </div>

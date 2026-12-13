@@ -19,7 +19,7 @@ import {
 } from '../affiliates';
 import { sendTestEmail, sendPasswordResetEmail, smtpConfigFromBody } from '../mailer';
 import { publicPayUrl } from '../gateway';
-import { parseAmountCents } from '../format';
+import { fmtDateBr, parseAmountCents } from '../format';
 import { listContracts } from '../contracts';
 import { searchPexels, searchExternalCached, downloadExternalImage, contentHash, loadImageApiConfig } from '../imageApi';
 import { searchGoogleImages, searchGoogleImagesCached } from '../googleImages';
@@ -657,7 +657,7 @@ router.get('/dashboard', requireAdminAuth, async (_req, res) => {
      ORDER BY valid_until ASC LIMIT 5`,
   );
   for (const e of expiringRows as { name: string; company_uuid: string; valid_until: string }[]) {
-    alerts.push({ type: 'warning', icon: 'clock', title: `${e.name || e.company_uuid.slice(0, 8)}`, detail: `validade vence em ${String(e.valid_until).slice(0, 10)}`, link: `/admin/companies/${e.company_uuid}` });
+    alerts.push({ type: 'warning', icon: 'clock', title: `${e.name || e.company_uuid.slice(0, 8)}`, detail: `validade vence em ${fmtDateBr(e.valid_until)}`, link: `/admin/companies/${e.company_uuid}` });
   }
 
   const [overdueRows] = await pool.query(
@@ -667,7 +667,7 @@ router.get('/dashboard', requireAdminAuth, async (_req, res) => {
      ORDER BY ch.due_date ASC LIMIT 5`,
   );
   for (const o of overdueRows as { name: string; company_uuid: string; description: string; amount_cents: number; due_date: string }[]) {
-    alerts.push({ type: 'danger', icon: 'alert', title: `Cobrança vencida: ${o.description}`, detail: `${o.name || o.company_uuid.slice(0, 8)} — R$ ${(o.amount_cents / 100).toFixed(2)}`, link: `/admin/companies/${o.company_uuid}` });
+    alerts.push({ type: 'danger', icon: 'alert', title: `Cobrança vencida: ${o.description}`, detail: `${o.name || o.company_uuid.slice(0, 8)} — ${(o.amount_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`, link: `/admin/companies/${o.company_uuid}` });
   }
 
   if (kpis.total_companies === 0) {
@@ -691,7 +691,7 @@ router.get('/dashboard', requireAdminAuth, async (_req, res) => {
     alerts.push({
       type: 'warning', icon: 'pause',
       title: r.name || r.company_uuid.slice(0, 8),
-      detail: `sem sincronizar desde ${String(r.last_activity).slice(0, 10)}`,
+      detail: `sem sincronizar desde ${fmtDateBr(r.last_activity)}`,
       link: `/admin/companies/${r.company_uuid}`,
     });
   }
@@ -705,7 +705,7 @@ router.get('/dashboard', requireAdminAuth, async (_req, res) => {
     alerts.push({
       type: 'danger', icon: 'clock',
       title: e.name || e.company_uuid.slice(0, 8),
-      detail: `licença vencida em ${String(e.valid_until).slice(0, 10)}`,
+      detail: `licença vencida em ${fmtDateBr(e.valid_until)}`,
       link: `/admin/companies/${e.company_uuid}`,
     });
   }

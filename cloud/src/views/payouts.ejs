@@ -10,7 +10,7 @@
   <script defer src="/vendor/alpine.min.js"></script>
   <style>
     .pay-actions form { display: inline; margin: 0; }
-    .pay-actions button { border: 0; background: transparent; cursor: pointer; color: #2563eb; font-size: 12px; padding: 2px 4px; }
+    .pay-actions button { border: 0; background: transparent; cursor: pointer; color: #2563eb; font-size: 0.75rem; padding: 2px 4px; }
     .pay-actions button.danger { color: #dc2626; }
   </style>
 </head>
@@ -34,7 +34,7 @@
         <% if (typeof error !== 'undefined' && error) { %><p class="error-banner"><%= error %></p><% } %>
         <div class="page-header">
           <div>
-            <div class="breadcrumb">Geral</div>
+            <div class="breadcrumb"><%= adminSection %></div>
             <h1>Pagamentos de afiliados</h1>
           </div>
         </div>

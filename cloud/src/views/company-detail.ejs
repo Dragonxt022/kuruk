@@ -428,8 +428,8 @@
                         <div x-text="brl(ch.amount_cents)"></div>
                         <template x-if="Number(ch.discount_cents) > 0">
                           <div>
-                            <span style="color:#888;text-decoration:line-through;font-size:12px" x-text="brl(ch.original_amount_cents)"></span>
-                            <span style="color:#16a34a;font-size:12px" x-text="'−' + ch.discount_pct + '%'"></span>
+                            <span style="color:#888;text-decoration:line-through;font-size:0.75rem" x-text="brl(ch.original_amount_cents)"></span>
+                            <span style="color:#16a34a;font-size:0.75rem" x-text="'−' + ch.discount_pct + '%'"></span>
                           </div>
                         </template>
                       </td>
@@ -444,13 +444,13 @@
                         <template x-if="ch.mp_status">
                           <div>
                             <span class="badge" x-text="ch.mp_status"></span>
-                            <div style="font-size:11px;margin-top:2px" x-text="ch.mp_method ? ('via ' + ch.mp_method) : ''"></div>
+                            <div style="font-size:0.75rem;margin-top:2px" x-text="ch.mp_method ? ('via ' + ch.mp_method) : ''"></div>
                           </div>
                         </template>
                         <template x-if="!ch.mp_status"><span>—</span></template>
                         <template x-if="ch.public_url">
                           <div style="margin-top:4px;display:flex;gap:8px;align-items:center">
-                            <a :href="ch.public_url" target="_blank" rel="noopener" style="font-size:12px">página de pagamento</a>
+                            <a :href="ch.public_url" target="_blank" rel="noopener" style="font-size:0.75rem">página de pagamento</a>
                             <button type="button" class="icon-btn" title="Copiar link de pagamento" @click="copyLink(ch)">
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                             </button>
@@ -535,7 +535,7 @@
               <div class="dash-kpi-icon blue">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               </div>
-              <div class="dash-kpi-value" style="font-size:1.05rem;"><%= syncStats.last_activity || 'nunca' %></div>
+              <div class="dash-kpi-value" style="font-size:1rem;"><%= syncStats.last_activity || 'nunca' %></div>
               <div class="dash-kpi-label">Última atividade</div>
             </div>
             <div class="dash-kpi">
@@ -549,7 +549,7 @@
 
           <div class="card table-card">
             <div class="table-toolbar">
-              <h2 style="margin:0; font-size:1.05rem;">Backups na nuvem</h2>
+              <h2 style="margin:0; font-size:1rem;">Backups na nuvem</h2>
               <div class="table-count"><%= backups.length %> arquivo<%= backups.length === 1 ? '' : 's' %></div>
             </div>
             <div class="table-scroll">
@@ -611,7 +611,7 @@
 
           <div class="card table-card">
             <div class="table-toolbar">
-              <h2 style="margin:0; font-size:1.05rem;">Inventário da máquina</h2>
+              <h2 style="margin:0; font-size:1rem;">Inventário da máquina</h2>
               <div class="table-count"><%= inventory.length %> <%= inventory.length === 1 ? 'instalação' : 'instalações' %></div>
             </div>
             <div class="table-scroll">
@@ -638,7 +638,7 @@
 
           <div class="card table-card">
             <div class="table-toolbar">
-              <h2 style="margin:0; font-size:1.05rem;">Erros reportados</h2>
+              <h2 style="margin:0; font-size:1rem;">Erros reportados</h2>
               <div class="table-count"><%= errors.length %> assinatura<%= errors.length === 1 ? '' : 's' %></div>
             </div>
             <div class="table-scroll">
@@ -651,7 +651,7 @@
                     <td>
                       <div><%= e.message || '—' %></div>
                       <% if (e.stack) { %>
-                      <details><summary class="cell-sub" style="cursor:pointer;">Ver stack</summary><pre style="white-space:pre-wrap;word-break:break-word;font-size:.72rem;background:#0f1115;color:#c9d1d9;padding:8px;border-radius:6px;max-height:240px;overflow:auto;margin:6px 0 0;"><%= e.stack %></pre></details>
+                      <details><summary class="cell-sub" style="cursor:pointer;">Ver stack</summary><pre style="white-space:pre-wrap;word-break:break-word;font-size:0.75rem;background:#0f1115;color:#c9d1d9;padding:8px;border-radius:6px;max-height:240px;overflow:auto;margin:6px 0 0;"><%= e.stack %></pre></details>
                       <% } %>
                     </td>
                     <td class="text-right tabular"><%= e.total %></td>

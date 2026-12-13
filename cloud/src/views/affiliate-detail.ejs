@@ -10,7 +10,7 @@
   <script defer src="/vendor/alpine.min.js"></script>
   <style>
     .aff-actions form { display: inline; margin: 0; }
-    .aff-actions button { border: 0; background: transparent; cursor: pointer; color: #2563eb; font-size: 12px; padding: 2px 4px; }
+    .aff-actions button { border: 0; background: transparent; cursor: pointer; color: #2563eb; font-size: 0.75rem; padding: 2px 4px; }
     .aff-actions button.danger { color: #dc2626; }
   </style>
 </head>
@@ -130,7 +130,7 @@
             </div>
 
             <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
-            <strong style="font-size:.9rem">Acesso ao portal</strong>
+            <strong style="font-size:0.875rem">Acesso ao portal</strong>
             <p class="field-hint">Usuário em branco remove o acesso. A senha só muda se você preencher uma nova.</p>
             <div class="form-grid">
               <div class="field col-6">
@@ -154,7 +154,7 @@
         <!-- Empresas indicadas -->
         <div class="card table-card">
           <div class="table-toolbar">
-            <h2 style="margin:0; font-size:1.05rem;">Empresas indicadas</h2>
+            <h2 style="margin:0; font-size:1rem;">Empresas indicadas</h2>
             <div class="table-count"><%= companies.length %></div>
           </div>
           <div class="table-scroll">
@@ -179,7 +179,7 @@
         <!-- Comissões -->
         <div class="card table-card">
           <div class="table-toolbar">
-            <h2 style="margin:0; font-size:1.05rem;">Comissões</h2>
+            <h2 style="margin:0; font-size:1rem;">Comissões</h2>
             <div class="table-count"><%= commissions.length %></div>
           </div>
           <div class="table-scroll">
@@ -206,7 +206,7 @@
         <!-- Pagamentos -->
         <div class="card table-card">
           <div class="table-toolbar">
-            <h2 style="margin:0; font-size:1.05rem;">Pagamentos</h2>
+            <h2 style="margin:0; font-size:1rem;">Pagamentos</h2>
             <a href="/admin/payouts" class="card-link">Ver todos →</a>
           </div>
           <div class="table-scroll">

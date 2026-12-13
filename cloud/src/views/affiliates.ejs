@@ -13,7 +13,7 @@
     .affiliate-note svg { flex: none; color: var(--primary, #ff8000); margin-top: 2px; }
     .aff-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .aff-actions form { display: inline; margin: 0; }
-    .aff-actions button { border: 0; background: transparent; cursor: pointer; color: #2563eb; font-size: 12px; padding: 2px 4px; }
+    .aff-actions button { border: 0; background: transparent; cursor: pointer; color: #2563eb; font-size: 0.75rem; padding: 2px 4px; }
     .aff-actions button.danger { color: #dc2626; }
   </style>
 </head>
@@ -31,7 +31,7 @@
       <div class="page">
         <div class="page-header">
           <div>
-            <div class="breadcrumb">Geral</div>
+            <div class="breadcrumb"><%= adminSection %></div>
             <h1>Afiliados</h1>
           </div>
           <button class="btn" onclick="window.document.getElementById('modal-new-affiliate').showModal()">+ Novo afiliado</button>
@@ -53,7 +53,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <div>
             <strong>Como funciona o afiliado</strong>
-            <p style="margin:6px 0 0; font-size:13px; line-height:1.5;">
+            <p style="margin:6px 0 0; font-size:0.8125rem; line-height:1.5;">
               Cadastre cada representante (por cidade) e defina o <strong>percentual de comissão</strong> que ele
               ganha sobre o que for recebido das empresas que indicar. Na ficha da empresa (aba <em>Licença</em>)
               você escolhe o afiliado responsável. Toda cobrança marcada como <strong>paga</strong> lança
@@ -65,7 +65,7 @@
 
         <div class="card table-card">
           <div class="table-toolbar">
-            <h2 style="margin:0; font-size:1.05rem;">Afiliados cadastrados</h2>
+            <h2 style="margin:0; font-size:1rem;">Afiliados cadastrados</h2>
             <div class="table-count"><%= affiliates.length %> afiliado<%= affiliates.length === 1 ? '' : 's' %></div>
           </div>
           <div class="table-scroll">
@@ -101,7 +101,7 @@
                   <td><span class="badge <%= a.active ? 'paga' : 'cancelada' %>"><%= a.active ? 'Ativo' : 'Inativo' %></span></td>
                   <td>
                     <div class="aff-actions">
-                      <a href="/admin/affiliates/<%= a.id %>" style="font-size:12px;color:#2563eb;padding:2px 4px;">Ver</a>
+                      <a href="/admin/affiliates/<%= a.id %>" style="font-size:0.75rem;color:#2563eb;padding:2px 4px;">Ver</a>
                       <form method="post" action="/admin/affiliates/<%= a.id %>/toggle">
                         <button type="submit"><%= a.active ? 'Desativar' : 'Ativar' %></button>
                       </form>

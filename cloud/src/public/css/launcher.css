@@ -65,13 +65,13 @@ body::before {
 
 .user-menu-role span {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .user-menu-role strong {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .launcher-page {
@@ -129,7 +129,7 @@ body::before {
   border-radius: var(--radius);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .launcher-denied .btn-reset {
@@ -169,7 +169,7 @@ body::before {
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   box-shadow: var(--shadow-sm);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -186,7 +186,7 @@ body::before {
 
 .launcher-count {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -203,14 +203,14 @@ body::before {
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: 0.94rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
 
 .section-head .muted {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -310,7 +310,7 @@ body::before {
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--text);
-  font-size: 0.89rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.25;
   flex: none;
@@ -323,7 +323,7 @@ body::before {
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   line-height: 1.35;
   flex: none;
 }
@@ -383,7 +383,7 @@ body::before {
 .fav-warning {
   margin: 10px 0 0;
   color: var(--warning);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -403,12 +403,12 @@ body::before {
 
 .app-empty strong {
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .app-empty span {
   max-width: 420px;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -441,7 +441,7 @@ body::before {
   max-width: 860px;
   margin: -4px 0 18px;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -460,7 +460,7 @@ body::before {
   border-radius: 10px;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 
@@ -468,13 +468,13 @@ body::before {
   width: 24px;
   height: 24px;
   border-radius: 7px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .role-slug {
   margin-top: 1px;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
@@ -487,7 +487,7 @@ body::before {
   background: var(--surface-hover);
   border: 1px solid var(--border-light);
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -501,7 +501,7 @@ body::before {
   border-radius: var(--radius);
   background: var(--surface-hover);
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -534,7 +534,7 @@ body::before {
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .role-form-head input:focus {
@@ -557,7 +557,7 @@ body::before {
   border-radius: 9px;
   background: var(--surface-hover);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .role-perm-head {
@@ -577,7 +577,7 @@ body::before {
 .role-perm-head p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .role-perm-actions {
@@ -599,7 +599,7 @@ body::before {
 .perm-group-head h3 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
 }
@@ -609,7 +609,7 @@ body::before {
   background: transparent;
   color: var(--primary);
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   padding: 2px 4px;
@@ -689,12 +689,12 @@ body::before {
 }
 
 .perm-text strong {
-  font-size: 0.83rem;
+  font-size: 0.8125rem;
 }
 
 .perm-text small {
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -710,7 +710,7 @@ body::before {
 
 .role-form-footer .muted {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .role-danger {
@@ -729,7 +729,7 @@ body::before {
 .role-danger p {
   margin: 3px 0 0;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .role-users {
@@ -746,7 +746,7 @@ body::before {
   border: 1px solid var(--border-light);
   border-radius: 999px;
   background: var(--surface-hover);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -764,7 +764,7 @@ body::before {
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .role-change-form.disabled {
@@ -905,7 +905,7 @@ body::before {
   background: color-mix(in srgb, var(--surface) 70%, transparent);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   outline: none;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
@@ -1048,7 +1048,7 @@ body::before {
   margin: 0;
   padding: 9px 12px;
   font: inherit;
-  font-size: 0.855rem;
+  font-size: 0.875rem;
   color: var(--text);
   background: var(--surface-hover);
   border: 1px solid var(--border-light);
@@ -1092,16 +1092,16 @@ body::before {
   white-space: nowrap;
 }
 #menu-suggestions strong {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 #menu-suggestions span {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 #menu-suggestions p {
   margin: 0;
   padding: 8px 10px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -1206,7 +1206,7 @@ body::before {
    `.viz-table` (dados dos gráficos) e o layout de celular de `.subs-table` ficam de fora. */
 .app-shell .card table:not(.viz-table) th {
   padding: 11px 16px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -1242,7 +1242,7 @@ body::before {
 }
 .app-shell .card table .cell-sub {
   font-family: inherit;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 .app-shell .table-card,
 .app-shell .card:has(> table) {
@@ -1259,4 +1259,75 @@ body::before {
 }
 .app-shell .table-card .table-toolbar {
   border-bottom: 1px solid var(--border-light);
+}
+
+/* ─── Contraste (WCAG AA) ───
+   `--primary` continua sendo a cor de fundo e detalhe; texto laranja usa `--primary-text`. */
+:root {
+  --muted: #5f5f6d;
+  --primary-text: #a34c00;
+}
+:root[data-theme='dark'] {
+  --muted: #a2a2b0;
+  --primary-text: #ff9a33;
+}
+.app-shell a:not(.btn):not(.sidebar-link):not(.chip):not(.usage-period),
+.app-shell .cell-name,
+.app-shell .card-link,
+.app-shell .sidebar-link.active,
+.app-shell .sidebar-parent.active,
+.app-shell .tab.active,
+.app-shell .badge.pendente,
+.app-shell .card table .sortable:hover,
+.app-shell .card table .sort-arrow {
+  color: var(--primary-text);
+}
+.app-shell #menu-suggestions a {
+  color: var(--text);
+}
+.app-shell .chip.active,
+.app-shell .pager-num.active {
+  background: #a85000;
+  border-color: #a85000;
+  color: #fff;
+}
+/* Seção acima do título, mesmo quando o cabeçalho é uma linha flex. */
+.app-shell .page-header > .breadcrumb {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+/* Selos, estados e ações em cor: mesmas regras de contraste. */
+:root {
+  --success-text: #0f6b32;
+  --danger-text: #b91c1c;
+}
+:root[data-theme='dark'] {
+  --success-text: #4ade80;
+  --danger-text: #fca5a5;
+}
+.app-shell .badge.plan,
+.app-shell .pill.on,
+.app-shell .settings-nav-item.active,
+.app-shell .role-avatar {
+  color: var(--primary-text);
+}
+.app-shell .badge.paga,
+.app-shell .status-pill.on {
+  color: var(--success-text);
+}
+.app-shell .btn.danger:not(:hover),
+.app-shell .dash-alert-card.danger .dash-alert-text,
+.app-shell .dash-alert-card.danger a {
+  color: var(--danger-text);
+}
+.app-shell .avatar,
+.app-shell .usage-period.active {
+  background: #a85000;
+  color: #fff;
+}
+
+.sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
