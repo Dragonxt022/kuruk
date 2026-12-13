@@ -1,6 +1,6 @@
 <script>
   // Notificações do topo do painel: novos tickets, leads e pagamentos de afiliados.
-  // Antes esse polling morava no menu lateral; com os cards ele veio para o navbar.
+  // Antes esse polling morava no menu lateral; hoje o sino fica no rodapé do menu.
   (function () {
     if (!window.location.pathname.startsWith('/admin')) return;
     var bellBadge = document.querySelector('#notif-btn .notif-badge');
