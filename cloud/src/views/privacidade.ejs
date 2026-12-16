@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <%- include('partials/site/head', {
+    title: 'Política de privacidade e cookies — Kuruk',
+    description: 'Quais dados o site do Kuruk coleta, para que usa, com quem compartilha, quais cookies utiliza e como exercer os seus direitos pela LGPD.'
+  }) %>
+  <style>
+    .legal { max-width: 780px; margin: 0 auto; line-height: 1.7; }
+    .legal h2 { font-size: 1.3rem; margin: 2.2rem 0 .6rem; }
+    .legal p, .legal li { color: var(--text); }
+    .legal ul { padding-left: 1.2rem; }
+    .legal li { margin: .4rem 0; }
+    .legal a { color: #ff8000; font-weight: 600; }
+    .legal .date { color: var(--muted); font-size: .88rem; }
+  </style>
+</head>
+<body>
+  <%- include('partials/site/topbar', { page: 'privacidade', downloadUrl: downloadUrl }) %>
+
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumb"><a href="/">Início</a> <span>›</span> <span>Privacidade</span></div>
+      <h1>Política de privacidade <br /><em>e cookies</em></h1>
+      <p>O que coletamos neste site, por que coletamos e o que você pode fazer a respeito, sem juridiquês.</p>
+    </div>
+  </section>
+
+  <section class="sec-tight">
+    <div class="wrap legal">
+      <p class="date">Última atualização: 16 de dezembro de 2026.</p>
+
+      <h2>1. A quem esta política se aplica</h2>
+      <p>Aos visitantes do site kuruk.com.br, incluindo quem preenche o formulário de contato ou o cadastro para baixar o Kuruk. O tratamento segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, a LGPD).</p>
+
+      <h2>2. Quais dados coletamos</h2>
+      <ul>
+        <li><strong>Formulário de contato:</strong> nome e WhatsApp e, se você quiser informar, e-mail, nome do negócio, tipo de negócio, o que procura resolver e a sua mensagem.</li>
+        <li><strong>Cadastro para download:</strong> nome, celular e e-mail. Junto com o cadastro registramos o endereço IP, o navegador, a página de origem, a versão do instalador e se o download foi feito.</li>
+        <li><strong>Dados técnicos:</strong> como em qualquer site, o servidor recebe o endereço IP para entregar as páginas, manter a segurança e limitar envios abusivos.</li>
+      </ul>
+
+      <h2>3. Para que usamos</h2>
+      <ul>
+        <li>Responder ao seu contato e apresentar o Kuruk.</li>
+        <li>Liberar o download e ajudar você durante o teste grátis.</li>
+        <li>Saber por quais páginas as pessoas chegam ao download.</li>
+        <li>Prevenir fraude, spam e abuso dos formulários.</li>
+      </ul>
+      <p>As bases legais são o seu consentimento, os procedimentos preliminares a um contrato que você solicitou e o nosso legítimo interesse em manter o site seguro (art. 7º da LGPD).</p>
+
+      <h2>4. Cookies e armazenamento no navegador</h2>
+      <p>O site não usa cookies de publicidade nem ferramentas de rastreamento de terceiros. Usamos:</p>
+      <ul>
+        <li><strong>kuruk_cookies</strong> (cookie, 180 dias): guarda se você aceitou ou recusou os cookies. É necessário para respeitar a sua escolha e para liberar o download.</li>
+        <li><strong>kuruk-theme</strong> (armazenamento local): lembra se você prefere o tema claro ou escuro.</li>
+        <li><strong>kuruk-contato-rascunho</strong> (armazenamento local, só se você aceitar): guarda o que você começou a preencher no contato para continuar depois. Fica no seu aparelho e é apagado após o envio.</li>
+        <li><strong>Áreas com login e páginas de pedido:</strong> quem entra em uma área restrita recebe cookies de sessão para continuar conectado, e o cardápio online pode guardar no aparelho o histórico dos pedidos feitos nele.</li>
+      </ul>
+      <p>O download do instalador só é liberado depois que você aceita os cookies. Você pode mudar a sua escolha quando quiser em <a href="#" data-cookie-open>preferências de cookies</a>.</p>
+
+      <h2>5. Com quem compartilhamos</h2>
+      <p>Não vendemos os seus dados. Eles podem passar por fornecedores que operam o serviço para nós, como a hospedagem. O arquivo do instalador é entregue pelo GitHub, que recebe o seu IP no momento do download e tem <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">política de privacidade própria</a>. Também podemos fornecer dados quando a lei ou uma ordem judicial exigir.</p>
+
+      <h2>6. Por quanto tempo guardamos</h2>
+      <p>Enquanto forem necessários para as finalidades acima ou para cumprir obrigações legais, ou até você pedir a exclusão, ressalvado o que a lei nos obrigue a manter.</p>
+
+      <h2>7. Os seus direitos</h2>
+      <p>Você pode pedir a qualquer momento: confirmação e acesso aos seus dados, correção, anonimização ou exclusão, portabilidade, informação sobre compartilhamento e a revogação do consentimento (art. 18 da LGPD). Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+
+      <h2>8. Dados dentro do sistema Kuruk</h2>
+      <p>Esta política trata do site. Os dados que uma empresa cadastra no sistema (clientes, produtos, vendas) pertencem à relação dessa empresa com os próprios clientes e são tratados conforme a contratação do Kuruk.</p>
+
+      <h2>9. Como falar com a gente</h2>
+      <p>Para dúvidas ou para exercer os seus direitos, use a <a href="/contato">página de contato</a>. Se esta política mudar, a nova versão será publicada aqui com a data de atualização.</p>
+    </div>
+  </section>
+
+  <%- include('partials/site/footer', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
+</body>
+</html>

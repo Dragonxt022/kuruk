@@ -49,9 +49,12 @@
     </div>
     <div class="foot-in">
       <div>© <%= new Date().getFullYear() %> Kuruk · Tecnologia que cresce junto · PDV · Estoque · Financeiro · Fiscal · Mesas · Cardápio online</div>
+      <div><a href="/privacidade">Política de privacidade</a> · <a href="#" data-cookie-open>Preferências de cookies</a></div>
     </div>
   </div>
 </footer>
+
+<%- include('cookies') %>
 
 <script>
   function toggleTheme() {

@@ -87,6 +87,11 @@ const downloadRateLimited = createRateLimiter({
   keyPrefix: 'download-lead:',
 });
 
+/** O instalador só sai para quem aceitou os cookies (aviso em partials/site/cookies.ejs). */
+function cookiesAceitos(req: Request): boolean {
+  return /(?:^|;\s*)kuruk_cookies=aceito(?:;|$)/.test(req.headers.cookie ?? '');
+}
+
 function clip(value: unknown, max: number): string | null {
   if (value == null) return null;
   const s = String(value).trim();
@@ -165,6 +170,11 @@ router.post('/baixar', async (req, res) => {
       }),
     );
 
+  // Antes de qualquer gravação ou redirecionamento, inclusive o de "banco fora" abaixo.
+  if (!cookiesAceitos(req)) {
+    return renderError('Para baixar o Kuruk, aceite os cookies e envie de novo.', 403);
+  }
+
   // Honeypot: campo invisível para humanos; bot que preencher não recebe token.
   if (typeof b.website === 'string' && b.website.trim() !== '') {
     return res.redirect(303, '/baixar');
@@ -218,7 +228,7 @@ router.post('/baixar', async (req, res) => {
 
 router.get('/baixar/obrigado', async (req, res) => {
   const token = String(req.query.t ?? '').trim();
-  if (!/^[a-f0-9]{48}$/.test(token)) return res.redirect(303, '/baixar');
+  if (!/^[a-f0-9]{48}$/.test(token) || !cookiesAceitos(req)) return res.redirect(303, '/baixar');
 
   // Valida antes de exibir a página: token expirado volta para o formulário.
   try {
@@ -243,7 +253,7 @@ router.get('/baixar/obrigado', async (req, res) => {
 
 router.get('/baixar/arquivo', async (req, res) => {
   const token = String(req.query.t ?? '').trim();
-  if (!/^[a-f0-9]{48}$/.test(token)) return res.redirect(303, '/baixar');
+  if (!/^[a-f0-9]{48}$/.test(token) || !cookiesAceitos(req)) return res.redirect(303, '/baixar');
 
   try {
     const [rows] = await getPool().query(
@@ -312,6 +322,7 @@ const SITE_PAGES: Record<string, string> = {
   '/recursos/etiquetas': 'recursos-etiquetas',
   '/planos': 'planos',
   '/contato': 'contato',
+  '/privacidade': 'privacidade',
 };
 
 for (const [path, view] of Object.entries(SITE_PAGES)) {

@@ -115,11 +115,11 @@
           <tbody>
             <tr class="grp"><td colspan="<%= 2 + (plans || []).length %>">Em todos os planos (inclusive o teste)</td></tr>
             <% var ckAll = function () { return '<td class="c"><span class="ck">✓</span></td>'; }; %>
-            <tr><td>PDV, dinheiro, PIX, cartão e venda a prazo</td><td class="c"><span class="ck">✓</span></td><%= (plans || []).map(ckAll).join('') %></tr>
-            <tr><td>Catálogo e estoque completos</td><td class="c"><span class="ck">✓</span></td><%= (plans || []).map(ckAll).join('') %></tr>
-            <tr><td>Financeiro: caixa, contas e DRE</td><td class="c"><span class="ck">✓</span></td><%= (plans || []).map(ckAll).join('') %></tr>
-            <tr><td>Migração, treinamento e suporte humano</td><td class="c"><span class="ck">✓</span></td><%= (plans || []).map(ckAll).join('') %></tr>
-            <tr><td>Funciona offline</td><td class="c"><span class="ck">✓</span></td><%= (plans || []).map(ckAll).join('') %></tr>
+            <tr><td>PDV, dinheiro, PIX, cartão e venda a prazo</td><td class="c"><span class="ck">✓</span></td><%- (plans || []).map(ckAll).join('') %></tr>
+            <tr><td>Catálogo e estoque completos</td><td class="c"><span class="ck">✓</span></td><%- (plans || []).map(ckAll).join('') %></tr>
+            <tr><td>Financeiro: caixa, contas e DRE</td><td class="c"><span class="ck">✓</span></td><%- (plans || []).map(ckAll).join('') %></tr>
+            <tr><td>Migração, treinamento e suporte humano</td><td class="c"><span class="ck">✓</span></td><%- (plans || []).map(ckAll).join('') %></tr>
+            <tr><td>Funciona offline</td><td class="c"><span class="ck">✓</span></td><%- (plans || []).map(ckAll).join('') %></tr>
 
             <tr class="grp"><td colspan="<%= 2 + (plans || []).length %>">Funcionalidades por plano</td></tr>
             <% FEAT_DISPLAY.forEach(function (f) { %>

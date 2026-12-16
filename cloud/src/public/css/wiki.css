@@ -507,3 +507,9 @@
     display: grid;
   }
 }
+@media (max-width: 600px) {
+  .wiki-navbar { padding: 0 12px; gap: 8px; }
+  .wiki-navbar .left { gap: 8px; min-width: 0; flex: 1; }
+  .wiki-navbar .brand { font-size: 0; flex-shrink: 0; }
+  .wiki-search { width: auto; min-width: 0; flex: 1; }
+}

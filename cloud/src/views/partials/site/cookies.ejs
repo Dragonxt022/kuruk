@@ -1,0 +1,55 @@
+<%# Aviso de cookies. A escolha fica no cookie kuruk_cookies (aceito | recusado); o servidor o confere antes de liberar o download (routes/landing.ts). %>
+<div class="kcookie" id="cookie-banner" role="dialog" aria-labelledby="ck-title" hidden>
+  <strong id="ck-title">🍪 A gente usa cookies</strong>
+  <p>
+    Usamos cookies para lembrar suas escolhas e liberar o download do Kuruk. Nada de publicidade.
+    Saiba mais na <a href="/privacidade">política de privacidade</a>.
+  </p>
+  <p class="kcookie-need" hidden>Para baixar o Kuruk, é preciso aceitar os cookies.</p>
+  <div class="kcookie-actions">
+    <button type="button" data-cookie="recusado">Recusar</button>
+    <button type="button" class="kcookie-ok" data-cookie="aceito">Aceitar</button>
+  </div>
+</div>
+<style>
+  .kcookie { position: fixed; z-index: 1000; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border-radius: 16px; background: #fff; color: #1e1e2a; border: 1px solid rgba(0,0,0,.08); box-shadow: 0 18px 50px rgba(0,0,0,.18); font-size: .9rem; line-height: 1.5; }
+  :root[data-theme='dark'] .kcookie { background: #22222c; color: #ececf0; border-color: rgba(255,255,255,.1); }
+  .kcookie[hidden], .kcookie [hidden] { display: none !important; }
+  .kcookie strong { font-size: 1rem; }
+  .kcookie p { margin: 8px 0 0; }
+  .kcookie a { color: #ff8000; font-weight: 600; }
+  .kcookie-need { padding: 8px 10px; border-radius: 10px; background: rgba(255,128,0,.14); font-weight: 600; }
+  .kcookie-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .kcookie button { flex: 1; padding: 10px; border-radius: 99px; font: inherit; font-weight: 700; cursor: pointer; background: transparent; color: inherit; border: 1.5px solid currentColor; }
+  .kcookie button.kcookie-ok { background: #ff8000; border-color: #ff8000; color: #fff; }
+  .kcookie button:focus-visible { outline: 2px solid #ff8000; outline-offset: 2px; }
+</style>
+<script>
+  (function () {
+    var box = document.getElementById('cookie-banner');
+    var need = box.querySelector('.kcookie-need');
+    function get() {
+      var m = document.cookie.match(/(?:^|;\s*)kuruk_cookies=(aceito|recusado)/);
+      return m ? m[1] : null;
+    }
+    function open(forDownload) { need.hidden = !forDownload; box.hidden = false; }
+    if (!get()) open(false);
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cookie]');
+      if (!b) return;
+      var v = b.getAttribute('data-cookie');
+      document.cookie = 'kuruk_cookies=' + v + '; path=/; max-age=15552000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      if (v !== 'aceito') { try { localStorage.removeItem('kuruk-contato-rascunho'); } catch (err) {} }
+      box.hidden = true;
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-cookie-open]')) return;
+      e.preventDefault(); open(false);
+    });
+    // Na captura: roda antes do script da página, que desabilita o botão de envio.
+    document.addEventListener('submit', function (e) {
+      if (e.target.id !== 'download-form' || get() === 'aceito') return;
+      e.preventDefault(); e.stopImmediatePropagation(); open(true);
+    }, true);
+  })();
+</script>

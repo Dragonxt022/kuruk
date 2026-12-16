@@ -192,6 +192,7 @@
     };
 
     function save() {
+      if (!/(?:^|;\s*)kuruk_cookies=aceito/.test(document.cookie)) return;
       var d = { step: cur, tipo: picked('tipo'), interesses: picked('interesses') };
       fields.forEach(function (f) { d[f] = input(f).value; });
       try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
@@ -278,7 +279,7 @@
         var json = await res.json().catch(function () { return {}; });
         if (!res.ok || !json.ok) erro = json.error || 'Não foi possível enviar agora. Tente novamente em instantes.';
       } catch (e) {
-        erro = 'Sem conexão com o servidor. Suas respostas estão guardadas, tente de novo em instantes.';
+        erro = 'Sem conexão com o servidor. Suas respostas continuam aqui, tente de novo em instantes.';
       }
       sending = false; next.disabled = false;
       if (erro) { show(cur); fail(erro, cur); return; }
