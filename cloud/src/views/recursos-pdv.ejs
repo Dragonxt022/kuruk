@@ -40,7 +40,7 @@
           <div class="detail-grid">
             <div class="detail-item">
               <h3><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Atalhos de teclado</h3>
-              <p>F2 finaliza, F4 desconto, F7 acréscimo, F9 limpa, F11 imprime. Sem tirar a mão do teclado.</p>
+              <p>F2 pagamento, F3 calculadora, F4 desconto, F6 orçamento, F7 acréscimo, F9 limpa, F11 imprime.</p>
             </div>
             <div class="detail-item">
               <h3><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Várias vendas abertas</h3>
@@ -110,6 +110,108 @@
       </div>
     </div>
   </section>
+
+  <%- include('partials/site/features', {
+    "kicker": "Na hora de cobrar",
+    "title": "Uma tela de pagamento que não deixa o caixa errar",
+    "text": "Aperte F2 e tudo aparece de uma vez: cliente, formas de pagamento, valor recebido, sugestões de cédulas e o troco já calculado. A venda só fecha quando a soma dos pagamentos bate com o total.",
+    "shot": "pdv-pagamento",
+    "alt": "Tela de pagamento do PDV do Kuruk com dinheiro, PIX, débito, crédito e venda a prazo",
+    "flip": false,
+    "items": [
+      [
+        "Vários pagamentos na mesma venda",
+        "R$ 100 em dinheiro, o resto no PIX e uma parte no cartão. O sistema mostra quanto já foi pago e quanto falta."
+      ],
+      [
+        "Troco calculado",
+        "Informe o valor recebido ou toque numa sugestão de cédula. O troco aparece na hora."
+      ],
+      [
+        "Fiado e parcelado",
+        "Venda a prazo ligada ao cliente, com até 24 parcelas. As parcelas viram contas a receber e dá para imprimir o carnê."
+      ],
+      [
+        "Convênio",
+        "Funcionário de empresa conveniada compra e a cobrança vai para a fatura mensal da empresa."
+      ],
+      [
+        "Crédito de loja e pontos",
+        "O cliente paga com o crédito de uma troca ou com os pontos que acumulou no seu clube de fidelidade."
+      ],
+      [
+        "Taxa por forma de pagamento",
+        "Cadastre a taxa do débito e do crédito. O Kuruk registra quanto a maquininha levou em cada venda."
+      ]
+    ]
+  }) %>
+
+  <%- include('partials/site/features', {
+    "kicker": "No balcão",
+    "title": "Achar o produto nunca é o problema",
+    "text": "Bipe, digite um pedaço do nome ou abra o catálogo por categoria, com preço e estoque à vista. Serve para vender e serve para responder \"quanto custa esse aqui?\".",
+    "shot": "pdv-catalogo",
+    "alt": "Catálogo de produtos aberto dentro do PDV do Kuruk, com categorias, preço e estoque",
+    "flip": true,
+    "items": [
+      [
+        "Catálogo em grade ou lista",
+        "Navegue por categoria e veja preço e saldo em estoque antes de colocar no carrinho."
+      ],
+      [
+        "Balança integrada",
+        "Produto vendido por peso: o PDV lê o peso direto da balança ou aceita a quantidade fracionada digitada."
+      ],
+      [
+        "Variações e complementos",
+        "Tamanho, cor, adicionais e opcionais são escolhidos na hora de lançar o item."
+      ],
+      [
+        "Kits e combos",
+        "Vende como um item só e baixa do estoque cada produto que compõe o kit."
+      ],
+      [
+        "Tabela de preço do cliente",
+        "Identificou o cliente de atacado? O preço dele entra sozinho, inclusive com faixa por quantidade."
+      ],
+      [
+        "Observação por item",
+        "\"Cortar em 2 metros\", \"embalar para presente\", \"sem cebola\": fica registrado no item."
+      ]
+    ]
+  }) %>
+
+  <%- include('partials/site/features', {
+    "kicker": "Depois do \"quanto deu?\"",
+    "title": "Orçamento, troca, cancelamento e histórico",
+    "text": "A venda não acaba no botão de finalizar. O Kuruk cuida do antes e do depois, e acerta estoque, caixa e financeiro junto.",
+    "items": [
+      [
+        "Orçamento em um atalho",
+        "Monte o carrinho e aperte F6. O preço fica congelado e, quando o cliente voltar, o orçamento vira venda."
+      ],
+      [
+        "Devolução total ou parcial",
+        "Voltou um item de cinco? O produto retorna ao estoque e o cliente recebe em dinheiro ou em crédito de loja."
+      ],
+      [
+        "Cancelamento com estorno",
+        "Cancelou a venda, o Kuruk devolve o estoque, o dinheiro do caixa, os pontos e cancela as parcelas."
+      ],
+      [
+        "Desconto e acréscimo controlados",
+        "F4 e F7, com permissão por cargo, motivo obrigatório se você quiser e PIN acima do limite definido."
+      ],
+      [
+        "Histórico com filtros",
+        "Encontre qualquer venda por data, cliente, vendedor, status ou forma de pagamento, e exporte em CSV."
+      ],
+      [
+        "Envio para a cozinha",
+        "Vendeu um lanche no balcão? Um botão manda o pedido para a cozinha, marcado como consumo no local ou entrega."
+      ]
+    ]
+  }) %>
 
   <%- include('partials/site/cta', {
     downloadUrl: downloadUrl, appVersion: appVersion,

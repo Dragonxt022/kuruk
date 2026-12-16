@@ -23,7 +23,7 @@
 
   <section class="sec-tight">
     <div class="wrap">
-      <%- include('partials/site/shot', { name: 'compras', alt: 'Compras do Kuruk com a mercadoria recebida do fornecedor e os itens da nota' }) %>
+      <%- include('partials/site/shot', { name: 'nfe', alt: 'Conferência de uma NF-e no Kuruk com itens, vínculos, custo, preço sugerido e margem' }) %>
     </div>
   </section>
 
@@ -139,6 +139,65 @@
       </div>
     </div>
   </section>
+
+  <%- include('partials/site/features', {
+    "kicker": "Por dentro da importação",
+    "title": "Ele entende a nota do jeito que o fornecedor emite",
+    "text": "Caixa que vira unidade, código diferente do seu, lote e validade, fornecedor que você nunca cadastrou. São esses detalhes que fazem a entrada manual dar errado.",
+    "items": [
+      [
+        "Caixa vira unidade",
+        "A nota traz 2 caixas, você vende por unidade: o Kuruk converte para 24 unidades e divide o custo. O código de barras da caixa fica guardado à parte."
+      ],
+      [
+        "Aprende com você",
+        "Vinculou o código do fornecedor ao seu produto uma vez, a próxima nota dele reconhece o item."
+      ],
+      [
+        "Preço de venda sugerido",
+        "Defina o markup e veja o preço sugerido e a margem de cada item durante a conferência."
+      ],
+      [
+        "Lote e validade",
+        "Quando o XML traz o rastro, cada lote entra separado, com a sua validade."
+      ],
+      [
+        "Fornecedor cadastrado sozinho",
+        "CNPJ, inscrição estadual, endereço e contato são lidos da nota."
+      ],
+      [
+        "Trava contra nota repetida",
+        "A mesma chave de acesso não entra duas vezes no estoque."
+      ],
+      [
+        "Editar depois de importar",
+        "Percebeu um vínculo errado? Reabra a conferência da mesma nota e corrija."
+      ],
+      [
+        "Unidades livres",
+        "UN, CX, KG, FD e outras siglas são aceitas, inclusive quantidade fracionada como 2,5 kg."
+      ]
+    ]
+  }) %>
+
+  <%- include('partials/site/features', {
+    "kicker": "Não tem o XML?",
+    "title": "Importe o catálogo por planilha",
+    "text": "Para começar a usar o Kuruk ou trazer os produtos do sistema antigo, a importação por planilha cadastra e atualiza o catálogo em massa, com prévia antes de gravar.",
+    "shot": "importar-produtos",
+    "alt": "Janela de importar e exportar produtos do Kuruk",
+    "flip": false,
+    "items": [
+      [
+        "Cadastra e atualiza",
+        "O que é novo entra, o que já existe é atualizado. Linha com problema é apontada antes de qualquer gravação."
+      ],
+      [
+        "Abre no Excel",
+        "Baixe o modelo ou exporte o que já tem: o arquivo exportado é o mesmo formato que o sistema importa."
+      ]
+    ]
+  }) %>
 
   <%- include('partials/site/cta', {
     downloadUrl: downloadUrl, appVersion: appVersion,

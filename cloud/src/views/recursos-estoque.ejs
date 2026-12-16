@@ -142,6 +142,108 @@
     </div>
   </section>
 
+  <%- include('partials/site/features', {
+    "kicker": "Lotes e validade",
+    "title": "O produto que vence primeiro sai primeiro",
+    "text": "Para mercado, farmácia, padaria ou qualquer loja com perecível: cada entrada guarda lote, validade e custo, e o Kuruk mostra o que está para vencer antes de virar prejuízo.",
+    "shot": "lotes",
+    "alt": "Tela de lotes e validade do Kuruk com produtos perto do vencimento",
+    "flip": false,
+    "items": [
+      [
+        "Baixa automática por validade",
+        "A venda consome primeiro o lote com vencimento mais próximo."
+      ],
+      [
+        "Painel do que vai vencer",
+        "Escolha o prazo (7, 15, 30 dias...) e veja produto, lote, validade, saldo e custo."
+      ],
+      [
+        "Você define a regra para vencido",
+        "Só alertar, sugerir a baixa ou bloquear a venda do lote vencido."
+      ],
+      [
+        "Baixa de lote em um clique",
+        "Venceu ou estragou: dê baixa e o saldo do produto é corrigido, com registro de quem fez."
+      ],
+      [
+        "Lote vindo da nota",
+        "Se o XML do fornecedor traz lote e validade, a importação já cria os lotes."
+      ],
+      [
+        "Devolução ao lote certo",
+        "Cancelou ou devolveu a venda, a mercadoria volta para o mesmo lote de onde saiu."
+      ]
+    ]
+  }) %>
+
+  <%- include('partials/site/features', {
+    "kicker": "Importação de produtos",
+    "title": "Seu catálogo inteiro dentro do Kuruk, sem digitar um por um",
+    "text": "Traga os produtos por planilha ou direto pelo XML da nota do fornecedor. E o caminho de volta também existe: exporte o catálogo, ajuste no Excel e importe de novo.",
+    "shot": "importar-produtos",
+    "alt": "Janela de importar e exportar produtos do Kuruk: planilha, NF-e em XML e exportação",
+    "flip": true,
+    "items": [
+      [
+        "Cadastro em massa por planilha",
+        "Nome, SKU, código de barras, categoria, unidade, preço, custo, estoque mínimo e estoque inicial de uma vez."
+      ],
+      [
+        "Prévia antes de gravar",
+        "O Kuruk mostra o que é produto novo, o que será atualizado e em qual linha há erro. Só grava quando você confirma."
+      ],
+      [
+        "Atualização de preços em lote",
+        "Exporte, altere os preços no Excel e reimporte. Os produtos são atualizados, sem duplicar o catálogo."
+      ],
+      [
+        "Variações, kits e fichas técnicas",
+        "A mesma planilha leva tamanho e cor, componentes de kit, insumos da receita e grupos de adicionais."
+      ],
+      [
+        "Dados fiscais junto",
+        "NCM, CEST, CSOSN, CST e origem entram pela planilha, para preparar centenas de produtos para emitir nota."
+      ],
+      [
+        "Nota do fornecedor (XML)",
+        "Envie a NF-e e os produtos, o fornecedor, o custo e a entrada no estoque saem dela."
+      ]
+    ]
+  }) %>
+
+  <%- include('partials/site/features', {
+    "kicker": "Rastreabilidade",
+    "title": "Todo número de estoque tem uma explicação",
+    "text": "No Kuruk o saldo não é um campo que alguém digita por cima. Ele é a soma das entradas e saídas, e cada uma fica registrada.",
+    "items": [
+      [
+        "Baixa em tempo real",
+        "Venda no PDV, comanda fechada, kit e ficha técnica baixam o estoque na hora."
+      ],
+      [
+        "Custo médio ou FIFO",
+        "Escolha como o custo da mercadoria vendida é calculado. O resultado alimenta o seu DRE."
+      ],
+      [
+        "Venda sem saldo: você decide",
+        "Permita vender com estoque zerado ou bloqueie até a mercadoria entrar."
+      ],
+      [
+        "Vários códigos por produto",
+        "O código da unidade e o da caixa fechada apontam para o mesmo produto, com a conversão certa."
+      ],
+      [
+        "Etiquetas de preço e código de barras",
+        "Gere e imprima etiquetas a partir do próprio cadastro."
+      ],
+      [
+        "Mais de um computador",
+        "Com a sincronização na nuvem, as movimentações das máquinas se juntam e o saldo converge."
+      ]
+    ]
+  }) %>
+
   <%- include('partials/site/cta', {
     downloadUrl: downloadUrl, appVersion: appVersion,
     ctaTitle: 'Veja seu estoque no lugar em 15 dias',

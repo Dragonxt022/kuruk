@@ -1,0 +1,343 @@
+<%
+  /* Formulário de contato em etapas + tela de sucesso. Envia para POST /api/contact
+     (mesmos campos de sempre: tipo de negócio e interesses vão no início de `message`).
+     O rascunho fica só no navegador do visitante (localStorage) e é apagado após o envio.
+     Espera: downloadUrl. */
+%>
+<form class="form-card cw" id="contact-form" novalidate>
+  <div class="cw-flow">
+    <div class="cw-top">
+      <span class="cw-count" aria-live="polite"></span>
+      <span class="cw-time">leva menos de 1 minuto</span>
+    </div>
+    <div class="cw-bar"><i></i></div>
+
+    <div class="cw-resume" hidden>
+      <span>Guardamos o que você já tinha preenchido.</span>
+      <button type="button" data-reset>Recomeçar</button>
+    </div>
+
+    <fieldset class="cw-step" data-step>
+      <legend>Qual é o seu tipo de negócio?</legend>
+      <p class="cw-sub">É só tocar. Assim a gente já te mostra o que faz sentido.</p>
+      <div class="cw-chips" data-group="tipo" data-single>
+        <% [['🛍️','Loja'],['🛒','Mercado'],['🍔','Restaurante ou lanchonete'],['💊','Farmácia'],['🔧','Serviços'],['🦷','Clínica odontológica'],['✨','Outro']].forEach(function (o) { %>
+          <button type="button" class="cw-chip" aria-pressed="false" data-value="<%= o[1] %>"><span aria-hidden="true"><%= o[0] %></span><%= o[1] %></button>
+        <% }) %>
+      </div>
+    </fieldset>
+
+    <fieldset class="cw-step" data-step hidden>
+      <legend>O que você mais quer resolver?</legend>
+      <p class="cw-sub">Pode marcar quantos quiser.</p>
+      <div class="cw-chips" data-group="interesses">
+        <% [['⚡','Vender mais rápido no caixa'],['📦','Controlar o estoque'],['🍽️','Organizar mesas e cozinha'],['🧾','Emitir nota fiscal'],['💰','Saber se estou tendo lucro'],['🔄','Trocar de sistema']].forEach(function (o) { %>
+          <button type="button" class="cw-chip" aria-pressed="false" data-value="<%= o[1] %>"><span aria-hidden="true"><%= o[0] %></span><%= o[1] %></button>
+        <% }) %>
+      </div>
+    </fieldset>
+
+    <fieldset class="cw-step" data-step hidden>
+      <legend>Como podemos te chamar?</legend>
+      <p class="cw-sub">Para não começar a conversa com um “olá, cliente”.</p>
+      <div class="form-field">
+        <label for="cf-name">Seu nome</label>
+        <input id="cf-name" name="name" type="text" maxlength="120" autocomplete="name" placeholder="Ex.: Maria" />
+      </div>
+      <div class="form-field">
+        <label for="cf-business">Nome do seu negócio <small>opcional</small></label>
+        <input id="cf-business" name="business" type="text" maxlength="160" autocomplete="organization" placeholder="Ex.: Lanchonete da Maria" />
+      </div>
+    </fieldset>
+
+    <fieldset class="cw-step" data-step hidden>
+      <legend>Para qual WhatsApp a gente chama<span data-nome></span>?</legend>
+      <p class="cw-sub">Última etapa. Sem spam e sem compromisso.</p>
+      <div class="form-field">
+        <label for="cf-whatsapp">WhatsApp com DDD</label>
+        <input id="cf-whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="(00) 90000-0000" />
+      </div>
+      <details class="cw-more">
+        <summary>Quero deixar e-mail ou uma mensagem</summary>
+        <div class="form-field">
+          <label for="cf-email">E-mail <small>opcional</small></label>
+          <input id="cf-email" name="email" type="email" maxlength="160" autocomplete="email" placeholder="voce@suaempresa.com.br" />
+        </div>
+        <div class="form-field">
+          <label for="cf-message">Mensagem <small>opcional</small></label>
+          <textarea id="cf-message" name="message" maxlength="1600" placeholder="Conte um pouco do que você precisa"></textarea>
+        </div>
+      </details>
+    </fieldset>
+
+    <!-- Honeypot anti-bot: humanos não veem este campo -->
+    <div class="hp-field" aria-hidden="true">
+      <label for="cf-website">Website</label>
+      <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <div class="form-msg" role="alert"></div>
+    <div class="cw-nav">
+      <button type="button" class="cw-back" data-back>← Voltar</button>
+      <button type="submit" class="btn big cw-next"></button>
+    </div>
+  </div>
+
+  <div class="cw-done" hidden tabindex="-1">
+    <div class="cw-confetti" aria-hidden="true"></div>
+    <div class="cw-badge">
+      <svg viewBox="0 0 80 80" width="112" height="112" aria-hidden="true">
+        <circle class="cw-ring" cx="40" cy="40" r="35" fill="none" stroke-width="5" />
+        <path class="cw-check" d="M25 41.5 36 52 56 30" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+    <h3>Tudo certo<span data-nome></span>! 🎉</h3>
+    <p>Seu contato chegou. Agora é com a gente.</p>
+    <ol class="cw-next-steps">
+      <li class="ok"><b>Recebemos seu contato</b><span>Feito agora mesmo</span></li>
+      <li><b>Chamamos no seu WhatsApp</b><span data-fone></span></li>
+      <li><b>Mostramos o Kuruk funcionando</b><span>Com o cenário do seu negócio</span></li>
+    </ol>
+    <div class="cw-gift">
+      <strong>Não precisa esperar</strong>
+      <span>Seu teste grátis já pode começar hoje.</span>
+      <a class="btn big" href="<%= downloadUrl %>">Baixar o Kuruk grátis</a>
+      <a class="cw-link" href="/recursos">Ver tudo que o sistema faz →</a>
+    </div>
+  </div>
+</form>
+
+<style>
+  .cw { position: relative; overflow: hidden; scroll-margin-top: 90px; }
+  .cw [hidden] { display: none !important; }
+  .cw-top { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+  .cw-count { font-weight: 700; color: var(--text); }
+  .cw-bar { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; margin-bottom: 22px; }
+  .cw-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff9d3d, #ff8000); transition: width .5s cubic-bezier(.3,.9,.3,1); }
+  .cw-step { border: 0; margin: 0; padding: 0; min-width: 0; animation: cw-in .38s ease both; }
+  .cw-step legend { padding: 0; font-size: 1.35rem; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
+  .cw-sub { color: var(--muted); margin: 6px 0 20px; }
+  .cw-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cw-chip { display: inline-flex; align-items: center; gap: 9px; padding: 12px 15px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; font-size: .94rem; text-align: left; color: var(--text); background: transparent; border: 1.5px solid color-mix(in srgb, var(--text) 13%, transparent); transition: border-color .2s, background .2s, transform .2s; }
+  .cw-chip:hover { border-color: #ff8000; transform: translateY(-2px); }
+  .cw-chip:focus-visible, .cw-back:focus-visible, .cw-more summary:focus-visible { outline: 2px solid #ff8000; outline-offset: 2px; }
+  .cw-chip[aria-pressed="true"] { border-color: #ff8000; background: color-mix(in srgb, #ff8000 12%, transparent); }
+  .cw label small { font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .cw-more { margin-top: 4px; }
+  .cw-more summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: 6px 0; border-radius: 6px; }
+  .cw-more[open] summary { margin-bottom: 12px; }
+  .cw-resume { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .84rem; padding: 9px 12px; border-radius: 10px; margin-bottom: 18px; background: color-mix(in srgb, #ff8000 10%, transparent); }
+  .cw-resume button, .cw-back { font: inherit; background: none; border: 0; cursor: pointer; color: var(--muted); border-radius: 6px; }
+  .cw-resume button { text-decoration: underline; color: var(--text); }
+  .cw .form-msg:empty { display: none; }
+  .cw-nav { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+  .cw-back { padding: 10px 4px; font-weight: 600; }
+  .cw-back:hover { color: var(--text); }
+  .cw-next { flex: 1; justify-content: center; }
+  .cw-next:disabled { opacity: .6; cursor: progress; }
+  .cw-shake { animation: cw-shake .4s ease; }
+
+  .cw-done { text-align: center; outline: 0; }
+  .cw-badge { display: inline-grid; place-items: center; border-radius: 50%; margin: 6px 0 10px; animation: cw-pop .7s cubic-bezier(.2,1.5,.4,1) both, cw-glow 2.4s .9s ease-out infinite; }
+  .cw-ring { stroke: #22c55e; stroke-dasharray: 220; stroke-dashoffset: 220; transform: rotate(-90deg); transform-origin: center; animation: cw-draw .7s .15s ease forwards; }
+  .cw-check { stroke: #22c55e; stroke-dasharray: 50; stroke-dashoffset: 50; animation: cw-draw .4s .7s ease forwards; }
+  .cw-done h3 { font-size: 1.6rem; margin: 6px 0; animation: cw-in .5s .8s ease both; }
+  .cw-done > p { color: var(--muted); margin: 0 0 22px; animation: cw-in .5s .95s ease both; }
+  .cw-next-steps { list-style: none; margin: 0 0 22px; padding: 0; text-align: left; display: grid; gap: 10px; counter-reset: cw; }
+  .cw-next-steps li { counter-increment: cw; display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; align-items: center; padding: 11px 13px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); animation: cw-in .5s ease both; }
+  .cw-next-steps li:nth-child(1) { animation-delay: 1.1s; }
+  .cw-next-steps li:nth-child(2) { animation-delay: 1.3s; }
+  .cw-next-steps li:nth-child(3) { animation-delay: 1.5s; }
+  .cw-next-steps li::before { content: counter(cw); grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: color-mix(in srgb, #ff8000 14%, transparent); color: #ff8000; }
+  .cw-next-steps li.ok::before { content: '✓'; background: #22c55e; color: #fff; }
+  .cw-next-steps b { font-size: .94rem; }
+  .cw-next-steps span { font-size: .82rem; color: var(--muted); }
+  .cw-gift { display: grid; gap: 8px; padding: 18px; border-radius: 16px; background: color-mix(in srgb, #ff8000 10%, transparent); animation: cw-in .6s 1.75s ease both; }
+  .cw-gift span { font-size: .9rem; color: var(--muted); margin-bottom: 4px; }
+  .cw-gift .btn { justify-content: center; }
+  .cw-link { font-size: .88rem; font-weight: 600; padding-top: 4px; }
+  .cw-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .cw-confetti i { position: absolute; left: 50%; top: 80px; width: 9px; height: 14px; border-radius: 3px; opacity: 0; animation: cw-burst var(--t) var(--d) cubic-bezier(.15,.7,.35,1) forwards; }
+
+  @keyframes cw-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes cw-draw { to { stroke-dashoffset: 0; } }
+  @keyframes cw-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+  @keyframes cw-glow { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.35); } 70%, 100% { box-shadow: 0 0 0 26px rgba(34,197,94,0); } }
+  @keyframes cw-shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+  @keyframes cw-burst {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+    45% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+    100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 340px)) rotate(calc(var(--r) * 2)); }
+  }
+  @media (max-width: 900px) { .contact-grid > .cw { order: -1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .cw *, .cw *::before { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+    .cw-confetti { display: none; }
+  }
+</style>
+
+<script>
+  (function () {
+    var KEY = 'kuruk-contato-rascunho';
+    var form = document.getElementById('contact-form');
+    var q = function (s) { return form.querySelector(s); };
+    var all = function (s) { return Array.prototype.slice.call(form.querySelectorAll(s)); };
+    var steps = all('[data-step]'), msg = q('.form-msg'), next = q('.cw-next'), back = q('[data-back]');
+    var fields = ['name', 'business', 'whatsapp', 'email', 'message'];
+    var cur = 0, sending = false, timer = null;
+    var input = function (n) { return form.elements.namedItem(n); };
+    var val = function (n) { return input(n).value.trim(); };
+    var picked = function (g) {
+      return all('[data-group="' + g + '"] [aria-pressed="true"]').map(function (b) { return b.dataset.value; });
+    };
+
+    function save() {
+      var d = { step: cur, tipo: picked('tipo'), interesses: picked('interesses') };
+      fields.forEach(function (f) { d[f] = input(f).value; });
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+    }
+    function mask(v) {
+      if (/^\s*\+/.test(v)) return v;
+      var d = v.replace(/\D/g, '').slice(0, 11);
+      if (d.length < 3) return d;
+      var cut = d.length > 10 ? 7 : 6;
+      return '(' + d.slice(0, 2) + ') ' + d.slice(2, cut) + (d.length > cut ? '-' + d.slice(cut) : '');
+    }
+    function nomes() {
+      var n = val('name').split(/\s+/)[0];
+      all('[data-nome]').forEach(function (el) { el.textContent = n ? ', ' + n : ''; });
+    }
+    function show(i, focus) {
+      cur = i;
+      steps.forEach(function (s, k) { s.hidden = k !== i; });
+      q('.cw-count').textContent = 'Etapa ' + (i + 1) + ' de ' + steps.length;
+      q('.cw-bar i').style.width = ((i + 1) / steps.length * 100) + '%';
+      back.hidden = i === 0;
+      var vazio = (i === 0 && !picked('tipo').length) || (i === 1 && !picked('interesses').length);
+      next.textContent = i === steps.length - 1 ? 'Quero ser contatado' : vazio ? 'Pular' : 'Continuar →';
+      msg.textContent = ''; msg.className = 'form-msg';
+      nomes();
+      var f = steps[i].querySelector('input');
+      if (focus && f) f.focus({ preventScroll: true });
+    }
+    function fail(text, step, field) {
+      if (step !== cur) show(step);
+      msg.textContent = text; msg.className = 'form-msg err';
+      if (field) {
+        var el = input(field);
+        if (el.closest('details')) el.closest('details').open = true;
+        el.focus();
+        el.classList.remove('cw-shake'); void el.offsetWidth; el.classList.add('cw-shake');
+      }
+      return false;
+    }
+    function valid(i) {
+      if (i === 2 && val('name').length < 2) return fail('Escreva seu nome para continuar.', 2, 'name');
+      if (i === 3) {
+        if (val('whatsapp').replace(/\D/g, '').length < 10) return fail('Confira o WhatsApp: precisa do DDD e do número.', 3, 'whatsapp');
+        if (val('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) return fail('Esse e-mail parece incompleto. Corrija ou deixe em branco.', 3, 'email');
+      }
+      return true;
+    }
+    function celebrate() {
+      q('.cw-flow').hidden = true;
+      q('[data-fone]').textContent = 'No ' + val('whatsapp') + ', em horário comercial';
+      var done = q('.cw-done'), box = q('.cw-confetti');
+      done.hidden = false;
+      var cores = ['#ff8000', '#ffb020', '#22c55e', '#3b82f6', '#ec4899'];
+      for (var k = 0; k < 70; k++) {
+        var p = document.createElement('i');
+        p.style.background = cores[k % cores.length];
+        p.style.setProperty('--x', (Math.random() * 520 - 260) + 'px');
+        p.style.setProperty('--y', (Math.random() * 260 - 90) + 'px');
+        p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+        p.style.setProperty('--t', (1.6 + Math.random() * 1.3) + 's');
+        p.style.setProperty('--d', (.55 + Math.random() * .25) + 's');
+        box.appendChild(p);
+      }
+      setTimeout(function () { box.textContent = ''; }, 4200);
+      done.focus({ preventScroll: true });
+      form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+    async function send() {
+      for (var i = 0; i < steps.length; i++) if (!valid(i)) return;
+      var extra = [], t = picked('tipo'), it = picked('interesses');
+      if (t.length) extra.push('Tipo de negócio: ' + t[0]);
+      if (it.length) extra.push('Quer resolver: ' + it.join(', '));
+      if (val('message')) extra.push(val('message'));
+      var data = { website: input('website').value, message: extra.join('\n') };
+      ['name', 'business', 'whatsapp', 'email'].forEach(function (f) { data[f] = val(f); });
+      sending = true; next.disabled = true; next.textContent = 'Enviando…';
+      var erro = '';
+      try {
+        var res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        var json = await res.json().catch(function () { return {}; });
+        if (!res.ok || !json.ok) erro = json.error || 'Não foi possível enviar agora. Tente novamente em instantes.';
+      } catch (e) {
+        erro = 'Sem conexão com o servidor. Suas respostas estão guardadas, tente de novo em instantes.';
+      }
+      sending = false; next.disabled = false;
+      if (erro) { show(cur); fail(erro, cur); return; }
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      celebrate();
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (sending) return;
+      clearTimeout(timer);
+      if (cur === steps.length - 1) return void send();
+      if (!valid(cur)) return;
+      show(cur + 1, true); save();
+    });
+    back.addEventListener('click', function () {
+      if (sending) return;
+      clearTimeout(timer); show(cur - 1, true); save();
+    });
+    form.addEventListener('click', function (e) {
+      var b = e.target.closest('.cw-chip');
+      if (!b) return;
+      var group = b.parentElement, on = b.getAttribute('aria-pressed') !== 'true';
+      if ('single' in group.dataset) Array.prototype.forEach.call(group.children, function (c) { c.setAttribute('aria-pressed', 'false'); });
+      b.setAttribute('aria-pressed', String(on));
+      show(cur); save();
+      if ('single' in group.dataset && on) {
+        clearTimeout(timer);
+        timer = setTimeout(function () { show(1); save(); }, 320);
+      }
+    });
+    form.addEventListener('input', function (e) {
+      if (e.target.name === 'whatsapp' && !(e.inputType || '').startsWith('delete')) e.target.value = mask(e.target.value);
+      msg.textContent = ''; msg.className = 'form-msg';
+      save();
+    });
+    q('[data-reset]').addEventListener('click', function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      form.reset();
+      all('.cw-chip').forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+      q('.cw-resume').hidden = true;
+      show(0);
+    });
+
+    var start = 0;
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d) {
+        fields.forEach(function (f) { if (typeof d[f] === 'string') input(f).value = d[f]; });
+        ['tipo', 'interesses'].forEach(function (g) {
+          all('[data-group="' + g + '"] .cw-chip').forEach(function (c) {
+            c.setAttribute('aria-pressed', String((d[g] || []).indexOf(c.dataset.value) >= 0));
+          });
+        });
+        start = Math.min(Math.max(d.step | 0, 0), steps.length - 1);
+        var tem = start > 0 || picked('tipo').length || fields.some(function (f) { return val(f); });
+        q('.cw-resume').hidden = !tem;
+      }
+    } catch (e) {}
+    show(start);
+  })();
+</script>

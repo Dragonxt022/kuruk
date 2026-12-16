@@ -1,0 +1,37 @@
+<%
+  /* Seção de funcionalidades das páginas de recurso.
+     Espera: kicker, title, text, items ([[título, descrição], ...]).
+     Opcionais: shot + alt (coloca o print ao lado do texto) e flip (print à esquerda). */
+  var _shot = typeof shot !== 'undefined' ? shot : '';
+  var _alt = typeof alt !== 'undefined' ? alt : '';
+  var _flip = typeof flip !== 'undefined' && flip;
+%>
+<section>
+  <div class="wrap">
+    <% if (_shot) { %>
+      <div class="two-col<%= _flip ? ' flip' : '' %>">
+        <% if (_flip) { %><%- include('shot', { name: _shot, alt: _alt }) %><% } %>
+        <div>
+          <div class="kicker"><%= kicker %></div>
+          <h2><%= title %></h2>
+          <p style="color:var(--muted); font-size:1.05rem"><%= text %></p>
+        </div>
+        <% if (!_flip) { %><%- include('shot', { name: _shot, alt: _alt }) %><% } %>
+      </div>
+    <% } else { %>
+      <div class="center">
+        <div class="kicker"><%= kicker %></div>
+        <h2><%= title %></h2>
+        <p><%= text %></p>
+      </div>
+    <% } %>
+    <div class="detail-grid"<% if (_shot) { %> style="margin-top:28px"<% } %>>
+      <% items.forEach(function (it) { %>
+        <div class="detail-item">
+          <h3><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> <%= it[0] %></h3>
+          <p><%= it[1] %></p>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>

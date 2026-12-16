@@ -127,6 +127,100 @@
     </div>
   </section>
 
+  <%- include('partials/site/features', {
+    "kicker": "O fechamento",
+    "title": "\"Essa parte é minha.\" Dividir a conta sem calculadora",
+    "text": "Marque os itens de cada pessoa e o Kuruk cria uma comanda nova só com eles. O que já estava na cozinha acompanha o item, e cada conta fecha com a sua forma de pagamento.",
+    "shot": "comanda-dividir",
+    "alt": "Janela de divisão de comanda do Kuruk com os itens da mesa para selecionar",
+    "flip": false,
+    "items": [
+      [
+        "Divisão por item",
+        "Selecione o que cada um consumiu e separe em outra comanda."
+      ],
+      [
+        "Comandas sem mesa",
+        "A conta separada continua visível abaixo do mapa de mesas e pode ser vinculada a uma mesa depois."
+      ],
+      [
+        "Pedir a conta",
+        "O garçom marca a mesa como \"quer pagar\" e ela se destaca no mapa para o caixa."
+      ],
+      [
+        "Comanda vira venda",
+        "Ao fechar, baixa o estoque, entra no caixa e no financeiro, e libera a mesa. Ninguém redigita nada."
+      ]
+    ]
+  }) %>
+
+  <%- include('partials/site/features', {
+    "kicker": "O salão inteiro em uma tela",
+    "title": "Você bate o olho e sabe como está a noite",
+    "text": "O mapa mostra quais mesas estão livres, quais estão ocupadas, há quanto tempo e quanto cada uma já consumiu. Funciona no computador do caixa e no celular do garçom.",
+    "items": [
+      [
+        "Tempo e valor por mesa",
+        "Cada mesa ocupada mostra os minutos desde a abertura e o total parcial."
+      ],
+      [
+        "Filtros do serviço",
+        "Ocupadas, quer pagar, pedido pronto e livres, cada um com o seu contador."
+      ],
+      [
+        "Aviso de pedido pronto",
+        "A cozinha marcou pronto, o aparelho do garçom toca. Você escolhe o som."
+      ],
+      [
+        "Garçom no celular",
+        "Abra o Kuruk no celular pela rede da loja e lance o pedido ao lado do cliente."
+      ],
+      [
+        "Para viagem, item por item",
+        "A mesa come aqui mas vai levar uma pizza? Marque só aquele item como viagem."
+      ],
+      [
+        "Histórico das mesas",
+        "Consulte aberturas, fechamentos e os itens lançados em cada mesa."
+      ],
+      [
+        "Mesas ou balcão",
+        "Gere as mesas em sequência de uma vez, ou use o mesmo recurso como comandas de balcão."
+      ],
+      [
+        "QR code na mesa",
+        "No plano Diamante, o cliente pede pelo celular e o garçom confirma antes de o pedido ir para a cozinha."
+      ]
+    ]
+  }) %>
+
+  <%- include('partials/site/features', {
+    "kicker": "Controle da produção",
+    "title": "Você decide o que vai para a cozinha e para qual estação",
+    "text": "Nem tudo que se vende precisa ser preparado. Escolha os produtos que geram pedido, a estação de cada um e o tempo estimado, e a tela da cozinha fica só com o que interessa.",
+    "shot": "roteamento",
+    "alt": "Tela do Kuruk para escolher quais produtos vão para a cozinha, com estação e tempo de preparo",
+    "flip": true,
+    "items": [
+      [
+        "Alarme até visualizar",
+        "O som do pedido novo continua tocando até alguém na cozinha confirmar que viu."
+      ],
+      [
+        "Errou o toque? Volta",
+        "Qualquer item ou pedido pode voltar uma etapa, sem chamar o suporte."
+      ],
+      [
+        "Observação em destaque",
+        "\"Sem cebola\" e \"ao ponto\" aparecem em vermelho no card do pedido."
+      ],
+      [
+        "Cancelamento avisado",
+        "Se o pedido for cancelado, a cozinha ouve um som próprio e vê o aviso na tela."
+      ]
+    ]
+  }) %>
+
   <%- include('partials/site/cta', {
     downloadUrl: downloadUrl, appVersion: appVersion,
     ctaTitle: 'Coloque o seu salão no Kuruk',
