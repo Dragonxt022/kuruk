@@ -147,7 +147,7 @@
             <td class="muted" x-text="p.category ?? '—'"></td>
             <td x-text="brl(p.price_cents)"></td>
             <td class="muted" x-text="brl(p.cost_cents)"></td>
-            <td :style="p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 ? 'color:var(--danger);font-weight:700' : ''" x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? p.stock_qty : '—'"></td>
+            <td :style="p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 ? 'color:var(--danger);font-weight:700' : ''" x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? fmtQty(p.stock_qty) : '—'"></td>
             <td class="muted" x-text="p.unit"></td>
             <td @click.stop style="width:1%">
               <% if (user.permissions.has('commercial.products.edit')) { %>

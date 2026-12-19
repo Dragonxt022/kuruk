@@ -85,7 +85,7 @@
               <div class="ps-card-info">
                 <span class="ps-card-unit">Un: <strong x-text="p.unit"></strong></span>
                 <span class="ps-card-stock" :class="{ 'ps-stock-low': p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= (p.min_stock || 0) }">
-                  Est: <strong x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? p.stock_qty : '—'"></strong>
+                  Est: <strong x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? fmtQty(p.stock_qty) : '—'"></strong>
                 </span>
               </div>
               <div class="ps-card-price" x-text="brl(p.price_cents)"></div>
@@ -117,7 +117,7 @@
                 <span class="ps-list-cat" x-text="p.category || 'Sem categoria'"></span>
                 <span class="ps-list-unit">Un: <strong x-text="p.unit"></strong></span>
                 <span class="ps-list-stock" :class="{ 'ps-stock-low': p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= (p.min_stock || 0) }">
-                  Est: <strong x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? p.stock_qty : '—'"></strong>
+                  Est: <strong x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? fmtQty(p.stock_qty) : '—'"></strong>
                 </span>
               </div>
             </div>
@@ -251,7 +251,7 @@
             <div class="ps-cart-line-info">
               <div class="ps-cart-line-name" x-text="item.name"></div>
               <div class="ps-cart-line-meta">
-                <span x-text="item.qty + ' ' + item.unit"></span>
+                <span x-text="fmtQty(item.qty) + ' ' + item.unit"></span>
                 <span x-text="'× ' + brl(item.unitCostCents)"></span>
               </div>
             </div>
@@ -461,7 +461,7 @@
                   <template x-for="(i, idx) in historyForm.items" :key="idx">
                     <tr>
                       <td x-text="i.name"></td>
-                      <td class="text-right" x-text="i.qty"></td>
+                      <td class="text-right" x-text="fmtQty(i.qty)"></td>
                       <td class="text-right muted" x-text="brl(i.unitCostCents)"></td>
                       <td class="text-right"><strong x-text="brl(Math.round(i.qty * i.unitCostCents))"></strong></td>
                       <td class="text-right">

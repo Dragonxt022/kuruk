@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 import { audit } from '../../core/audit/service';
+import { kitItemRepository } from '../commercial/repositories/KitRepository';
 import { broadcastReadyAlert } from '../../core/ready-alerts/events';
 import { findReadyAlert } from '../../core/ready-alerts/service';
 import { getService, hasService } from '../../core/services/registry';
@@ -141,6 +142,19 @@ function syncDeliveryStatus(
 }
 
 /**
+ * Combo não é roteado, as peças dele são: "Combo pastel + refri" vira "Pastel" na fritadeira.
+ * Combo que tem roteamento próprio, ou nenhuma peça de cozinha, segue como está.
+ */
+function expandKitItems(items: NotifyOrderItem[], isRouted: (productId: number) => boolean): NotifyOrderItem[] {
+  return items.flatMap((item) => {
+    if (isRouted(item.productId)) return [item];
+    const parts = (kitItemRepository.findComponentsByProduct(item.productId) as { id: number; name: string; compQty: number }[])
+      .filter((c) => isRouted(c.id));
+    return parts.length ? parts.map((c) => ({ ...item, productId: c.id, name: c.name, qty: item.qty * c.compQty })) : [item];
+  });
+}
+
+/**
  * Cria ticket com os itens roteados para a cozinha. Devolve quantos itens geraram
  * produção e o maior tempo estimado entre eles (para o garçom poder dizer ao cliente
  * "pronto em ~X min") — produtos fora do roteamento são ignorados silenciosamente
@@ -154,19 +168,22 @@ export function notifyOrder(
     tableLabel?: string;
     serviceType?: KitchenServiceType;
     items: NotifyOrderItem[];
+    /** Mesa e envio pelo PDV mandam o combo fechado; na venda os componentes já vêm separados. */
+    expandKits?: boolean;
   },
 ): { items: number; maxEstimatedMinutes: number | null; unrouted: { name: string; qty: number }[] } {
   const routingRows = kitchenRoutingRepository.findAllActive() as
     { product_id: number; station: string | null; estimated_minutes: number | null }[];
   const routing = new Map(routingRows.map((r) => [r.product_id, r]));
+  const items = params.expandKits ? expandKitItems(params.items, (id) => routing.has(id)) : params.items;
   // Produto fora do roteamento NÃO é produzido — mas quem mandou o pedido precisa saber
   // que ele ficou de fora. Antes era silencioso: a cozinha recebia o pedido "faltando" e
   // o garçom via "enviado com sucesso", sem pista de que o item nunca foi produzido.
-  const unrouted = params.items
+  const unrouted = items
     .filter((i) => !routing.has(i.productId))
     .map((i) => ({ name: i.name, qty: i.qty }));
   if (!routingRows.length) return { items: 0, maxEstimatedMinutes: null, unrouted };
-  const matched = params.items.filter((i) => routing.has(i.productId));
+  const matched = items.filter((i) => routing.has(i.productId));
   if (!matched.length) return { items: 0, maxEstimatedMinutes: null, unrouted };
   const maxEstimate = Math.max(0, ...matched.map((i) => routing.get(i.productId)?.estimated_minutes ?? 0));
   const ticketUuid = randomUUID();
@@ -626,16 +643,28 @@ export function adoptSaleDraft(draftId: number, saleId: number): number {
  * o próprio ticket é cancelado via recalc.
  */
 export function voidComandaItem(req: Request, comandaItemId: number): void {
-  const link = kitchenTicketItemRepository.rawOne(
-    'SELECT id, ticket_id, status FROM kitchen_ticket_items WHERE comanda_item_id = ? AND deleted_at IS NULL',
+  for (const link of linkedTicketItems(comandaItemId)) {
+    // Já em preparo: o que saiu pra produção não desaparece da tela da cozinha silenciosamente.
+    if (link.status !== 'pendente') continue;
+    kitchenTicketItemRepository.softDelete(link.id);
+    audit(req, 'anular_item_cozinha', 'kitchen_ticket_item', link.id, null, { comandaItemId });
+    recalcTicketStatus(req, link.ticket_id);
+  }
+}
+
+/** Linhas do ticket geradas por um item da comanda: uma, ou uma por peça quando é combo. */
+function linkedTicketItems(comandaItemId: number): { id: number; ticket_id: number; status: string; perUnit: number }[] {
+  return kitchenTicketItemRepository.raw(
+    `SELECT kti.id, kti.ticket_id, kti.status,
+            CASE WHEN kti.product_id = ci.product_id THEN 1 ELSE COALESCE(
+              (SELECT ki.qty FROM kit_items ki WHERE ki.kit_product_id = ci.product_id
+                  AND ki.component_product_id = kti.product_id AND ki.deleted_at IS NULL LIMIT 1), 1) END AS perUnit
+       FROM kitchen_ticket_items kti
+       JOIN kitchen_tickets kt ON kt.id = kti.ticket_id AND kt.deleted_at IS NULL AND kt.status <> 'cancelado'
+       JOIN comanda_items ci ON ci.id = kti.comanda_item_id
+      WHERE kti.comanda_item_id = ? AND kti.deleted_at IS NULL`,
     comandaItemId,
-  ) as { id: number; ticket_id: number; status: string } | undefined;
-  // Sem vínculo (ticket criado antes da migração / venda direta) ou já em preparo:
-  // o que saiu pra produção não desaparece da tela da cozinha silenciosamente.
-  if (!link || link.status !== 'pendente') return;
-  kitchenTicketItemRepository.softDelete(link.id);
-  audit(req, 'anular_item_cozinha', 'kitchen_ticket_item', link.id, null, { comandaItemId });
-  recalcTicketStatus(req, link.ticket_id);
+  ) as { id: number; ticket_id: number; status: string; perUnit: number }[];
 }
 
 /**
@@ -645,21 +674,27 @@ export function voidComandaItem(req: Request, comandaItemId: number): void {
  *
  * Devolve o que aconteceu para a tela do garçom não prometer o que a cozinha não viu.
  */
-export type KitchenNoteSync = 'nao_enviado' | 'atualizado' | 'ja_em_producao';
+export type KitchenItemSync = 'nao_enviado' | 'atualizado' | 'ja_em_producao';
 
-export function syncItemNotes(req: Request, comandaItemId: number, notes: string | null): KitchenNoteSync {
-  const link = kitchenTicketItemRepository.rawOne(
-    'SELECT id, status FROM kitchen_ticket_items WHERE comanda_item_id = ? AND deleted_at IS NULL',
-    comandaItemId,
-  ) as { id: number; status: string } | undefined;
-  if (!link) return 'nao_enviado';
-  if (link.status !== 'pendente') return 'ja_em_producao';
-  kitchenTicketItemRepository.rawRun(
-    "UPDATE kitchen_ticket_items SET notes = ?, updated_at = datetime('now') WHERE id = ?",
-    notes, link.id,
-  );
-  audit(req, 'editar_obs_item_cozinha', 'kitchen_ticket_item', link.id, null, { comandaItemId, notes });
-  return 'atualizado';
+export function syncItemNotes(req: Request, comandaItemId: number, notes: string | null): KitchenItemSync {
+  return syncTicketItem(req, comandaItemId, { notes });
+}
+
+/** Quantidade ou complementos mudaram depois do envio: mesma regra da observação. */
+export function syncTicketItem(
+  req: Request,
+  comandaItemId: number,
+  changes: { notes?: string | null; qty?: number; complements?: string | null },
+): KitchenItemSync {
+  const links = linkedTicketItems(comandaItemId);
+  if (!links.length) return 'nao_enviado';
+  for (const link of links) {
+    if (link.status !== 'pendente') continue;
+    const patch = changes.qty === undefined ? changes : { ...changes, qty: changes.qty * link.perUnit };
+    kitchenTicketItemRepository.update(link.id, patch);
+    audit(req, 'editar_item_cozinha', 'kitchen_ticket_item', link.id, null, { comandaItemId, ...patch });
+  }
+  return links.some((l) => l.status !== 'pendente') ? 'ja_em_producao' : 'atualizado';
 }
 
 function recalcTicketStatus(

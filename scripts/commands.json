@@ -393,6 +393,10 @@
     "description": "QA E2E (Playwright): observação do item — sugestões, janela e cozinha",
     "run": "node scripts/test-isolated.js src/tests/e2e/observacao-inteligente.ts"
   },
+  "test:e2e:doce-mania": {
+    "description": "QA E2E (Playwright): um dia inteiro de uma sorveteria — balcão, mesa, cozinha, estoque e caixa",
+    "run": "node scripts/test-isolated.js src/tests/e2e/simulacao-doce-mania.ts"
+  },
   "test:e2e:caixa": {
     "description": "QA E2E (Playwright): caixa — abrir, suprimento, sangria e fechamento",
     "run": "node scripts/test-isolated.js src/tests/e2e/financeiro-caixa.ts"

@@ -4,7 +4,7 @@ import { getService, hasService } from '../../core/services/registry';
 import { audit } from '../../core/audit/service';
 import type { CommercialPricingService } from '../commercial/setup';
 import type { FoodserviceKitchenService } from '../foodservice/setup';
-import type { KitchenNoteSync } from '../foodservice/kitchen';
+import type { KitchenItemSync } from '../foodservice/kitchen';
 import { resetNoteModel } from './noteSuggestions';
 import type { StoreSalesService } from '../store/setup';
 import type { SaleInput, SalePaymentInput } from '../store/sales';
@@ -75,6 +75,12 @@ function resolveLineUnitPrice(
     if (complementCents != null) return complementCents;
   }
   return pricing.resolvePrice(productId, qty, comanda.customer_id).unitCents;
+}
+
+/** Peso e volume com 3 casas, a precisão da venda: sem isto a mesa e o caixa diferem em centavos. */
+function normalizeQty(productId: number, qty: number): number {
+  const p = comandaRepository.rawOne('SELECT unit FROM products WHERE id = ?', productId) as { unit: string | null } | undefined;
+  return ['kg', 'g', 'L', 'ml'].includes(String(p?.unit ?? '').trim()) ? Math.round(qty * 1000) / 1000 : qty;
 }
 
 export function openComanda(
@@ -156,17 +162,19 @@ export function addItem(req: Request, comandaId: number, params: AddItemParams):
   if (product.product_type === 'variante' && product.parent_product_id === null) {
     return { ok: false, error: `"${product.name}" tem variações — escolha a variação (tamanho, cor etc.).` };
   }
+  const qty = normalizeQty(product.id, params.qty);
+  if (!(qty > 0)) return { ok: false, error: 'Quantidade deve ser positiva.' };
   const pricing = getService<CommercialPricingService>('commercial.pricing');
   const unitPriceCents = params.unitPriceCents != null && Number.isFinite(Number(params.unitPriceCents))
     ? Math.max(0, Math.round(Number(params.unitPriceCents)))
     : resolveLineUnitPrice(
-        pricing, comanda, product.id, params.qty, params.lineGroupUuid ?? null,
+        pricing, comanda, product.id, qty, params.lineGroupUuid ?? null,
       );
   const itemId = comandaItemRepository.create({
     comanda_id: comandaId,
     product_id: product.id,
     product_name: product.name,
-    qty: params.qty,
+    qty,
     unit_price_cents: unitPriceCents,
     notes: params.notes ?? null,
     line_group_uuid: params.lineGroupUuid ?? null,
@@ -177,7 +185,7 @@ export function addItem(req: Request, comandaId: number, params: AddItemParams):
     uuid: randomUUID(),
     origin_machine: req.headers['x-machine'] ?? null,
   });
-  audit(req, 'adicionar_item_comanda', 'comanda_item', itemId, null, { comandaId, productId: product.id, qty: params.qty, unitPriceCents });
+  audit(req, 'adicionar_item_comanda', 'comanda_item', itemId, null, { comandaId, productId: product.id, qty, unitPriceCents });
   // NÃO avisa a cozinha aqui: enquanto o garçom está montando o pedido o cliente pode
   // desistir ou trocar. A cozinha só recebe quando ele aperta "Enviar p/ cozinha"
   // (sendToKitchen abaixo). Venda direta no PDV continua avisando na hora — ali o
@@ -252,7 +260,7 @@ export function sendToKitchen(
   let result: { items: number; maxEstimatedMinutes: number | null; unrouted: { name: string; qty: number }[] };
   try {
     result = kitchen.notifyOrder(req, {
-      sourceType: 'comanda', sourceId: comandaId,
+      sourceType: 'comanda', sourceId: comandaId, expandKits: true,
       tableLabel,
       serviceType: allTakeaway ? 'viagem' : 'local',
       items: pending.map((i, idx) => ({
@@ -277,11 +285,29 @@ export function sendToKitchen(
 }
 
 /**
- * Observação por item DEPOIS de lançado: na tela o garçom clica no nome do item e
- * escreve/ajusta a observação num modal. Vazio remove. Enquanto o item ainda não foi
- * pra produção, a mudança espelha no ticket da cozinha (syncItemNotes).
+ * Espelha na cozinha a quantidade do item e os complementos do pedido dele. O ticket guarda
+ * um retrato do envio: sem isto, trocar 3 por 2 (ou tirar a granola) depois de enviar
+ * deixava a cozinha preparando o pedido antigo.
  */
-export function updateItemQty(req: Request, comandaId: number, itemId: number, qty: number): { ok: true } | { ok: false; error: string } {
+function mirrorLineToKitchen(req: Request, comandaId: number, itemId: number, lineGroupUuid: string | null): KitchenItemSync {
+  if (!hasService('foodservice.kitchen')) return 'nao_enviado';
+  const kitchen = getService<FoodserviceKitchenService>('foodservice.kitchen');
+  const items = comandaItemRepository.listActiveByComanda(comandaId) as unknown as ComandaItemRow[];
+  const own = items.find((i) => i.id === itemId);
+  const results = own ? [kitchen.syncTicketItem(req, itemId, { qty: own.qty })] : [];
+  const baseId = lineGroupUuid ? comandaItemRepository.lineGroupBaseId(comandaId, lineGroupUuid) : null;
+  if (baseId != null && baseId !== itemId) {
+    const base = attachComplements(items, (i) => i.productName ?? String(i.productId)).find((i) => i.id === baseId);
+    if (base) {
+      results.push(kitchen.syncTicketItem(req, baseId, { complements: base.complements?.join(', ') ?? null }));
+    }
+  }
+  // O aviso que importa é o pior: alguma parte já está sendo feita do jeito antigo.
+  return results.find((r) => r === 'ja_em_producao') ?? results.find((r) => r === 'atualizado') ?? 'nao_enviado';
+}
+
+/** Muda a quantidade de um item lançado e devolve se a cozinha ficou sabendo. */
+export function updateItemQty(req: Request, comandaId: number, itemId: number, qty: number): { ok: true; kitchen: KitchenItemSync } | { ok: false; error: string } {
   assertAuth(req);
   const comanda = comandaRepository.findOpen(comandaId) as ComandaRow | undefined;
   if (!comanda) return { ok: false, error: 'Comanda nao encontrada.' };
@@ -290,6 +316,7 @@ export function updateItemQty(req: Request, comandaId: number, itemId: number, q
     { id: number; voided_at: string | null; product_id: number; line_group_uuid: string | null } | undefined;
   if (!item) return { ok: false, error: 'Item nao encontrado.' };
   if (item.voided_at) return { ok: false, error: 'Item ja foi anulado.' };
+  qty = normalizeQty(item.product_id, qty);
   if (!(qty > 0)) return { ok: false, error: 'Quantidade deve ser positiva.' };
   const pricing = getService<CommercialPricingService>('commercial.pricing');
   const unitPriceCents = resolveLineUnitPrice(
@@ -298,10 +325,19 @@ export function updateItemQty(req: Request, comandaId: number, itemId: number, q
   comandaItemRepository.update(itemId, { qty, unit_price_cents: unitPriceCents });
   audit(req, 'editar_qtd_item_comanda', 'comanda_item', itemId, null, { qty, unitPriceCents });
   comandaRepository.setReadyForPayment(comandaId, false);
-  return { ok: true };
+  let kitchen: KitchenItemSync = 'nao_enviado';
+  try {
+    kitchen = mirrorLineToKitchen(req, comandaId, itemId, item.line_group_uuid);
+  } catch { /* best-effort: a conta já está certa */ }
+  return { ok: true, kitchen };
 }
 
-export function updateItemNotes(req: Request, comandaId: number, itemId: number, notes: string | null): { ok: true; kitchen: KitchenNoteSync } | { ok: false; error: string } {
+/**
+ * Observação por item DEPOIS de lançado: na tela o garçom clica no nome do item e
+ * escreve/ajusta a observação num modal. Vazio remove. Enquanto o item ainda não foi
+ * pra produção, a mudança espelha no ticket da cozinha (syncItemNotes).
+ */
+export function updateItemNotes(req: Request, comandaId: number, itemId: number, notes: string | null): { ok: true; kitchen: KitchenItemSync } | { ok: false; error: string } {
   assertAuth(req);
   const comanda = comandaRepository.findOpen(comandaId) as ComandaRow | undefined;
   if (!comanda) return { ok: false, error: 'Comanda nao encontrada.' };
@@ -313,7 +349,7 @@ export function updateItemNotes(req: Request, comandaId: number, itemId: number,
   comandaItemRepository.update(itemId, { notes: clean });
   audit(req, 'editar_obs_item_comanda', 'comanda_item', itemId, null, { notes: clean });
   resetNoteModel();
-  let kitchen: KitchenNoteSync = 'nao_enviado';
+  let kitchen: KitchenItemSync = 'nao_enviado';
   try {
     if (hasService('foodservice.kitchen')) {
       kitchen = getService<FoodserviceKitchenService>('foodservice.kitchen').syncItemNotes(req, itemId, clean);
@@ -386,6 +422,8 @@ export function voidItem(
       if (hasService('foodservice.kitchen')) {
         const kitchen = getService<FoodserviceKitchenService>('foodservice.kitchen');
         for (const id of ids) kitchen.voidComandaItem(req, id);
+        // Saiu só um complemento: o pedido principal continua na cozinha, sem ele.
+        if (item.line_group_uuid) mirrorLineToKitchen(req, comandaId, itemId, item.line_group_uuid);
       }
     } catch { /* best-effort */ }
   }

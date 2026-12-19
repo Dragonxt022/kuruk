@@ -78,6 +78,9 @@
     <tr><th>Vendas</th><td><%= report.totals.vendas %></td><th>Subtotal</th><td><%= brl(report.totals.total_cents + report.totals.discount_cents - report.totals.surcharge_cents) %></td></tr>
     <tr><th>Descontos</th><td><%= brl(report.totals.discount_cents) %></td><th>Acréscimos</th><td><%= brl(report.totals.surcharge_cents) %></td></tr>
     <tr><th>Taxas (maquininha)</th><td><%= brl(report.totals.fee_cents) %></td><th>Total vendido</th><td><strong><%= brl(report.totals.total_cents) %></strong></td></tr>
+    <% if (report.totals.returned_cents > 0) { %>
+    <tr><th>Devoluções</th><td><%= brl(report.totals.returned_cents) %></td><th>Vendido menos devoluções</th><td><strong><%= brl(report.totals.total_cents - report.totals.returned_cents) %></strong></td></tr>
+    <% } %>
   </table>
 
   <h2>Por forma de pagamento</h2>
@@ -96,7 +99,7 @@
     <thead><tr><th>Produto</th><th class="right">Qtd.</th><th class="right">Total</th></tr></thead>
     <tbody>
       <% report.topProducts.forEach(function (p) { %>
-        <tr><td><%= p.product_name %></td><td class="right"><%= p.qty %></td><td class="right"><%= brl(p.total_cents) %></td></tr>
+        <tr><td><%= p.product_name %></td><td class="right"><%= fmtQty(p.qty) %></td><td class="right"><%= brl(p.total_cents) %></td></tr>
       <% }) %>
       <% if (!report.topProducts.length) { %><tr><td colspan="3" class="muted">Nenhum produto vendido neste caixa.</td></tr><% } %>
     </tbody>

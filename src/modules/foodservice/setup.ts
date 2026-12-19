@@ -9,6 +9,7 @@ import {
   notifyOrder,
   readyTicketCountByComanda,
   syncItemNotes,
+  syncTicketItem,
   voidComandaItem,
 } from './kitchen';
 import { kitchenRoutingRepository, kitchenTicketItemRepository } from './repositories/KitchenRepository';
@@ -33,6 +34,8 @@ export interface FoodserviceKitchenService {
   findStatusByComandaItemIds: (comandaItemIds: number[]) => { comandaItemId: number; status: string }[];
   /** Observação do item da comanda mudou: espelha no ticket enquanto pendente. */
   syncItemNotes: typeof syncItemNotes;
+  /** Quantidade ou complementos mudaram: espelha no ticket enquanto pendente. */
+  syncTicketItem: typeof syncTicketItem;
   /** Tickets 'pronto' por comanda — a grade de mesas sinaliza "pedido pronto" na mesa. */
   readyTicketCountByComanda: typeof readyTicketCountByComanda;
   /** Pedido do marketplace vira ticket com os itens textuais (sem roteamento por produto). */
@@ -43,7 +46,7 @@ export interface FoodserviceKitchenService {
 
 export default function setup(): void {
   registerService('foodservice.kitchen', {
-    notifyOrder, cancelTicketsForSource, adoptSaleDraft, voidComandaItem, syncItemNotes, readyTicketCountByComanda, moveComandaItemTickets,
+    notifyOrder, cancelTicketsForSource, adoptSaleDraft, voidComandaItem, syncItemNotes, syncTicketItem, readyTicketCountByComanda, moveComandaItemTickets,
     followComandaTickets,
     notifyDeliveryOrder, hasOpenDeliveryTickets,
     findSentComandaItemIds: (ids) => kitchenTicketItemRepository.findSentComandaItemIds(ids),

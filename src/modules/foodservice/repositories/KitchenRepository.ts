@@ -17,8 +17,13 @@ export class KitchenRoutingRepository extends BaseRepository {
     if (!ids.length) return [];
     const ph = ids.map(() => '?').join(',');
     return (this.raw(
-      `SELECT DISTINCT product_id FROM kitchen_routing WHERE product_id IN (${ph}) AND deleted_at IS NULL`,
-      ...ids,
+      `SELECT DISTINCT product_id FROM kitchen_routing WHERE product_id IN (${ph}) AND deleted_at IS NULL
+       UNION
+       -- combo com peça de cozinha também passa pela cozinha
+       SELECT DISTINCT ki.kit_product_id FROM kit_items ki
+         JOIN kitchen_routing kr ON kr.product_id = ki.component_product_id AND kr.deleted_at IS NULL
+        WHERE ki.kit_product_id IN (${ph}) AND ki.deleted_at IS NULL`,
+      ...ids, ...ids,
     ) as { product_id: number }[]).map((r) => r.product_id);
   }
 }
@@ -154,7 +159,9 @@ export class KitchenTicketItemRepository extends BaseRepository {
           AND kti.deleted_at IS NULL
           AND kt.deleted_at IS NULL
           AND kt.status != 'cancelado'
-        ORDER BY kti.id DESC`,
+        -- combo tem várias peças: vale a mais atrasada do envio mais recente
+        ORDER BY kt.id DESC,
+                 CASE kti.status WHEN 'pendente' THEN 0 WHEN 'preparo' THEN 1 WHEN 'pronto' THEN 2 ELSE 3 END`,
       ...comandaItemIds,
     ) as { comanda_item_id: number; status: string }[];
   }

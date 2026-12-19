@@ -184,7 +184,7 @@
                 <div class="kds-items">
                   <template x-for="item in (ticket.items || [])" :key="item.id">
                     <div class="kds-item" :class="'kds-item-' + item.status">
-                      <div class="kds-item-qty" x-text="item.qty + 'x'"></div>
+                      <div class="kds-item-qty" x-text="fmtQty(item.qty) + 'x'"></div>
                       <div class="kds-item-info">
                         <%# Toque no nome abre o detalhe ampliado: leitura de longe e
                             botões de voltar/avançar no lugar (tablet da cozinha). %>
@@ -369,7 +369,7 @@
             <button type="button" class="icon-btn" @click="closeItemDetail()" aria-label="Fechar">×</button>
           </div>
           <div class="kds-item-dlg-content">
-            <div class="kds-item-dlg-qty" x-text="resolveItemDetail().item.qty + '×'"></div>
+            <div class="kds-item-dlg-qty" x-text="fmtQty(resolveItemDetail().item.qty) + '×'"></div>
             <h2 class="kds-item-dlg-name" x-text="limpar(resolveItemDetail().item.product_name)"></h2>
             <div class="kds-item-dlg-status">
               <span class="badge" :class="'kds-badge-' + resolveItemDetail().item.status"

@@ -61,6 +61,9 @@
             <template x-for="p in report.byPayment" :key="p.payment_method">
               <tr><td x-text="label(p.payment_method)"></td><td class="text-right" x-text="p.vendas"></td><td class="text-right" x-text="brl(p.total_cents)"></td></tr>
             </template>
+            <tr x-show="report.totals?.returned_cents > 0" x-cloak>
+              <td colspan="2">Devoluções de hoje</td><td class="text-right" x-text="'− ' + brl(report.totals?.returned_cents)"></td>
+            </tr>
             <tr x-show="!report.byPayment || !report.byPayment.length"><td class="muted" colspan="3">Nenhuma venda hoje ainda.</td></tr>
           </tbody>
         </table>
@@ -71,7 +74,7 @@
           <thead><tr><th>Produto</th><th class="text-right">Qtd.</th><th class="text-right">Total</th></tr></thead>
           <tbody>
             <template x-for="t in report.topProducts" :key="t.product_name">
-              <tr><td x-text="t.product_name"></td><td class="text-right" x-text="t.qty"></td><td class="text-right" x-text="brl(t.total_cents)"></td></tr>
+              <tr><td x-text="t.product_name"></td><td class="text-right" x-text="fmtQty(t.qty)"></td><td class="text-right" x-text="brl(t.total_cents)"></td></tr>
             </template>
             <tr x-show="!report.topProducts || !report.topProducts.length"><td class="muted" colspan="3">Nenhuma venda hoje ainda.</td></tr>
           </tbody>
@@ -156,7 +159,7 @@
             <template x-for="(it, idx) in (detail.items || [])" :key="idx">
               <tr>
                 <td><span x-text="it.product_name"></span><span class="muted text-xs" x-show="it.notes" x-text="' — ' + it.notes"></span></td>
-                <td x-text="it.qty"></td>
+                <td x-text="fmtQty(it.qty)"></td>
                 <td class="text-right" x-text="brl(it.unit_price_cents)"></td>
                 <td class="text-right" x-text="brl(it.total_cents)"></td>
               </tr>
@@ -211,8 +214,8 @@
                 <template x-for="l in returnLines" :key="l.product_id">
                   <tr>
                     <td x-text="l.product_name"></td>
-                    <td x-text="l.sold_qty"></td>
-                    <td class="muted" x-text="l.returned_qty"></td>
+                    <td x-text="fmtQty(l.sold_qty)"></td>
+                    <td class="muted" x-text="fmtQty(l.returned_qty)"></td>
                     <td><input type="number" min="0" step="any" :max="l.remaining_qty" x-model.number="l.qty" /></td>
                   </tr>
                 </template>
@@ -344,7 +347,7 @@
           if (!items.length) { this.returnError = 'Informe a quantidade a devolver.'; return; }
           const excedeu = this.returnLines.find((l) => Number(l.qty) > l.remaining_qty + 1e-6);
           if (excedeu) {
-            this.returnError = `"${excedeu.product_name}" só tem ${excedeu.remaining_qty} disponível(is) para devolução.`;
+            this.returnError = `"${excedeu.product_name}" só tem ${fmtQty(excedeu.remaining_qty)} disponível(is) para devolução.`;
             return;
           }
           const r = await fetch(`/api/store/sales/${this.detail.id}/return`, {

@@ -121,6 +121,7 @@ export const storeController = {
         sourceType: 'sale',
         sourceId,
         tableLabel: 'PDV',
+        expandKits: true,
         serviceType: req.body.serviceType === 'entrega' ? 'entrega' : 'local',
         items,
       });
@@ -341,9 +342,12 @@ export const storeController = {
               COALESCE(SUM(discount_cents), 0) AS discount_cents,
               COALESCE(SUM(surcharge_cents), 0) AS surcharge_cents,
               COALESCE((SELECT SUM(p.fee_cents) FROM sale_payments p JOIN sales s2 ON s2.id = p.sale_id
-                        WHERE s2.status = 'concluida' AND s2.deleted_at IS NULL AND date(s2.created_at, 'localtime') = ?), 0) AS fee_cents
+                        WHERE s2.status = 'concluida' AND s2.deleted_at IS NULL AND date(s2.created_at, 'localtime') = ?), 0) AS fee_cents,
+              COALESCE((SELECT SUM(sr.total_cents) FROM sale_returns sr
+                        WHERE sr.deleted_at IS NULL AND sr.refund_method <> 'nenhum'
+                          AND date(sr.created_at, 'localtime') = ?), 0) AS returned_cents
        FROM sales WHERE status = 'concluida' AND deleted_at IS NULL AND date(created_at, 'localtime') = ?`,
-      day, day,
+      day, day, day,
     );
     const topProducts = saleRepository.raw(
       // `unit_price_cents > 0` deixa de fora componentes/insumos de kit, que entram com

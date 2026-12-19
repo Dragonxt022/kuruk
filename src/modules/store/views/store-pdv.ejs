@@ -131,7 +131,7 @@
                 </span>
                 <span class="price" x-text="brl(p.price_cents)"></span>
                 <span class="stock" :class="{ low: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 && p.stock_qty >= 0, negative: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 }"
-                      x-show="p.track_stock && KURUK_ESTOQUE_ATIVO" x-text="'Est: ' + p.stock_qty"></span>
+                      x-show="p.track_stock && KURUK_ESTOQUE_ATIVO" x-text="'Est: ' + fmtQty(p.stock_qty)"></span>
               </div>
             </template>
           </div>
@@ -219,7 +219,7 @@
                         x-text="fmtQty(i.qty)"></button>
                 <button type="button" @click="qtyPlus(idx)" title="Aumentar quantidade">+</button>
               </div>
-              <span class="qty-wrap" x-show="slots[activeSlot].comandaId" x-text="i.qty"></span>
+              <span class="qty-wrap" x-show="slots[activeSlot].comandaId" x-text="fmtQty(i.qty)"></span>
               <span class="prod-total" x-text="brl(Math.round(i.price_cents * i.qty))"></span>
               <button class="remove-btn" @click="removeItem(idx)" title="Remover" x-show="!slots[activeSlot].comandaId">×</button>
             </div>
@@ -516,7 +516,7 @@
               <span class="muted text-sm" x-show="p.category" x-text="p.category"></span>
               <span class="prod-stock"
                     :class="{ low: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 && p.stock_qty >= 0, negative: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 }"
-                    x-show="p.track_stock && KURUK_ESTOQUE_ATIVO" x-text="'Est: ' + p.stock_qty"></span>
+                    x-show="p.track_stock && KURUK_ESTOQUE_ATIVO" x-text="'Est: ' + fmtQty(p.stock_qty)"></span>
             </span>
             <span class="prod-price" x-text="brl(p.price_cents)"></span>
           </button>
@@ -537,7 +537,7 @@
             </span>
             <span class="price" x-text="brl(p.price_cents)"></span>
             <span class="stock" :class="{ low: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 && p.stock_qty >= 0, negative: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 }"
-                  x-show="p.track_stock && KURUK_ESTOQUE_ATIVO" x-text="'Est: ' + p.stock_qty"></span>
+                  x-show="p.track_stock && KURUK_ESTOQUE_ATIVO" x-text="'Est: ' + fmtQty(p.stock_qty)"></span>
           </div>
         </template>
         <p class="pdv-empty" x-show="!browseFiltered().length">Nenhum produto encontrado.</p>

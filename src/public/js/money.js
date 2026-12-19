@@ -21,3 +21,10 @@ window.brl = function (cents) {
   var grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return (negative ? '-' : '') + 'R$ ' + grouped + ',' + dec;
 };
+
+/** Quantidade em português: 2.124 kg aparece como "2,124" (com ponto parece dois mil). */
+window.fmtQty = function (qty) {
+  var n = Number(qty);
+  if (!Number.isFinite(n)) return String(qty ?? '');
+  return String(Math.round(n * 1000) / 1000).replace('.', ',');
+};

@@ -255,6 +255,8 @@ export async function createServer(): Promise<KurukServer> {
   // enquanto o resto do sistema imprimia "R$ 1.234,56". Passa a existir uma implementação
   // só, a `formatBRL` de shared/money, que já é coberta por testes.
   app.locals.brl = (cents: number | null | undefined) => formatBRL(cents ?? 0);
+  // Quantidade com vírgula, igual ao `window.fmtQty` das telas: "2.124 kg" parece dois mil.
+  app.locals.fmtQty = (qty: unknown) => String(Math.round(Number(qty ?? 0) * 1000) / 1000).replace('.', ',');
 
   // Fuso da máquina (de quem está usando), para as views de impressão formatarem data/hora
   // no lugar certo — ver shared/datetime.ts.

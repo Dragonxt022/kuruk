@@ -248,7 +248,7 @@
         <template x-for="(item, idx) in items" :key="item.id">
           <label class="split-item" :class="{ 'split-item-complement': isComplement(idx) }">
             <input type="checkbox" :checked="splitItemIds.includes(Number(item.id))" @change="toggleSplitItem(item)" />
-            <span x-text="item.qty + 'x ' + item.product_name"></span>
+            <span x-text="fmtQty(item.qty) + 'x ' + item.product_name"></span>
             <span class="muted text-sm" x-text="brl(item.unit_price_cents * item.qty)"></span>
           </label>
         </template>
@@ -496,7 +496,7 @@
               <span class="prod-stock"
                     :class="{ low: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 && p.stock_qty >= 0, negative: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 }"
                     x-show="p.track_stock && KURUK_ESTOQUE_ATIVO"
-                    x-text="'Est: ' + p.stock_qty"></span>
+                    x-text="'Est: ' + fmtQty(p.stock_qty)"></span>
             </span>
             <span class="prod-price" x-text="brl(p.price_cents)"></span>
           </div>
@@ -526,7 +526,7 @@
                 <span class="prod-stock"
                       :class="{ low: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 && p.stock_qty >= 0, negative: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 }"
                       x-show="p.track_stock && KURUK_ESTOQUE_ATIVO"
-                      x-text="'Est: ' + p.stock_qty"></span>
+                      x-text="'Est: ' + fmtQty(p.stock_qty)"></span>
               </span>
             </span>
             <span class="prod-list-right">
@@ -1386,7 +1386,8 @@
           this.sugestoes = this.sugestoes.filter((x) => x.id !== p.id);
         },
         brl(c) { return window.brl(c); },
-        total() { return this.items.reduce((a, i) => a + i.unit_price_cents * i.qty, 0); },
+        // Arredonda por linha, como o caixa: duas pesagens não podem dar 1 centavo a menos aqui.
+        total() { return this.items.reduce((a, i) => a + Math.round(i.unit_price_cents * i.qty), 0); },
         // Itens de cozinha que ainda não têm ticket ativo. O botão só reenvia o que falta —
         // reenviar a comanda inteira duplicaria pratos no KDS.
         kitchenPendingCount() {
@@ -1666,7 +1667,7 @@
         },
         pedidoTotal(ped) {
           return [ped.main, ...ped.comps.map((c) => c.item)]
-            .reduce((a, i) => a + i.unit_price_cents * i.qty, 0);
+            .reduce((a, i) => a + Math.round(i.unit_price_cents * i.qty), 0);
         },
         isComplement(idx) {
           const item = this.items[idx];
@@ -1907,7 +1908,14 @@
             method: 'PUT', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ qty })
           });
-          if (r.ok) { await this.load(); return true; }
+          if (r.ok) {
+            const { kitchen } = await r.json().catch(() => ({}));
+            await this.load();
+            if (kitchen === 'ja_em_producao') {
+              showToast('A cozinha já começou este item com a quantidade antiga: avise o cozinheiro.', 'warning');
+            }
+            return true;
+          }
           showToast((await r.json().catch(()=>({}))).error ?? 'Erro ao alterar quantidade.', 'error');
           return false;
         },

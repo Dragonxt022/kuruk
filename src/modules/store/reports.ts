@@ -1,7 +1,7 @@
 import { saleRepository, salePaymentRepository } from './repositories/SaleRepository';
 
 export interface CashRegisterReport {
-  totals: { vendas: number; total_cents: number; discount_cents: number; surcharge_cents: number; fee_cents: number };
+  totals: { vendas: number; total_cents: number; discount_cents: number; surcharge_cents: number; fee_cents: number; returned_cents: number };
   byPayment: { payment_method: string; vendas: number; total_cents: number; fee_cents: number }[];
   topProducts: { product_name: string; qty: number; total_cents: number }[];
   sales: {
@@ -27,9 +27,14 @@ export function cashRegisterReport(registerId: number): CashRegisterReport {
             COALESCE(SUM(discount_cents), 0) AS discount_cents,
             COALESCE(SUM(surcharge_cents), 0) AS surcharge_cents,
             COALESCE((SELECT SUM(p.fee_cents) FROM sale_payments p JOIN sales s2 ON s2.id = p.sale_id
-                      WHERE s2.status = 'concluida' AND s2.deleted_at IS NULL AND s2.cash_register_id = ?), 0) AS fee_cents
+                      WHERE s2.status = 'concluida' AND s2.deleted_at IS NULL AND s2.cash_register_id = ?), 0) AS fee_cents,
+            -- devoluções feitas com este caixa aberto, mesmo de venda de outro dia
+            COALESCE((SELECT SUM(sr.total_cents) FROM sale_returns sr JOIN cash_registers cr ON cr.id = ?
+                      WHERE sr.deleted_at IS NULL AND sr.refund_method <> 'nenhum'
+                        AND sr.created_at >= cr.opened_at
+                        AND sr.created_at <= COALESCE(cr.closed_at, datetime('now'))), 0) AS returned_cents
      FROM sales WHERE status = 'concluida' AND deleted_at IS NULL AND cash_register_id = ?`,
-    registerId, registerId,
+    registerId, registerId, registerId,
   ) as CashRegisterReport['totals'];
 
   const topProducts = saleRepository.raw(

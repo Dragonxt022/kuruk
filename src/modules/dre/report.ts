@@ -111,7 +111,13 @@ function cogs(db: Db, from: string, to: string): number {
 /** Custo dos itens devolvidos (recompostos ao estoque) no período. */
 function returnedCogs(db: Db, from: string, to: string): number {
   return (db.prepare(
-    `SELECT COALESCE(SUM(ri.qty * sub.avg_cost), 0) AS v
+    // O combo tem custo zero na própria linha: o custo está nas peças, gravadas à parte na
+    // venda. Sem somá-las, devolver um combo não abatia nada do CMV.
+    `SELECT COALESCE(SUM(ri.qty * (COALESCE(sub.avg_cost, 0) + COALESCE((
+              SELECT SUM(ki.qty * (SELECT SUM(c.cost_cents * c.qty) / NULLIF(SUM(c.qty), 0)
+                                     FROM sale_items c
+                                    WHERE c.sale_id = ri.sale_id AND c.product_id = ki.component_product_id))
+                FROM kit_items ki WHERE ki.kit_product_id = ri.product_id AND ki.deleted_at IS NULL), 0))), 0) AS v
        FROM sale_return_items ri
        JOIN sale_returns sr ON sr.id = ri.return_id
        LEFT JOIN (

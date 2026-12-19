@@ -25,7 +25,7 @@ export class KitItemRepository extends BaseRepository {
 
   findComponentsByProduct(productId: number): Row[] {
     return this.raw(
-      `SELECT ki.qty AS compQty, comp.id, comp.name, comp.cost_cents, comp.active
+      `SELECT ki.qty AS compQty, comp.id, comp.name, comp.cost_cents, comp.active, comp.product_type
        FROM kit_items ki
        JOIN products comp ON comp.id = ki.component_product_id AND comp.deleted_at IS NULL
        WHERE ki.kit_product_id = ? AND ki.deleted_at IS NULL

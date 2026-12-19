@@ -118,12 +118,13 @@ async function main(): Promise<void> {
     await dlg.waitFor({ state: 'detached' });
 
     reporter.section('O que chega à cozinha');
-    const ticket = () => db.prepare('SELECT notes, status FROM kitchen_ticket_items WHERE comanda_item_id = ?').get(i1) as
-      { notes: string | null; status: string };
+    const ticket = () => db.prepare('SELECT notes, status, qty FROM kitchen_ticket_items WHERE comanda_item_id = ?').get(i1) as
+      { notes: string | null; status: string; qty: number };
     await send('POST', `/api/comandas/comandas/${c1}/enviar-cozinha`);
     reporter.check('observação vai no pedido', /camarão.*1x Sem bacon/.test(ticket().notes ?? ''), String(ticket().notes));
     await send('PUT', `/api/comandas/comandas/${c1}/items/${i1}/qty`, { qty: 2 });
     reporter.check('mudar a quantidade não apaga a observação', /camarão/.test(ticket().notes ?? ''), String(ticket().notes));
+    reporter.check('a cozinha vê a quantidade nova', ticket().qty === 2, String(ticket().qty));
     const muda = async (notes: string) => (await unwrap<{ kitchen: string }>(await send(
       'PUT', `/api/comandas/comandas/${c1}/items/${i1}/notes`, { notes }))).kitchen;
     reporter.check('na fila, a cozinha recebe a mudança', (await muda('Alergia a ovo')) === 'atualizado' && ticket().notes === 'Alergia a ovo');

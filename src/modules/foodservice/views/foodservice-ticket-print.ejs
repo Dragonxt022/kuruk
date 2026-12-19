@@ -31,7 +31,7 @@
   <% if (ticket.items?.length) { %>
     <% for (const item of ticket.items) { %>
       <div class="item">
-        <div class="item-qty"><%= item.para_viagem ? '[VIAGEM] ' : '' %><%= item.qty %>x <%= item.product_name %></div>
+        <div class="item-qty"><%= item.para_viagem ? '[VIAGEM] ' : '' %><%= fmtQty(item.qty) %>x <%= item.product_name %></div>
         <% if (item.complements) { %><div class="item-complements">Complementos: <%= item.complements %></div><% } %>
         <% if (item.notes) { %><div class="item-notes">Obs: <%= item.notes %></div><% } %>
         <% if (item.station) { %><div class="item-notes">Estação: <%= item.station %></div><% } %>

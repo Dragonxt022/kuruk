@@ -52,7 +52,7 @@
            const isComplement = i.line_group_uuid && idx > 0 && items[idx - 1].line_group_uuid === i.line_group_uuid; %>
         <tr>
           <td class="<%= isComplement ? 'complement' : '' %>"><%= isComplement ? '+ ' : '' %><%= i.product_name %><% if (i.notes && !isComplement) { %><br /><span class="muted"><%= i.notes %></span><% } %></td>
-          <td class="right"><%= i.qty %></td>
+          <td class="right"><%= fmtQty(i.qty) %></td>
           <td class="right"><%= brl(i.unit_price_cents) %></td>
           <td class="right"><%= brl(i.total_cents) %></td>
         </tr>

@@ -43,7 +43,7 @@
     <% items.forEach(function (i) { %>
       <tr><td colspan="2"><%= i.product_name %></td></tr>
       <tr>
-        <td class="muted"><%= i.qty %> × <%= brl(i.unit_price_cents) %></td>
+        <td class="muted"><%= fmtQty(i.qty) %> × <%= brl(i.unit_price_cents) %></td>
         <td class="right"><%= brl(i.total_cents) %></td>
       </tr>
     <% }) %>

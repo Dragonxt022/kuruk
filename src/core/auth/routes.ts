@@ -18,6 +18,8 @@ const router = Router();
  * cada 30s ainda derruba qualquer varredura automatizada.
  */
 const loginLimiter = rateLimit({
+  // Só erro conta: na troca de turno, vários funcionários entram certo em seguida.
+  skipSuccessfulRequests: true,
   windowMs: 30 * 1000,
   max: 5,
   message: { error: 'Muitas tentativas. Aguarde 30 segundos.' },

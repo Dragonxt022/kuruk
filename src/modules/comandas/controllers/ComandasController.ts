@@ -152,7 +152,7 @@ export const comandasController = {
       ) as { entity_id: string; at: string }[];
       for (const row of opened) openedAtByComanda.set(Number(row.entity_id), String(row.at));
       const totals = storeTableRepository.raw(
-        `SELECT comanda_id, ROUND(SUM(qty * unit_price_cents)) AS total, COUNT(*) AS n
+        `SELECT comanda_id, CAST(SUM(ROUND(qty * unit_price_cents)) AS INTEGER) AS total, COUNT(*) AS n
            FROM comanda_items
           WHERE comanda_id IN (${marks}) AND voided_at IS NULL AND deleted_at IS NULL
           GROUP BY comanda_id`,
@@ -287,7 +287,7 @@ export const comandasController = {
     const rows = comandaRepository.raw(
       `SELECT c.id, c.customer_id, cu.name AS customer_name,
               c.ready_for_payment_at, c.updated_at,
-              COALESCE(SUM(ci.qty * ci.unit_price_cents), 0) AS total_cents,
+              CAST(COALESCE(SUM(ROUND(ci.qty * ci.unit_price_cents)), 0) AS INTEGER) AS total_cents,
               COUNT(ci.id) AS items_count
          FROM comandas c
          LEFT JOIN comanda_items ci
@@ -431,7 +431,7 @@ export const comandasController = {
     if (!result.ok) { res.status(400).json(result); return; }
     // A alteração de quantidade também desmarca o "Quer pagar".
     notifyTableEvents();
-    res.json({ ok: true });
+    res.json({ kitchen: result.kitchen });
   },
 
   /** Garçom confirmou o pedido do cliente no QR: manda só a rodada dele à cozinha. */

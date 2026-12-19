@@ -49,7 +49,7 @@
             <td x-text="l.product_name"></td>
             <td x-text="l.code || '—'"></td>
             <td x-text="fmtDate(l.expires_at)"></td>
-            <td class="text-right" x-text="l.qty"></td>
+            <td class="text-right" x-text="fmtQty(l.qty)"></td>
             <td class="text-right muted" x-text="brl(l.cost_cents)"></td>
             <td>
               <span class="badge" :class="l.expired ? 'off' : 'neutral'" x-text="l.expired ? 'Vencido' : 'A vencer'"></span>
@@ -94,7 +94,7 @@
         },
         async writeOff(l) {
           const label = l.code ? `lote ${l.code}` : `lote #${l.id}`;
-          if (!await window.confirmDlg(`Dar baixa no ${label} de "${l.product_name}" (${l.qty})? O saldo sai do estoque.`)) return;
+          if (!await window.confirmDlg(`Dar baixa no ${label} de "${l.product_name}" (${fmtQty(l.qty)})? O saldo sai do estoque.`)) return;
           const r = await fetch(`/api/commercial/stock/lots/${l.id}/write-off`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
           });

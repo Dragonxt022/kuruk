@@ -129,6 +129,32 @@ function pointMeta(pay: SalePaymentInput): Partial<ResolvedPayment> {
   };
 }
 
+/** Ficha técnica: calcula custo e insumos do item produzido. Devolve a mensagem de erro, se houver. */
+function attachRecipe(item: ResolvedItem, fifo: boolean, opts: { allowInactiveProducts?: boolean }): string | null {
+  const recipeItems = recipeItemRepository.findRecipeByProduct(item.productId) as
+    { recipeQty: number; id: number; name: string; cost_cents: number; active: number; track_stock: number }[];
+  if (!recipeItems.length) return null;
+  for (const ri of recipeItems) {
+    if (!ri.active && !opts.allowInactiveProducts) {
+      return `Insumo "${ri.name}" da ficha técnica de "${item.name}" está inativo.`;
+    }
+    if (!ri.track_stock && stockControlEnabled()) {
+      return `Insumo "${ri.name}" não controla estoque — obrigatório para produtos com ficha técnica.`;
+    }
+  }
+  let recipeCostCents = 0;
+  const consumption: { productId: number; qty: number }[] = [];
+  for (const ri of recipeItems) {
+    const consumedQty = Math.round(ri.recipeQty * item.qty * 1000000) / 1000000;
+    const inputUnitCost = fifo ? fifoUnitCostCents(ri.id, consumedQty, ri.cost_cents) : ri.cost_cents;
+    recipeCostCents += Math.round(ri.recipeQty * inputUnitCost);
+    consumption.push({ productId: ri.id, qty: consumedQty });
+  }
+  item.costCents = Math.round(recipeCostCents);
+  item.recipeConsumption = consumption;
+  return null;
+}
+
 function resolveSaleItems(
   input: SaleInput,
   pricing: CommercialPricingService,
@@ -195,7 +221,7 @@ function resolveSaleItems(
 
     if (p.product_type === 'kit' || p.product_type === 'combo') {
       const kitComponents = kitItemRepository.findComponentsByProduct(p.id) as
-        { compQty: number; id: number; name: string; cost_cents: number; active: number }[];
+        { compQty: number; id: number; name: string; cost_cents: number; active: number; product_type: string }[];
       for (const comp of kitComponents) {
         if (!comp.active && !opts.allowInactiveProducts) {
           return { error: `Componente "${comp.name}" do kit "${p.name}" está inativo.` };
@@ -206,32 +232,17 @@ function resolveSaleItems(
           unitCents: 0, costCents: fifo ? fifoUnitCostCents(comp.id, compQty, comp.cost_cents) : comp.cost_cents, totalCents: 0,
           notes, lineGroupUuid, paraViagem,
         });
+        // Pastel dentro do combo gasta massa e carne igual ao pastel avulso.
+        if (comp.product_type === 'produzido') {
+          const recipeError = attachRecipe(items[items.length - 1], fifo, opts);
+          if (recipeError) return { error: recipeError };
+        }
       }
     }
 
     if (p.product_type === 'produzido') {
-      const recipeItems = recipeItemRepository.findRecipeByProduct(p.id) as
-        { recipeQty: number; id: number; name: string; cost_cents: number; active: number; track_stock: number }[];
-      if (recipeItems.length > 0) {
-        for (const ri of recipeItems) {
-          if (!ri.active && !opts.allowInactiveProducts) {
-            return { error: `Insumo "${ri.name}" da ficha técnica de "${p.name}" está inativo.` };
-          }
-          if (!ri.track_stock && stockControlEnabled()) {
-            return { error: `Insumo "${ri.name}" não controla estoque — obrigatório para produtos com ficha técnica.` };
-          }
-        }
-        let recipeCostCents = 0;
-        const consumption: { productId: number; qty: number }[] = [];
-        for (const ri of recipeItems) {
-          const consumedQty = Math.round(ri.recipeQty * item.qty * 1000000) / 1000000;
-          const inputUnitCost = fifo ? fifoUnitCostCents(ri.id, consumedQty, ri.cost_cents) : ri.cost_cents;
-          recipeCostCents += Math.round(ri.recipeQty * inputUnitCost);
-          consumption.push({ productId: ri.id, qty: consumedQty });
-        }
-        items[items.length - 1].costCents = Math.round(recipeCostCents);
-        items[items.length - 1].recipeConsumption = consumption;
-      }
+      const recipeError = attachRecipe(items[items.length - 1], fifo, opts);
+      if (recipeError) return { error: recipeError };
     }
   }
   return items;
@@ -781,23 +792,24 @@ interface SoldLine {
 }
 
 /**
- * Linhas devolvíveis da venda: as que têm preço > 0 e também as vendidas de graça
- * (line_group_uuid nulo). Componentes/insumos de kit entram por expansão no estoque e
- * ficam de fora. `total_cents` é a soma real das linhas — usar
- * `MAX(unit_price_cents) * qty` devolvia mais do que o cliente pagou quando o mesmo
- * produto tinha preços diferentes ou quando havia desconto no total da venda.
+ * Linhas devolvíveis da venda: tudo que foi vendido, inclusive de graça (brinde, complemento
+ * grátis). Ficam de fora os componentes de kit/combo, gravados com preço 0: eles voltam ao
+ * estoque junto com o combo, e aceitá-los à parte devolvia a mesma peça duas vezes.
+ * `total_cents` é a soma real das linhas — usar `MAX(unit_price_cents) * qty` devolvia mais
+ * do que o cliente pagou quando o mesmo produto tinha preços diferentes ou quando havia
+ * desconto no total da venda.
  */
 export function soldLines(saleId: number): SoldLine[] {
   return saleRepository.raw(
     `SELECT product_id, product_name, SUM(qty) AS qty, SUM(total_cents) AS total_cents,
             MAX(unit_price_cents) AS unit_price_cents
-       FROM sale_items
-      WHERE sale_id = ?
-        -- Componentes/insumos de kit entram com preço 0 e line_group_uuid preenchido:
-        -- eles não são devolvíveis como linha própria (o estoque é recomposto junto do
-        -- pai). Já um produto vendido de graça tem line_group_uuid nulo e precisa
-        -- aparecer na lista para o estoque voltar.
-        AND (unit_price_cents > 0 OR line_group_uuid IS NULL)
+       FROM sale_items si
+      WHERE si.sale_id = ?
+        AND (si.unit_price_cents > 0 OR NOT EXISTS (
+          SELECT 1 FROM sale_items kit
+            JOIN products kp ON kp.id = kit.product_id AND kp.product_type IN ('kit', 'combo')
+            JOIN kit_items ki ON ki.kit_product_id = kit.product_id AND ki.deleted_at IS NULL
+           WHERE kit.sale_id = si.sale_id AND ki.component_product_id = si.product_id))
       GROUP BY product_id ORDER BY product_name`,
     saleId,
   ) as unknown as SoldLine[];
@@ -923,6 +935,24 @@ export function returnSale(
 
   let returnId = 0;
   let error: string | null = null;
+  /** Espelha o que a venda consumiu: o produto, as peças do combo e os insumos da ficha técnica. */
+  const restock = (productId: number, qty: number, reason: string): void => {
+    // skipLot: devolve ao lote de origem da venda (restoreLotsForSale), não cria lote novo.
+    const move = stock.moveRaw(req, productId, 'entrada', qty, reason, 'sale_return', returnId, true, null, { skipLot: true });
+    if (!move.ok) throw new Error(move.error);
+    restoreLotsForSale(productId, qty, 'sale', saleId);
+    const p = productRepository.rawOne('SELECT product_type FROM products WHERE id = ?', productId) as { product_type: string } | undefined;
+    if (p?.product_type === 'kit' || p?.product_type === 'combo') {
+      for (const c of kitItemRepository.findComponentsByProduct(productId) as { compQty: number; id: number }[]) {
+        restock(c.id, c.compQty * qty, 'devolução (componente)');
+      }
+    }
+    if (p?.product_type === 'produzido') {
+      for (const ri of recipeItemRepository.findRecipeByProduct(productId) as { recipeQty: number; id: number }[]) {
+        restock(ri.id, Math.round(ri.recipeQty * qty * 1e6) / 1e6, 'devolução (insumo)');
+      }
+    }
+  };
   try {
     saleRepository.transaction(() => {
       returnId = Number(
@@ -942,31 +972,7 @@ export function returnSale(
           returnId, saleId, it.productId, it.name, it.qty, it.unitCents, it.totalCents, randomUUID(),
         );
 
-        const p = productRepository.rawOne('SELECT id, product_type FROM products WHERE id = ?', it.productId) as
-          | { id: number; product_type: string } | undefined;
-        // skipLot: devolve ao lote de origem da venda (restoreLotsForSale), não cria lote novo.
-        const move = stock.moveRaw(req, it.productId, 'entrada', it.qty, 'devolução', 'sale_return', returnId, true, null, { skipLot: true });
-        if (!move.ok) throw new Error(move.error);
-        restoreLotsForSale(it.productId, it.qty, 'sale', saleId);
-
-        if (p && (p.product_type === 'kit' || p.product_type === 'combo')) {
-          const comps = kitItemRepository.findComponentsByProduct(it.productId) as { compQty: number; id: number }[];
-          for (const c of comps) {
-            const compQty = c.compQty * it.qty;
-            const r = stock.moveRaw(req, c.id, 'entrada', compQty, 'devolução (componente)', 'sale_return', returnId, true, null, { skipLot: true });
-            if (!r.ok) throw new Error(r.error);
-            restoreLotsForSale(c.id, compQty, 'sale', saleId);
-          }
-        }
-        if (p && p.product_type === 'produzido') {
-          const recipe = recipeItemRepository.findRecipeByProduct(it.productId) as { recipeQty: number; id: number }[];
-          for (const ri of recipe) {
-            const q = Math.round(ri.recipeQty * it.qty * 1e6) / 1e6;
-            const r = stock.moveRaw(req, ri.id, 'entrada', q, 'devolução (insumo)', 'sale_return', returnId, true, null, { skipLot: true });
-            if (!r.ok) throw new Error(r.error);
-            restoreLotsForSale(ri.id, q, 'sale', saleId);
-          }
-        }
+        restock(it.productId, it.qty, 'devolução');
       }
 
       if (totalCents > 0 && refundMethod === 'credito_loja') {
