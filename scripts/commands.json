@@ -69,6 +69,10 @@
     "description": "Popular dados de demonstração (~30 dias)",
     "run": "tsx src/core/database/cli.ts seed-demo"
   },
+  "organizar-produtos": {
+    "description": "Relatório com sugestões de categorias, estoque e combos (só lê o banco)",
+    "run": "tsx scripts/organizar-produtos.ts"
+  },
   "db:status": {
     "description": "Exibir status das migrations",
     "run": "tsx src/core/database/cli.ts status"
@@ -396,6 +400,10 @@
   "test:e2e:doce-mania": {
     "description": "QA E2E (Playwright): um dia inteiro de uma sorveteria — balcão, mesa, cozinha, estoque e caixa",
     "run": "node scripts/test-isolated.js src/tests/e2e/simulacao-doce-mania.ts"
+  },
+  "test:e2e:organizar": {
+    "description": "QA E2E (Playwright): tela Organizar produtos — aceitar cada sugestão",
+    "run": "node scripts/test-isolated.js src/tests/e2e/organizar-produtos.ts"
   },
   "test:e2e:caixa": {
     "description": "QA E2E (Playwright): caixa — abrir, suprimento, sangria e fechamento",

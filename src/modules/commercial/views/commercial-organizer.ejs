@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <%- include('partials/theme-init') %>
+  <title>Kuruk — Organizar produtos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" type="image/png" href="/logo_kuruk-icon.png" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script nonce="<%= cspNonce %>" src="/js/masks.js"></script>
+  <script nonce="<%= cspNonce %>" defer src="/vendor/alpine.min.js"></script>
+</head>
+<body>
+  <%- include('partials/nav', { user, page: '/app/commercial/organizar' }) %>
+  <%
+    const pode = (p) => user.permissions.has(p);
+    const podeEditar = pode('commercial.products.edit');
+    const podeExcluir = pode('commercial.products.delete');
+    const podeCombo = caps.kits && pode('commercial.products.create') && pode('commercial.products.price') && pode('commercial.products.kits.manage');
+  %>
+  <main x-data="organizerPage()" x-init="load()">
+    <h1><%- svgIcon('clipboard', 20, 20) %>Organizar produtos</h1>
+    <p class="page-subtitle">Sugestões pelo seu cadastro e pelas suas vendas. Nada muda sem você aceitar.</p>
+
+    <div class="toolbar">
+      <button type="button" class="btn secondary" @click="load()" :disabled="loading">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        Analisar de novo
+      </button>
+      <span class="muted" x-show="a" x-cloak x-text="a ? a.totalProdutos + (a.totalProdutos === 1 ? ' produto' : ' produtos') + ' · ' + dias(a.diasHistorico) + ' de vendas' : ''"></span>
+      <span class="error" role="alert" x-text="error"></span>
+    </div>
+
+    <p class="muted" x-show="loading && !a">Analisando…</p>
+
+    <template x-if="a">
+      <div class="org-page">
+        <nav class="org-tabs" role="tablist" aria-label="Assuntos">
+          <template x-for="t in tabs()" :key="t.id">
+            <button type="button" role="tab" class="org-tab" :class="{ active: tab === t.id }" :aria-selected="tab === t.id ? 'true' : 'false'" @click="tab = t.id">
+              <span x-text="t.label"></span>
+              <b x-show="t.n" x-text="t.n"></b>
+            </button>
+          </template>
+        </nav>
+
+        <%# ───────── Categorias ───────── %>
+        <div x-show="tab === 'categorias'">
+          <section class="org-block" x-show="a.categorias.semCategoria.length">
+            <header>
+              <div>
+                <h2 class="section-title">Produtos sem categoria</h2>
+                <p class="muted">Confira a sugestão, troque se quiser e aceite.</p>
+              </div>
+              <% if (podeEditar) { %>
+              <button type="button" class="btn" :disabled="busy || !prontos().length" @click="aceitarCategorias(prontos())"
+                      x-text="'Aceitar todas (' + prontos().length + ')'"></button>
+              <% } %>
+            </header>
+            <table>
+              <thead><tr><th>Produto</th><th>Categoria</th><th>Motivo</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="s in a.categorias.semCategoria" :key="s.id">
+                  <tr>
+                    <td x-text="s.produto"></td>
+                    <td>
+                      <select x-model="escolha[s.id]" :aria-label="'Categoria de ' + s.produto" <%= podeEditar ? '' : 'disabled' %>>
+                        <option value="">Escolher…</option>
+                        <template x-if="s.categoria && !s.categoriaId">
+                          <option value="nova" :selected="escolha[s.id] === 'nova'" x-text="'Criar “' + s.categoria + '”'"></option>
+                        </template>
+                        <template x-for="c in a.listaCategorias" :key="c.id">
+                          <option :value="String(c.id)" x-text="c.name" :selected="escolha[s.id] === String(c.id)"></option>
+                        </template>
+                      </select>
+                    </td>
+                    <td class="muted" x-text="s.motivo"></td>
+                    <td class="text-right">
+                      <% if (podeEditar) { %>
+                      <button type="button" class="btn small" :disabled="busy || !escolha[s.id]" @click="aceitarCategorias([s])">Aceitar</button>
+                      <% } %>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="org-block" x-show="a.categorias.repetidas.length">
+            <header><div>
+              <h2 class="section-title">Categorias repetidas</h2>
+              <p class="muted">Parecem ser a mesma. Os produtos vão todos para a que fica.</p>
+            </div></header>
+            <table>
+              <thead><tr><th>Fica</th><th>Sai</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="g in a.categorias.repetidas" :key="g.manter.id">
+                  <tr>
+                    <td><strong x-text="g.manter.name"></strong></td>
+                    <td x-text="nomes(g.juntar)"></td>
+                    <td class="text-right">
+                      <% if (podeExcluir) { %><button type="button" class="btn small" :disabled="busy" @click="juntar(g)">Juntar</button><% } %>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="org-block" x-show="a.categorias.vazias.length">
+            <header>
+              <div>
+                <h2 class="section-title">Categorias vazias</h2>
+                <p class="muted">Nenhum produto usa.</p>
+              </div>
+              <% if (podeExcluir) { %>
+              <button type="button" class="btn secondary" :disabled="busy" @click="excluirVazias(a.categorias.vazias)">Excluir todas</button>
+              <% } %>
+            </header>
+            <table>
+              <tbody>
+                <template x-for="c in a.categorias.vazias" :key="c.id">
+                  <tr>
+                    <td x-text="c.name"></td>
+                    <td class="text-right">
+                      <% if (podeExcluir) { %><button type="button" class="btn small secondary" :disabled="busy" @click="excluirVazias([c])">Excluir</button><% } %>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+          <p class="org-ok" x-show="!contagem('categorias')">Categorias em ordem.</p>
+        </div>
+
+        <%# ───────── Estoque ───────── %>
+        <div x-show="tab === 'estoque'">
+          <template x-if="a.estoque">
+            <div>
+              <p class="muted" x-show="a.estoque.poucoHistorico">Ainda há poucos dias de vendas. Com 7 dias, aparece aqui o que comprar e quanto.</p>
+              <section class="org-block" x-show="a.estoque.comprar.length">
+                <header>
+                  <div>
+                    <h2 class="section-title">Está acabando</h2>
+                    <p class="muted">A quantidade sugerida cobre cerca de 15 dias.</p>
+                  </div>
+                  <% if (pode('commercial.purchases.view')) { %><a class="btn secondary" href="/app/commercial/compras">Abrir compras</a><% } %>
+                </header>
+                <table>
+                  <thead><tr><th>Produto</th><th class="text-right">Tem</th><th class="text-right">Dura</th><th class="text-right">Comprar</th></tr></thead>
+                  <tbody>
+                    <template x-for="p in a.estoque.comprar" :key="p.id">
+                      <tr>
+                        <td x-text="p.produto"></td>
+                        <td class="text-right" x-text="fmtQty(p.tem) + ' ' + p.unidade"></td>
+                        <td class="text-right" x-text="p.dura === null ? '—' : dias(p.dura)"></td>
+                        <td class="text-right"><strong x-text="fmtQty(p.comprar) + ' ' + p.unidade"></strong></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="org-block" x-show="a.estoque.minimos.length">
+                <header>
+                  <div>
+                    <h2 class="section-title">Estoque mínimo</h2>
+                    <p class="muted">Sem mínimo, o sistema não avisa quando está acabando. A sugestão cobre 7 dias de venda.</p>
+                  </div>
+                  <% if (podeEditar) { %>
+                  <button type="button" class="btn" :disabled="busy" @click="aceitarMinimos(a.estoque.minimos)"
+                          x-text="'Aceitar todos (' + a.estoque.minimos.length + ')'"></button>
+                  <% } %>
+                </header>
+                <table>
+                  <thead><tr><th>Produto</th><th class="text-right">Mínimo</th><th></th></tr></thead>
+                  <tbody>
+                    <template x-for="p in a.estoque.minimos" :key="p.id">
+                      <tr>
+                        <td x-text="p.produto"></td>
+                        <td class="text-right" x-text="fmtQty(p.minimo) + ' ' + p.unidade"></td>
+                        <td class="text-right">
+                          <% if (podeEditar) { %><button type="button" class="btn small" :disabled="busy" @click="aceitarMinimos([p])">Aceitar</button><% } %>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="org-block" x-show="a.estoque.parados.length">
+                <header><div>
+                  <h2 class="section-title">Parado há 60 dias ou mais</h2>
+                  <p class="muted">Dinheiro na prateleira: pense em promoção ou em não comprar mais.</p>
+                </div></header>
+                <table>
+                  <thead><tr><th>Produto</th><th class="text-right">Tem</th><th class="text-right">Valor parado</th></tr></thead>
+                  <tbody>
+                    <template x-for="(p, i) in a.estoque.parados" :key="i">
+                      <tr><td x-text="p.produto"></td><td class="text-right" x-text="fmtQty(p.tem) + ' ' + p.unidade"></td><td class="text-right" x-text="brl(p.valor)"></td></tr>
+                    </template>
+                  </tbody>
+                </table>
+              </section>
+              <p class="org-ok" x-show="!contagem('estoque') && !a.estoque.poucoHistorico">Estoque em ordem.</p>
+            </div>
+          </template>
+        </div>
+
+        <%# ───────── Combos ───────── %>
+        <div x-show="tab === 'combos'">
+          <section class="org-block" x-show="combos().length">
+            <header><div>
+              <h2 class="section-title" x-text="a.combos.combos.length ? 'Seus clientes já levam juntos' : 'Ideias para testar'"></h2>
+              <p class="muted" x-text="a.combos.combos.length ? 'Pelas vendas dos últimos 180 dias. Você pode mudar o nome e o preço antes de criar.' : 'Ainda não há vendas suficientes para saber o que sai junto. São ideias de comida com bebida.'"></p>
+            </div></header>
+            <table>
+              <thead><tr><th>Combo</th><th class="text-right">Separado</th><th class="text-right">Preço sugerido</th><th class="text-right">Margem</th>
+                <th class="text-right" x-show="a.combos.combos.length">Vendas juntas</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="c in combos()" :key="c.ids.join('-')">
+                  <tr>
+                    <td x-text="c.produtos"></td>
+                    <td class="text-right muted" x-text="brl(c.separado)"></td>
+                    <td class="text-right"><strong x-text="brl(c.preco)"></strong></td>
+                    <td class="text-right" x-text="c.margem === null ? 'falta custo' : c.margem + '%'"></td>
+                    <td class="text-right" x-show="a.combos.combos.length" x-text="c.juntos"></td>
+                    <td class="text-right">
+                      <% if (podeCombo) { %><button type="button" class="btn small" :disabled="busy" @click="abrirCombo(c)">Criar combo</button><% } %>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <% if (!caps.kits) { %><p class="muted">Para criar combos, ligue o recurso de kits e combos em Configurações.</p><% } %>
+          </section>
+          <p class="org-ok" x-show="!combos().length">Nenhum par de produtos sai junto o bastante por enquanto.</p>
+        </div>
+
+        <%# ───────── Cadastro ───────── %>
+        <div x-show="tab === 'cadastro'">
+          <template x-for="b in blocosCadastro()" :key="b.titulo">
+            <section class="org-block">
+              <header><div><h2 class="section-title" x-text="b.titulo"></h2><p class="muted" x-text="b.dica"></p></div></header>
+              <table>
+                <tbody>
+                  <template x-for="p in b.itens" :key="p.id">
+                    <tr>
+                      <td x-text="p.name"></td>
+                      <td class="text-right muted" x-text="p.info || ''"></td>
+                      <td class="text-right"><a class="btn small secondary" :href="'/app/commercial/produtos?editar=' + p.id">Abrir</a></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </section>
+          </template>
+          <p class="org-ok" x-show="!blocosCadastro().length">Cadastro em ordem.</p>
+        </div>
+
+        <%# ───────── Mais vendidos ───────── %>
+        <div x-show="tab === 'abc'">
+          <template x-if="a.abc">
+            <section class="org-block">
+              <header><div>
+                <h2 class="section-title">O que mais fatura</h2>
+                <p class="muted">Últimos 90 dias. A: não pode faltar. B: acompanhe. C: avalie se vale manter.</p>
+              </div></header>
+              <table x-show="a.abc.length">
+                <thead><tr><th>Classe</th><th>Produto</th><th class="text-right">Vendido</th><th class="text-right">Parte</th></tr></thead>
+                <tbody>
+                  <template x-for="(p, i) in a.abc" :key="i">
+                    <tr>
+                      <td><span class="badge" :class="p.classe === 'A' ? 'on' : 'neutral'" x-text="p.classe"></span></td>
+                      <td x-text="p.produto"></td>
+                      <td class="text-right" x-text="brl(p.total)"></td>
+                      <td class="text-right" x-text="String(p.parte).replace('.', ',') + '%'"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <p class="muted" x-show="!a.abc.length">Ainda não há vendas.</p>
+            </section>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <dialog x-ref="comboDlg">
+      <h1>Criar combo</h1>
+      <form @submit.prevent="criarCombo()">
+        <div class="dialog-body">
+          <p class="muted" x-text="combo.produtos + ' · separado ' + brl(combo.separado)"></p>
+          <label for="org-combo-nome">Nome</label>
+          <input id="org-combo-nome" type="text" x-model="combo.nome" maxlength="120" required />
+          <label for="org-combo-preco">Preço (R$)</label>
+          <input id="org-combo-preco" type="text" inputmode="numeric" x-model="combo.preco" @input="combo.preco = maskMoney(combo.preco)" required />
+          <div class="error" role="alert" x-text="dlgError"></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn secondary" @click="$refs.comboDlg.close()">Cancelar</button>
+          <button type="submit" class="btn" :disabled="busy">Criar combo</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <style nonce="<%= cspNonce %>">
+    .org-tabs { display: flex; gap: .35rem; overflow-x: auto; margin: .25rem 0 1rem; border-bottom: 1px solid var(--border); }
+    .org-tab { display: inline-flex; align-items: center; gap: .45rem; padding: .65rem .9rem; border: 0; border-bottom: 2px solid transparent;
+      background: none; color: var(--text-muted, inherit); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .org-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .org-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .org-tab b { min-width: 1.35rem; padding: .05rem .4rem; border-radius: 999px; background: var(--surface-hover); font-size: .75rem; text-align: center; }
+    .org-block { margin-bottom: 1.75rem; }
+    .org-block > header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
+    .org-block > header .section-title { margin: 0; }
+    .org-block > header p { margin: .15rem 0 0; }
+    .org-block select { width: 100%; min-width: 10rem; min-height: 2.4rem; padding: .4rem .6rem; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--surface); color: inherit; font: inherit; }
+    .org-block select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .org-ok { padding: 2rem 1rem; text-align: center; color: var(--success, inherit); font-weight: 600; }
+  </style>
+
+  <script nonce="<%= cspNonce %>">
+    function organizerPage() {
+      return {
+        a: null, tab: 'categorias', loading: false, busy: false, error: '', dlgError: '',
+        escolha: {}, combo: { ids: [], produtos: '', separado: 0, nome: '', preco: '' },
+
+        async load() {
+          this.loading = true; this.error = '';
+          try {
+            const r = await fetch('/api/commercial/organizer', { cache: 'no-store' });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error || 'Não foi possível analisar os produtos.');
+            const escolha = {};
+            for (const s of d.categorias.semCategoria) {
+              // Mantém o que a pessoa já trocou à mão nas linhas que ainda não aceitou.
+              escolha[s.id] = this.escolha[s.id] || (s.categoriaId ? String(s.categoriaId) : s.categoria ? 'nova' : '');
+              if (escolha[s.id] === 'nova' && s.categoriaId) escolha[s.id] = String(s.categoriaId);
+            }
+            this.escolha = escolha;
+            this.a = d;
+          } catch (e) {
+            this.error = e.message || 'Não foi possível analisar os produtos.';
+          } finally { this.loading = false; }
+        },
+
+        dias(n) { return n + (n === 1 ? ' dia' : ' dias'); },
+        nomes(lista) { return lista.map((c) => c.name).join(', '); },
+        combos() { return this.a.combos.combos.length ? this.a.combos.combos : this.a.combos.ideias; },
+        prontos() { return this.a.categorias.semCategoria.filter((s) => this.escolha[s.id]); },
+        contagem(id) {
+          const { categorias: c, estoque: e } = this.a;
+          if (id === 'categorias') return c.semCategoria.length + c.repetidas.length + c.vazias.length;
+          if (id === 'estoque') return e ? e.comprar.length + e.minimos.length + e.parados.length : 0;
+          if (id === 'combos') return this.combos().length;
+          if (id === 'cadastro') return this.blocosCadastro().reduce((s, b) => s + b.itens.length, 0);
+          return 0;
+        },
+        tabs() {
+          return [['categorias', 'Categorias'], ['estoque', 'Estoque'], ['combos', 'Combos'], ['cadastro', 'Cadastro'], ['abc', 'Mais vendidos']]
+            .filter(([id]) => (id !== 'estoque' || this.a.estoque) && (id !== 'abc' || this.a.abc))
+            .map(([id, label]) => ({ id, label, n: this.contagem(id) }));
+        },
+        blocosCadastro() {
+          const k = this.a.cadastro;
+          return [
+            { titulo: 'Vendidos sem lucro', dica: 'O custo é igual ou maior que o preço.',
+              itens: k.prejuizo.map((p) => ({ ...p, info: 'preço ' + brl(p.preco) + ' · custo ' + brl(p.custo) })) },
+            { titulo: 'Sem preço', dica: 'Não dá para vender assim.', itens: k.semPreco },
+            { titulo: 'Sem custo', dica: 'O lucro dos relatórios aparece maior do que é.', itens: k.semCusto },
+            { titulo: 'Nomes repetidos', dica: 'O mesmo produto pode estar cadastrado mais de uma vez.', itens: k.repetidos.flat() },
+          ].filter((b) => b.itens.length);
+        },
+
+        /** Envia uma sugestão aceita e refaz a análise. Devolve a mensagem de erro, se houver. */
+        async enviar(rota, corpo, feito) {
+          if (this.busy) return '';
+          this.busy = true; this.error = '';
+          try {
+            const r = await fetch('/api/commercial/organizer/' + rota, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo),
+            });
+            if (!r.ok) return (await r.json().catch(() => ({}))).error || 'Não foi possível salvar.';
+            window.showToast?.(feito, 'success');
+            await this.load();
+            return '';
+          } catch {
+            return 'Sem conexão com o sistema. Tente de novo.';
+          } finally { this.busy = false; }
+        },
+        async aceitarCategorias(lista) {
+          const items = lista.map((s) => (this.escolha[s.id] === 'nova'
+            ? { productId: s.id, newCategory: s.categoria }
+            : { productId: s.id, categoryId: Number(this.escolha[s.id]) }));
+          const erro = await this.enviar('categories', { items }, items.length === 1 ? 'Categoria salva.' : items.length + ' produtos organizados.');
+          if (erro) this.error = erro;
+        },
+        async juntar(g) {
+          if (!await window.confirmDlg(`Juntar ${this.nomes(g.juntar)} em ${g.manter.name}? Os produtos passam para ${g.manter.name}.`)) return;
+          const erro = await this.enviar('merge-categories', { keepId: g.manter.id, removeIds: g.juntar.map((c) => c.id) }, 'Categorias juntadas.');
+          if (erro) this.error = erro;
+        },
+        async excluirVazias(lista) {
+          if (!await window.confirmDlg(lista.length === 1 ? `Excluir a categoria ${lista[0].name}?` : `Excluir ${lista.length} categorias vazias?`)) return;
+          const erro = await this.enviar('remove-empty-categories', { ids: lista.map((c) => c.id) }, 'Categorias vazias excluídas.');
+          if (erro) this.error = erro;
+        },
+        async aceitarMinimos(lista) {
+          const items = lista.map((p) => ({ productId: p.id, minStock: p.minimo }));
+          const erro = await this.enviar('min-stock', { items }, 'Estoque mínimo salvo.');
+          if (erro) this.error = erro;
+        },
+        abrirCombo(c) {
+          this.dlgError = '';
+          this.combo = { ids: c.ids, produtos: c.produtos, separado: c.separado, nome: 'Combo ' + c.produtos, preco: maskMoney(String(c.preco)) };
+          this.$refs.comboDlg.showModal();
+        },
+        async criarCombo() {
+          const priceCents = Number(String(this.combo.preco).replace(/\D/g, ''));
+          if (!priceCents) { this.dlgError = 'Informe o preço do combo.'; return; }
+          this.dlgError = await this.enviar('combos', { name: this.combo.nome, priceCents, productIds: this.combo.ids }, 'Combo criado. Já dá para vender.');
+          if (!this.dlgError) this.$refs.comboDlg.close();
+        },
+      };
+    }
+  </script>
+</body>
+</html>

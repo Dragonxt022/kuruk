@@ -38,6 +38,7 @@ const ROTAS: [string, string][] = [
   ['produtos', '/app/commercial/produtos'],
   ['clientes', '/app/commercial/clientes'],
   ['categorias', '/app/commercial/categorias'],
+  ['organizar', '/app/commercial/organizar'],
   ['fornecedores', '/app/commercial/fornecedores'],
   ['listas-de-preco', '/app/commercial/listas-de-preco'],
   ['compras', '/app/commercial/compras'],

@@ -16,6 +16,7 @@ import { makeCrudRouter, buildCrudListWhere, type CrudConfig } from './crud';
 import { grant as grantStoreCredit, listCreditMovements } from './storeCredit';
 import { listLoyaltyMovements } from './loyalty';
 import purchasesRouter from './purchasesRoutes';
+import organizerRouter from './organizerRoutes';
 import { categoryRepository } from './repositories/CategoryRepository';
 import { productTypeConfigRepository, invalidateProductTypeCache, type ProductTypePatch } from './productTypes';
 import { customerRepository } from './repositories/CustomerRepository';
@@ -613,5 +614,7 @@ router.use(productsRouter);
 router.use('/stock', stockRouter);
 
 router.use('/purchases', purchasesRouter);
+
+router.use('/organizer', organizerRouter);
 
 export default router;

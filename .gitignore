@@ -30,3 +30,6 @@ coverage/
 .playwright-mcp
 # Scripts temporários de diagnóstico (não versionar)
 .tmp-*
+
+# Relatórios com dados da loja (scripts/organizar-produtos.ts)
+/relatorios/

@@ -59,6 +59,7 @@ const manifest: ModuleManifest = {
     // adivinhar onde ficam o link e o QR code.
     { label: 'Cardápio online', href: '/admin/configuracoes#cardapio', permission: 'settings.view', description: 'Link público, QR code e produtos publicados.', icon: 'file-text' },
     { label: 'Categorias', href: '/app/commercial/categorias', permission: 'commercial.products.view', description: 'Gerenciar categorias e imagens.', icon: 'folder' },
+    { label: 'Organizar produtos', href: '/app/commercial/organizar', permission: 'commercial.products.view', description: 'Sugestões de categorias, estoque e combos.', icon: 'clipboard' },
     { label: 'Lotes e validade', href: '/app/commercial/lotes', permission: 'commercial.stock.view', description: 'Lotes em estoque, vencimentos e baixas.', icon: 'package' },
     { label: 'Listas de preço', href: '/app/commercial/listas-de-preco', permission: 'commercial.pricelists.view', description: 'Atacado, varejo, faixas por quantidade e listas por cliente.', icon: 'dollar-sign' },
     { label: 'Compras', href: '/app/commercial/compras', permission: 'commercial.purchases.view', description: 'Recebimento de mercadoria e custos.', icon: 'bag' },

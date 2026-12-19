@@ -61,6 +61,7 @@ const PAGINAS = [
   '/admin/documentacao',
   '/app/commercial/produtos',
   '/app/commercial/categorias',
+  '/app/commercial/organizar',
   '/app/commercial/clientes',
   '/app/commercial/fornecedores',
   '/app/commercial/compras',

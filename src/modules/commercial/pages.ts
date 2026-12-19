@@ -47,6 +47,7 @@ router.get('/fornecedores', page('commercial-suppliers', 'commercial.suppliers.v
 router.get('/produtos', page('commercial-products', 'commercial.products.view'));
 router.get('/lotes', page('commercial-lots', 'commercial.stock.view'));
 router.get('/categorias', page('commercial-categories', 'commercial.products.view'));
+router.get('/organizar', page('commercial-organizer', 'commercial.products.view'));
 router.get('/listas-de-preco', page('commercial-price-lists', 'commercial.pricelists.view'));
 router.get('/compras', page('commercial-purchases', 'commercial.purchases.view'));
 
