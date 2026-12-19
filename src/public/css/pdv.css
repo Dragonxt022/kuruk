@@ -2724,3 +2724,24 @@ body:has(.pdv) dialog {
 
   .pdv-footer-bar { font-size: 0.72rem; }
 }
+
+/* Comanda cancelada ou paga fora do PDV: aviso com a saída ao lado. */
+.pdv-comanda-ended {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--danger-border, var(--danger-text));
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.pdv-comanda-ended-text {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.88rem;
+}

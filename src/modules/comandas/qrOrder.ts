@@ -455,6 +455,21 @@ export function rejectQrOrders(
   return { ok: true, orders: orders.length };
 }
 
+/**
+ * A conta foi cancelada com pedido do cliente ainda por confirmar: encerra as rodadas e
+ * avisa o celular. Os itens já somem junto com a comanda.
+ */
+export function rejectPendingQrOrders(req: Request, comandaId: number, reason: string): void {
+  if (!comandaRepository.findOpen(comandaId)) return;
+  for (const order of pendingOrders(comandaId)) {
+    comandaRepository.rawRun(
+      `UPDATE qr_orders SET status = 'recusado', rejection_reason = ?, updated_at = datetime('now') WHERE id = ?`,
+      reason, order.id,
+    );
+    void notifyCloudStatus(req, order.order_uuid, 'recusado', reason);
+  }
+}
+
 /** Marca/desmarca "viagem" no item e em todo o grupo (principal + adicionais). */
 export function setItemTakeaway(
   req: Request,

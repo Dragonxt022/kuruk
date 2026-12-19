@@ -449,10 +449,11 @@ export const readyForPaymentSchema = z.object({
 });
 
 export const closeComandaSchema = z.object({
+  // Sem `items` de propósito: itens e preços vêm da comanda, nunca de quem chama.
   payments: z.array(salePaymentSchema).min(1, 'Informe ao menos uma forma de pagamento.'),
-  items: z.array(saleItemSchema).min(1).optional(),
   discountCents: z.number().int().min(0).optional(),
   surchargeCents: z.number().int().min(0).optional(),
+  discountReason: z.string().max(200, 'Motivo do desconto muito longo.').optional(),
   customerId: z.number().int().positive().optional(),
   customerName: z.string().max(120, 'Nome do cliente muito longo.').optional(),
   clientRequestId: z.string().optional(),

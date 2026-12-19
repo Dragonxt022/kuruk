@@ -151,7 +151,7 @@ async function main() {
   check('Itens adicionados', add1.status === 201 && add2.status === 201);
 
   // Ir para o PDV via URL (simula click "Fechar comanda" → redirect)
-  await page.goto(`${BASE}/app/store/pdv?comandaId=${comandaA.id}`, { waitUntil: 'networkidle', timeout: 15000 });
+  await page.goto(`${BASE}/app/store/pdv?comandaId=${comandaA.id}`, { waitUntil: 'load', timeout: 15000 });
   await page.waitForTimeout(800);
 
   // Verificar banner da comanda
@@ -193,7 +193,7 @@ async function main() {
   await api(`/api/comandas/comandas/${comandaB.id}/items`, { method: 'POST', body: JSON.stringify({ productId: prodA.id, qty: 1 }) }, admin);
 
   // Ir para PDV
-  await page.goto(`${BASE}/app/store/pdv?comandaId=${comandaB.id}`, { waitUntil: 'networkidle', timeout: 15000 });
+  await page.goto(`${BASE}/app/store/pdv?comandaId=${comandaB.id}`, { waitUntil: 'load', timeout: 15000 });
   await page.waitForTimeout(600);
 
   // Clicar "Cancelar" no banner (o link que antes não cancelava)
@@ -234,8 +234,7 @@ async function main() {
 
   // Simular PDV enviando items + payments (o que a UI agora faz)
   // Total: 2*1000 + 1*2500 = 4500. Se servidor usasse DB, daria 4500 também.
-  // Mas vamos testar com um cenário onde o cliente envia items divergentes:
-  // O servidor DEVE usar os items do cliente (não re-ler do DB)
+  // O servidor ignora a lista do cliente: itens e preços vêm sempre da comanda.
 
   const closeCR = await api(`/api/comandas/comandas/${comandaC.id}/close`, {
     method: 'POST', body: JSON.stringify({

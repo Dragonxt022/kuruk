@@ -67,7 +67,17 @@
           </button>
         </div>
 
-        <div class="pdv-comanda-banner" x-show="slots[activeSlot].comandaId" x-cloak style="display:flex;align-items:center;gap:.5rem;padding:.6rem .9rem;margin-bottom:.75rem;border-radius:var(--radius);background:var(--primary-light,#eafaf0);border:1.5px solid var(--primary)">
+        <!-- A comanda acabou na tela de Mesas enquanto estava aberta aqui. -->
+        <div class="pdv-comanda-ended" x-show="comandaEnded" x-cloak role="alert">
+          <div class="pdv-comanda-ended-text">
+            <strong x-text="'A comanda #' + slots[activeSlot].comandaId + (comandaEnded === 'fechada' ? ' já foi paga em outro lugar' : ' foi cancelada na mesa')"></strong>
+            <span x-text="comandaEnded === 'fechada' ? 'Não cobre de novo.' : 'Os itens não estão mais na mesa. Você pode vender mesmo assim ou descartar.'"></span>
+          </div>
+          <button type="button" class="btn small" x-show="comandaEnded === 'cancelada'" @click="convertEndedComanda()">Vender mesmo assim</button>
+          <button type="button" class="btn secondary small" @click="discardEndedComanda()">Descartar</button>
+        </div>
+
+        <div class="pdv-comanda-banner" x-show="slots[activeSlot].comandaId && !comandaEnded" x-cloak style="display:flex;align-items:center;gap:.5rem;padding:.6rem .9rem;margin-bottom:.75rem;border-radius:var(--radius);background:var(--primary-light,#eafaf0);border:1.5px solid var(--primary)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           <span x-text="'Fechando Comanda #' + slots[activeSlot].comandaId + (slots[activeSlot].tableLabel ? (' — ' + slots[activeSlot].tableLabel) : '')" style="flex:1;font-weight:600"></span>
           <button type="button" class="btn secondary small" @click="openBrowse()" title="Adicionar produtos">
@@ -1294,6 +1304,8 @@
         // vai junto no "Enviar para cozinha". Slots antigos não têm a chave: local.
         get serviceType() { return this.slots[this.activeSlot].serviceType === 'entrega' ? 'entrega' : 'local'; },
         set serviceType(v) { this.slots[this.activeSlot].serviceType = v === 'entrega' ? 'entrega' : 'local'; },
+        // 'cancelada' | 'fechada' quando a comanda desta aba acabou fora do PDV; senão null.
+        get comandaEnded() { return this.slots[this.activeSlot].comandaEnded || null; },
         get customerId() { return this.slots[this.activeSlot].customerId ?? ''; },
         set customerId(v) { this.slots[this.activeSlot].customerId = v; },
         get customerName() { return this.slots[this.activeSlot].customerName ?? ''; },
@@ -1480,8 +1492,23 @@
                 clientRequestId: s.clientRequestId || '',
               }));
               this.activeSlot = Math.min(saved.activeSlot ?? 0, this.slots.length - 1);
+              this.dropDuplicateComandas();
             }
           } catch (e) {}
+        },
+        // Versões antigas abriam a mesma comanda em várias abas. Fica uma só: a que já tem
+        // pagamento lançado ou, sem nenhuma, a primeira.
+        dropDuplicateComandas() {
+          const ativo = this.slots[this.activeSlot];
+          const keep = new Map();
+          for (const s of this.slots) {
+            if (!s.comandaId) continue;
+            const atual = keep.get(s.comandaId);
+            if (!atual || (!atual.payments.length && s.payments.length)) keep.set(s.comandaId, s);
+          }
+          this.slots = this.slots.filter((s) => !s.comandaId || s.payments.length || keep.get(s.comandaId) === s);
+          const alvo = this.slots.includes(ativo) ? ativo : keep.get(ativo?.comandaId);
+          this.activeSlot = Math.max(0, this.slots.indexOf(alvo));
         },
         addSlot() {
           if (this.slots.length >= 4) return;
@@ -1496,6 +1523,7 @@
           this.q = ''; this.results = []; this.highlightIdx = -1;
           this.persistSlots();
           this.focusSearch();
+          this.syncComanda();
         },
         async closeSlot(idx) {
           if (this.slots.length <= 1) return;
@@ -1556,6 +1584,9 @@
             const products = await p.json();
             const byProductId = new Map(products.map((prod) => [prod.id, prod]));
             this.slots.forEach((slot) => {
+              // Comanda: quem manda nos itens é a mesa (syncComanda), inclusive nos que saíram
+              // do catálogo depois de servidos.
+              if (slot.comandaId) return;
               slot.cart = slot.cart.filter((i) => byProductId.has(i.productId));
               for (const item of slot.cart) {
                 const prod = byProductId.get(item.productId);
@@ -1575,6 +1606,9 @@
           const params = new URLSearchParams(location.search);
           const comandaIdParam = params.get('comandaId');
           if (comandaIdParam) await this.loadComanda(Number(comandaIdParam));
+          await this.syncComanda();
+          setInterval(() => this.syncComanda(), 8000);
+          window.addEventListener('focus', () => this.syncComanda());
           const quoteIdParam = params.get('quoteId');
           if (quoteIdParam) await this.loadQuote(Number(quoteIdParam));
           if (this.customerId) this.loadCustomerBalances();
@@ -1675,15 +1709,14 @@
           const rawComanda = await r.json();
           const c = rawComanda.data ?? rawComanda;
           if (c.status !== 'aberta') { showToast('Esta comanda não está mais aberta.', 'error'); return; }
-          const cart = (c.items || []).map((i) => ({
-            productId: i.product_id, name: i.product_name, price_cents: i.unit_price_cents, qty: i.qty,
-            unit: i.unit || 'un',
-            sku: i.sku || null, image_url: i.image_url || null,
-            lineGroupUuid: i.line_group_uuid || null, notes: i.notes || null,
-            goesToKitchen: !!i.goes_to_kitchen,
-            kitchenSent: i.kitchen_sent === true,
-            kitchenStatus: i.kitchen_status || null,
-          }));
+          const cart = this.comandaCart(c);
+          // Já aberta em outra aba desta tela: volta para ela, com os pagamentos lançados.
+          const openIdx = this.slots.findIndex((s) => s.comandaId === id);
+          if (openIdx >= 0) {
+            this.activeSlot = openIdx;
+            await this.syncComanda();
+            return;
+          }
           const needsNewSlot = this.slots[this.activeSlot].cart.length > 0 || this.slots[this.activeSlot].comandaId;
           if (needsNewSlot) {
             this.slots.push({ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null });
@@ -1706,6 +1739,110 @@
             } catch { /* rede local instável: o campo fica sem nome */ }
           }
           this.persistSlots();
+        },
+        comandaCart(c) {
+          return (c.items || []).map((i) => ({
+            productId: i.product_id, name: i.product_name, price_cents: i.unit_price_cents, qty: i.qty,
+            unit: i.unit || 'un',
+            sku: i.sku || null, image_url: i.image_url || null,
+            lineGroupUuid: i.line_group_uuid || null, notes: i.notes || null,
+            goesToKitchen: !!i.goes_to_kitchen,
+            kitchenSent: i.kitchen_sent === true,
+            kitchenStatus: i.kitchen_status || null,
+          }));
+        },
+        /*
+          O carrinho de uma comanda é só um espelho da mesa, e a mesa muda sem passar por
+          aqui (garçom lança, anula, cancela; outro caixa recebe). Confere a aba ativa com o
+          servidor; sem rede, mantém o que está na tela.
+        */
+        async syncComanda() {
+          const slot = this.slots[this.activeSlot];
+          const id = slot?.comandaId;
+          if (!id || slot.comandaEnded || this.saving) return;
+          let c = null;
+          try {
+            const r = await fetch(`/api/comandas/comandas/${id}`, { cache: 'no-store' });
+            if (!r.ok && r.status !== 404) return;
+            if (r.ok) { const raw = await r.json(); c = raw.data ?? raw; }
+          } catch { return; }
+          // Enquanto a resposta vinha, o operador pode ter trocado de aba ou finalizado.
+          if (this.saving || this.slots[this.activeSlot] !== slot || slot.comandaId !== id) return;
+          if (!c || c.status !== 'aberta') {
+            if (c?.status === 'fechada' && !slot.payments.length) {
+              this.resetActiveSlot();
+              showToast(`A comanda #${id} já foi paga em outro lugar e saiu do PDV.`, 'info');
+              return;
+            }
+            slot.comandaEnded = c?.status === 'fechada' ? 'fechada' : 'cancelada';
+            if (this.$refs.pay?.open) this.$refs.pay.close();
+            this.persistSlots();
+            return;
+          }
+          slot.tableLabel = c.table_label || null;
+          const cart = this.comandaCart(c);
+          if (JSON.stringify(cart) === JSON.stringify(slot.cart)) return;
+          const antes = this.total();
+          slot.cart = cart;
+          if (this.total() !== antes) {
+            showToast('A mesa mudou: o total agora é ' + this.brl(this.total()) + '.', 'info');
+            this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
+          }
+          this.persistSlots();
+        },
+        resetActiveSlot() {
+          this.slots[this.activeSlot] = { cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null };
+          this.customerBalances = {};
+          this.pay.editingBackup = null;
+          this.persistSlots();
+        },
+        // Cliente já consumiu (ou quer levar): segue como venda comum, sem a comanda.
+        async convertEndedComanda() {
+          const slot = this.slots[this.activeSlot];
+          if (slot.comandaEnded !== 'cancelada') return;
+          const grupos = new Set();
+          for (const i of slot.cart) {
+            i.kitchenSent = null;
+            i.kitchenStatus = null;
+            // O preço do complemento é o do grupo, não o de catálogo (ver repriceCart).
+            if (i.lineGroupUuid) {
+              if (grupos.has(i.lineGroupUuid)) i.priceLocked = true;
+              grupos.add(i.lineGroupUuid);
+            }
+          }
+          slot.comandaId = null;
+          slot.tableLabel = null;
+          slot.comandaEnded = null;
+          // Estes itens já passaram pela cozinha quando eram da mesa.
+          slot.skipKitchen = true;
+          this.persistSlots();
+          await this.repriceCart();
+        },
+        discardEndedComanda() {
+          if (this.payments.some((p) => p.pointOrderUuid)
+            && !window.confirm('Há pagamento aprovado na maquininha nesta venda. Descartar NÃO estorna a cobrança. Continuar?')) return;
+          this.resetActiveSlot();
+          this.focusSearch();
+        },
+        // Item lançado pelo caixa numa comanda vai para a MESA; o carrinho é só o espelho.
+        // Em fila: o principal precisa chegar antes dos complementos do mesmo grupo.
+        addToComanda(item) {
+          const id = this.slots[this.activeSlot].comandaId;
+          this._comandaQueue = (this._comandaQueue || Promise.resolve()).then(async () => {
+            try {
+              const r = await fetch(`/api/comandas/comandas/${id}/items`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item),
+              });
+              if (!r.ok) {
+                this.beep(false);
+                showToast((await r.json()).error ?? 'Não foi possível lançar o item na mesa.', 'error');
+              } else this.beep(true);
+            } catch {
+              showToast('Sem conexão: o item não foi lançado na mesa.', 'error');
+            }
+            await this.syncComanda();
+          });
+          return this._comandaQueue;
         },
         // ─── Orçamento ↔ PDV ───
         // Reabre o orçamento no carrinho para o operador ajustar e faturar. Os preços vêm
@@ -1902,7 +2039,7 @@
           // pesagem é uma venda própria (0,222 kg + 0,256 kg são duas linhas). Somar mistura
           // pesagens de clientes diferentes e, com preço por faixa de quantidade, a primeira
           // linha podia sair mais barata/cara que a segunda e a loja perdia dinheiro.
-          const existing = this.isFractionalUnit(p.unit)
+          const existing = this.isFractionalUnit(p.unit) || this.slots[this.activeSlot].comandaId
             ? null
             : this.cart.find((i) => i.productId === p.id && !i.lineGroupUuid);
           if (existing) { existing.qty += qty; this.persistSlots(); this.repriceCart(); this.beep(true); return; }
@@ -1913,20 +2050,22 @@
             this.openComplementDlg(p, groups);
             return;
           }
-          this.addToCart(p, qty, null, null);
+          await this.addToCart(p, qty, null, null);
         },
         addToCart(p, qty, lineGroupUuid, notes, priceLocked = false) {
-          // Linha nova numa comanda ainda não tem ticket: o selo precisa dizer "a enviar"
-          // para o operador não fechar a conta achando que a cozinha já recebeu. Na venda
-          // direta (sem comanda) o selo é só informativo.
-          const emComanda = !!this.slots[this.activeSlot].comandaId;
+          if (this.slots[this.activeSlot].comandaId) {
+            this.q = ''; this.results = []; this.highlightIdx = -1;
+            return this.addToComanda({
+              productId: p.id, qty, notes: notes || undefined, lineGroupUuid: lineGroupUuid || undefined,
+            });
+          }
           this.cart.push({
             productId: p.id, name: p.name, price_cents: p.price_cents, qty,
             unit: p.unit ?? 'un',
             sku: p.sku ?? null, image_url: p.image_url ?? null,
             lineGroupUuid, notes, ...(priceLocked ? { priceLocked: true } : {}),
             goesToKitchen: !!p.goes_to_kitchen,
-            kitchenSent: emComanda ? false : null,
+            kitchenSent: null,
             kitchenStatus: null,
           });
           this.q = ''; this.results = []; this.highlightIdx = -1;
@@ -2339,6 +2478,11 @@
           this.slots[this.activeSlot].quoteId = null;
           this.slots[this.activeSlot].quoteLabel = null;
           this.slots[this.activeSlot].kitchenDraftId = null;
+          this.slots[this.activeSlot].skipKitchen = false;
+          // A comanda continua aberta na mesa; só sai desta tela.
+          this.slots[this.activeSlot].comandaId = null;
+          this.slots[this.activeSlot].tableLabel = null;
+          this.slots[this.activeSlot].comandaEnded = null;
           this.quoteForm = { validUntil: '', notes: '', error: '', saving: false };
           this.$refs.clearDlg.close();
           this.focusSearch();
@@ -2404,12 +2548,13 @@
         // uma forma apenas selecionada na modal (e depois abandonada) não pode bloquear
         // a venda nem mudar o estado do botão.
         canConfirm() {
-          if (!this.cart.length || this.saving || this.remaining() !== 0) return false;
+          if (!this.cart.length || this.saving || this.comandaEnded || this.remaining() !== 0) return false;
           return this.payments.every(
             (p) => !this.customerRequiredType(this.methodType(p.methodId)) || !!this.customerId,
           );
         },
         finalizeHint() {
+          if (this.comandaEnded) return 'Esta comanda não está mais aberta.';
           if (!this.cart.length) return 'Adicione itens à venda.';
           if (this.remaining() > 0) return 'Faltam ' + this.brl(this.remaining()) + ' para finalizar.';
           if (this.remaining() < 0) return 'Há excedente de ' + this.brl(-this.remaining()) + '. Edite ou remova um pagamento.';
@@ -2702,6 +2847,9 @@
           return pontos > 0 ? valor / pontos : 0;
         },
         async openPay() {
+          await this.syncComanda();
+          if (this.comandaEnded) { showToast(this.finalizeHint() + ' Veja o aviso acima do carrinho.', 'warning'); return; }
+          if (!this.cart.length) return;
           this.payError = '';
           this.pay.editingBackup = null;
           this.showSplit = false;
@@ -2780,6 +2928,10 @@
             this.payError = 'Escolha o terminal Point antes de cobrar.';
             return;
           }
+          // Última conferência antes de o dinheiro sair do cartão do cliente.
+          const totalAntes = this.total();
+          await this.syncComanda();
+          if (this.point.charging || this.comandaEnded || this.total() !== totalAntes) return;
           this.point.charging = true;
           this.point.error = '';
           this.point.status = 'creating';
@@ -3168,16 +3320,17 @@
           if (!comandaId || !await window.confirmDlg('Cancelar esta comanda? Os itens serão perdidos.')) return;
           const r = await fetch('/api/comandas/comandas/' + comandaId + '/cancel', { method: 'POST' });
           if (r.ok) {
-            this.slots[this.activeSlot].comandaId = null;
-            this.slots[this.activeSlot].cart = [];
-            this.persistSlots();
+            this.resetActiveSlot();
             window.location.href = '/app/comandas/mesas';
           } else {
             const err = (await r.json()).error ?? 'Erro ao cancelar.';
-            showToast(err, 'error');
+            await this.syncComanda();
+            if (!this.comandaEnded) showToast(err, 'error');
           }
         },
         async finish() {
+          if (this.saving || !this.canConfirm()) return;
+          await this.syncComanda();
           if (this.saving || !this.canConfirm()) return;
           this.saving = true; this.payError = ''; this.error = '';
           const directSale = !this.slots[this.activeSlot].comandaId && !this.slots[this.activeSlot].quoteId;
@@ -3237,7 +3390,7 @@
               // tickets, sem criar um segundo pedido na cozinha.
               commonBody.skipKitchenNotify = true;
               commonBody.kitchenDraftId = kitchenDraftId;
-            } else if (!this.kitchenAutoSendEnabled()) {
+            } else if (this.slots[this.activeSlot].skipKitchen || !this.kitchenAutoSendEnabled()) {
               // Venda direta com o envio automático desligado: o servidor também não
               // pode notificar a cozinha sozinho. Comandas e orçamentos não entram aqui.
               commonBody.skipKitchenNotify = true;
@@ -3291,6 +3444,7 @@
               this.quoteForm = { validUntil: '', notes: '', error: '', saving: false };
             }
             this.slots[this.activeSlot].kitchenDraftId = null;
+            this.slots[this.activeSlot].skipKitchen = false;
             this.persistSlots();
             const exibir = this.appSettings?.find(s => s.key === 'vendas.exibir_cupom_fiscal')?.value;
             const autoPrint = this.appSettings?.find(s => s.key === 'pdv.imprimir_automatico')?.value === '1';

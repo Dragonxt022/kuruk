@@ -65,7 +65,8 @@ router.post('/comandas/:id/split', requireCapability('comandas.mesas'), requireP
 router.post('/comandas/:id/merge', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), validateBody(mergeComandaSchema), comandasController.mergeAction);
 // `comandas.manage` e não uma permissão de venda: chamar o caixa é trabalho de garçom.
 router.post('/comandas/:id/ready-for-payment', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), validateBody(readyForPaymentSchema), comandasController.readyForPaymentAction);
-router.post('/comandas/:id/close', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), validateBody(closeComandaSchema), comandasController.closeComandaAction);
+// Fechar a conta É uma venda: o garçom (comandas.manage) chama o caixa, não recebe.
+router.post('/comandas/:id/close', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), requirePermission('store.sales.create'), validateBody(closeComandaSchema), comandasController.closeComandaAction);
 router.post('/comandas/:id/cancel', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), comandasController.cancelComandaAction);
 
 export default router;

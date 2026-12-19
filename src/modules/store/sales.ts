@@ -92,6 +92,8 @@ interface ResolvedItem {
   lineGroupUuid: string | null;
   paraViagem: boolean;
   recipeConsumption?: { productId: number; qty: number }[];
+  /** Produto excluído depois de servido: cobra, mas não há mais saldo para movimentar. */
+  skipStock?: boolean;
 }
 
 interface ResolvedPayment {
@@ -130,7 +132,7 @@ function pointMeta(pay: SalePaymentInput): Partial<ResolvedPayment> {
 function resolveSaleItems(
   input: SaleInput,
   pricing: CommercialPricingService,
-  opts: { allowPriceOverride?: boolean },
+  opts: { allowPriceOverride?: boolean; allowInactiveProducts?: boolean },
 ): ResolvedItem[] | { error: string } {
   const items: ResolvedItem[] = [];
   // Primeiro item de cada line_group_uuid = produto principal; os seguintes são
@@ -148,10 +150,10 @@ function resolveSaleItems(
   const fifo = fifoCostEnabled();
   for (const item of input.items) {
     const p = productRepository.rawOne(
-      'SELECT id, name, unit, price_cents, cost_cents, product_type, parent_product_id, active FROM products WHERE id = ? AND deleted_at IS NULL',
+      'SELECT id, name, unit, price_cents, cost_cents, product_type, parent_product_id, active, deleted_at FROM products WHERE id = ?',
       item.productId,
-    ) as { id: number; name: string; unit: string | null; price_cents: number; cost_cents: number; product_type: string; parent_product_id: number | null; active: number } | undefined;
-    if (!p || !p.active) return { error: `Produto ${item.productId} não encontrado ou inativo.` };
+    ) as { id: number; name: string; unit: string | null; price_cents: number; cost_cents: number; product_type: string; parent_product_id: number | null; active: number; deleted_at: string | null } | undefined;
+    if (!p || ((!p.active || p.deleted_at) && !opts.allowInactiveProducts)) return { error: `Produto ${item.productId} não encontrado ou inativo.` };
     // Variante mestre (tipo 'variante' sem pai) é linha de estrutura, não mercadoria: ela
     // agrupa as filhas e não tem grade, preço nem estoque próprios que façam sentido numa
     // venda. As telas já não a oferecem, mas quem fecha a venda é aqui — carrinho antigo
@@ -188,13 +190,14 @@ function resolveSaleItems(
       costCents: fifo ? fifoUnitCostCents(p.id, item.qty, p.cost_cents) : p.cost_cents,
       totalCents: Math.round(unitCents * item.qty),
       notes, lineGroupUuid, paraViagem,
+      ...(p.deleted_at ? { skipStock: true } : {}),
     });
 
     if (p.product_type === 'kit' || p.product_type === 'combo') {
       const kitComponents = kitItemRepository.findComponentsByProduct(p.id) as
         { compQty: number; id: number; name: string; cost_cents: number; active: number }[];
       for (const comp of kitComponents) {
-        if (!comp.active) {
+        if (!comp.active && !opts.allowInactiveProducts) {
           return { error: `Componente "${comp.name}" do kit "${p.name}" está inativo.` };
         }
         const compQty = comp.compQty * item.qty;
@@ -211,7 +214,7 @@ function resolveSaleItems(
         { recipeQty: number; id: number; name: string; cost_cents: number; active: number; track_stock: number }[];
       if (recipeItems.length > 0) {
         for (const ri of recipeItems) {
-          if (!ri.active) {
+          if (!ri.active && !opts.allowInactiveProducts) {
             return { error: `Insumo "${ri.name}" da ficha técnica de "${p.name}" está inativo.` };
           }
           if (!ri.track_stock && stockControlEnabled()) {
@@ -365,7 +368,11 @@ function resolveSalePayments(
 export function createSale(
   req: Request,
   input: SaleInput,
-  opts: { allowPriceOverride?: boolean; allowDiscount?: boolean; skipKitchenNotify?: boolean } = {},
+  opts: {
+    allowPriceOverride?: boolean; allowDiscount?: boolean; skipKitchenNotify?: boolean;
+    /** Conta de mesa: o item já foi consumido, mesmo que o produto tenha saído do catálogo. */
+    allowInactiveProducts?: boolean;
+  } = {},
 ): SaleResult {
   assertAuth(req);
 
@@ -455,8 +462,10 @@ export function createSale(
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           saleId, i.productId, i.name, i.qty, i.unitCents, i.costCents, i.totalCents, i.notes, i.lineGroupUuid, i.paraViagem ? 1 : 0,
         );
-        const move = stock.moveRaw(req, i.productId, 'saida', i.qty, 'venda', 'sale', saleId, true);
-        if (!move.ok) throw new Error(move.error);
+        if (!i.skipStock) {
+          const move = stock.moveRaw(req, i.productId, 'saida', i.qty, 'venda', 'sale', saleId, true);
+          if (!move.ok) throw new Error(move.error);
+        }
         if (i.recipeConsumption?.length) {
           for (const c of i.recipeConsumption) {
             const rmove = stock.moveRaw(req, c.productId, 'saida', c.qty, 'producao', 'sale', saleId, true);

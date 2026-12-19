@@ -36,6 +36,22 @@ export class ComandaRepository extends BaseRepository {
     );
   }
 
+  /** Rodadas do QR que o garçom ainda não confirmou nem recusou. */
+  countPendingQrOrders(id: number): number {
+    const row = this.rawOne(
+      "SELECT COUNT(*) AS n FROM qr_orders WHERE comanda_id = ? AND status = 'pendente' AND deleted_at IS NULL",
+      id,
+    ) as { n: number } | undefined;
+    return Number(row?.n ?? 0);
+  }
+
+  moveQrOrders(sourceId: number, targetId: number): void {
+    this.rawRun(
+      "UPDATE qr_orders SET comanda_id = ?, updated_at = datetime('now') WHERE comanda_id = ? AND deleted_at IS NULL",
+      targetId, sourceId,
+    );
+  }
+
   /** Garçom avisando o caixa. `NULL` desmarca — a mesa pediu mais uma coisa. */
   setReadyForPayment(id: number, pronta: boolean): void {
     this.rawRun(
@@ -149,6 +165,17 @@ export class ComandaItemRepository extends BaseRepository {
       ...itemIds, comandaId,
     ) as { id: number }[];
     return rows.length;
+  }
+
+  hasPendingQrItem(itemIds: number[]): boolean {
+    if (!itemIds.length) return false;
+    const ph = itemIds.map(() => '?').join(',');
+    return !!this.rawOne(
+      `SELECT ci.id FROM comanda_items ci
+         JOIN qr_orders q ON q.id = ci.qr_order_id AND q.status = 'pendente' AND q.deleted_at IS NULL
+        WHERE ci.id IN (${ph}) LIMIT 1`,
+      ...itemIds,
+    );
   }
 
   /**

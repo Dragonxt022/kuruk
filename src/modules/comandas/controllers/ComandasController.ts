@@ -10,7 +10,7 @@ import { notifyTableEvents, subscribeTableEvents } from '../tableEvents';
 import { suggestFor } from '../suggestions';
 import { generateTables, listTableHistory } from '../tables';
 import { generateTableQr, getTableQr, getTableQrsForPrint, revokeTableQr } from '../qr';
-import { confirmQrOrders, rejectQrOrders, setItemTakeaway } from '../qrOrder';
+import { confirmQrOrders, rejectPendingQrOrders, rejectQrOrders, setItemTakeaway } from '../qrOrder';
 
 export const comandasController = {
   listTables(_req: Request, res: Response) {
@@ -495,9 +495,9 @@ export const comandasController = {
 
   closeComandaAction(req: Request, res: Response) {
     const comandaId = Number(req.params.id);
-    const { payments, discountCents, surchargeCents, customerId, customerName, items, clientRequestId } = req.body ?? {};
+    const { payments, discountCents, surchargeCents, discountReason, customerId, customerName, clientRequestId } = req.body ?? {};
     if (!payments?.length) { res.status(400).json({ error: 'payments obrigatorio.' }); return; }
-    const result = closeComanda(req, comandaId, { payments, discountCents, surchargeCents, customerId, customerName, items, clientRequestId });
+    const result = closeComanda(req, comandaId, { payments, discountCents, surchargeCents, discountReason, customerId, customerName, clientRequestId });
     if (!result.ok) { res.status(400).json(result); return; }
     // A mesa volta a ficar livre: avisa a grade antes mesmo de responder.
     notifyTableEvents();
@@ -506,6 +506,8 @@ export const comandasController = {
 
   cancelComandaAction(req: Request, res: Response) {
     const comandaId = Number(req.params.id);
+    // O celular de quem pediu pelo QR ficaria "aguardando" para sempre.
+    rejectPendingQrOrders(req, comandaId, 'A conta da mesa foi cancelada.');
     const result = cancelComanda(req, comandaId);
     if (!result.ok) { res.status(400).json(result); return; }
     notifyTableEvents();

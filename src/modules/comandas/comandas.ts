@@ -141,10 +141,19 @@ export function addItem(req: Request, comandaId: number, params: AddItemParams):
   if (!comanda) return { ok: false, error: 'Comanda nao encontrada.' };
   if (comanda.status !== 'aberta') return { ok: false, error: 'Comanda nao esta aberta.' };
   const product = comandaRepository.rawOne(
-    "SELECT id, name, price_cents, deleted_at FROM products WHERE id = ? AND deleted_at IS NULL",
+    `SELECT id, name, price_cents, active, product_type, parent_product_id
+       FROM products WHERE id = ? AND deleted_at IS NULL`,
     params.productId,
-  ) as { id: number; name: string; price_cents: number; deleted_at: string | null } | undefined;
+  ) as {
+    id: number; name: string; price_cents: number; active: number;
+    product_type: string; parent_product_id: number | null;
+  } | undefined;
   if (!product) return { ok: false, error: 'Produto nao encontrado.' };
+  // Recusar aqui, e não só no caixa: um item invendável na mesa travava a conta inteira.
+  if (!product.active) return { ok: false, error: `"${product.name}" está desativado e não pode ser lançado.` };
+  if (product.product_type === 'variante' && product.parent_product_id === null) {
+    return { ok: false, error: `"${product.name}" tem variações — escolha a variação (tamanho, cor etc.).` };
+  }
   const pricing = getService<CommercialPricingService>('commercial.pricing');
   const unitPriceCents = params.unitPriceCents != null && Number.isFinite(Number(params.unitPriceCents))
     ? Math.max(0, Math.round(Number(params.unitPriceCents)))
@@ -343,6 +352,9 @@ export function voidItem(
   itemId: number,
   opts: { skipKitchen?: boolean } = {},
 ): { ok: true; voided: number } | { ok: false; error: string } {
+  // Conta fechada já virou venda: anular o item aqui só descasaria o histórico da mesa do
+  // que foi cobrado. Depois de paga, o caminho é cancelar ou devolver a venda.
+  if (!comandaRepository.findOpen(comandaId)) return { ok: false, error: 'Comanda nao esta aberta.' };
   const item = comandaItemRepository.findInComanda(itemId, comandaId) as
     { id: number; voided_at: string | null; line_group_uuid: string | null } | undefined;
   if (!item) return { ok: false, error: 'Item nao encontrado.' };
@@ -456,6 +468,11 @@ export function split(req: Request, comandaId: number, itemIds: number[]): { ok:
   if (comandaItemRepository.hasIncompleteLineGroup(itemIds, comandaId)) {
     return { ok: false, error: 'Selecione o item principal e todos os complementos do mesmo grupo.' };
   }
+  // A rodada do QR pertence a UMA comanda: separar parte dela antes da confirmação
+  // deixaria itens sem ninguém para confirmar.
+  if (comandaItemRepository.hasPendingQrItem(itemIds)) {
+    return { ok: false, error: 'Confirme ou recuse o pedido do QR Code antes de dividir estes itens.' };
+  }
   let newComandaId: number;
   comandaRepository.transaction(() => {
     newComandaId = comandaRepository.create({
@@ -502,6 +519,11 @@ export function merge(req: Request, targetComandaId: number, sourceComandaId: nu
   if (!source || source.status !== 'aberta') return { ok: false, error: 'Comanda origem nao encontrada ou nao esta aberta.' };
   comandaRepository.transaction(() => {
     comandaItemRepository.mergeIntoComanda(sourceComandaId, targetComandaId);
+    // O pedido do QR que espera confirmação vai junto com os itens dele. Sem isto ele sumia
+    // da lista do garçom e os itens iam para a conta (e para a cozinha) sem confirmação.
+    comandaRepository.moveQrOrders(sourceComandaId, targetComandaId);
+    // O total do destino mudou: o aviso "quer pagar" não vale mais.
+    comandaRepository.setReadyForPayment(targetComandaId, false);
     comandaRepository.cancel(sourceComandaId);
     if (source.table_id) storeTableRepository.free(source.table_id);
     audit(req, 'unir_comandas', 'comanda', sourceComandaId, null, { origem: sourceComandaId, destino: targetComandaId });
@@ -517,9 +539,8 @@ export function merge(req: Request, targetComandaId: number, sourceComandaId: nu
 export function closeComanda(
   req: Request, comandaId: number,
   input: {
-    payments: SalePaymentInput[]; discountCents?: number; surchargeCents?: number; customerId?: number; customerName?: string;
-    items?: { productId: number; qty: number; notes?: string; lineGroupUuid?: string; unitPriceCents?: number; paraViagem?: boolean }[];
-    clientRequestId?: string;
+    payments: SalePaymentInput[]; discountCents?: number; surchargeCents?: number; discountReason?: string;
+    customerId?: number; customerName?: string; clientRequestId?: string;
   },
 ): { ok: true; saleId: number } | { ok: false; error: string } {
   if (input.clientRequestId) {
@@ -529,6 +550,9 @@ export function closeComanda(
   const comanda = comandaRepository.findOpen(comandaId) as ComandaRow | undefined;
   if (!comanda) return { ok: false, error: 'Comanda nao encontrada.' };
   if (comanda.status !== 'aberta') return { ok: false, error: 'Comanda nao esta aberta.' };
+  if (comandaRepository.countPendingQrOrders(comandaId) > 0) {
+    return { ok: false, error: 'Há pedido do QR Code aguardando confirmação nesta mesa. Confirme ou recuse antes de fechar a conta.' };
+  }
   const dbItems = comandaItemRepository.listActiveByComanda(comandaId) as unknown as ComandaItemRow[];
   const pricing = getService<CommercialPricingService>('commercial.pricing');
   // O primeiro item de cada line_group_uuid é o produto principal; os demais são
@@ -544,34 +568,35 @@ export function closeComanda(
       lineBase.set(row.lineGroupUuid, row.productId);
     }
   }
-  const items = input.items?.length
-    ? input.items
-    : dbItems.map((i) => {
-        let unitPriceCents = i.unit_price_cents;
-        // Pedido do QR congela o preço que o cliente viu no celular; re-resolver aqui
-        // poderia cobrar diferente do cardápio exibido.
-        if (i.lineGroupUuid && i.origem !== 'cliente_qr') {
-          const baseProductId = lineBase.get(i.lineGroupUuid);
-          if (baseProductId != null && baseProductId !== i.productId) {
-            const complementCents = pricing.resolveComplementPrice(baseProductId, i.productId);
-            if (complementCents != null) unitPriceCents = complementCents;
-          }
-        }
-        return {
-          productId: i.productId,
-          qty: i.qty,
-          notes: i.notes ?? undefined,
-          lineGroupUuid: i.lineGroupUuid ?? undefined,
-          unitPriceCents,
-          paraViagem: Number(i.paraViagem) === 1,
-        };
-      });
+  // Os itens e os preços saem SEMPRE da comanda. Aceitar a lista do cliente permitia fechar
+  // uma conta com qualquer preço por chamada direta na API.
+  const items = dbItems.map((i) => {
+    let unitPriceCents = i.unit_price_cents;
+    // Pedido do QR congela o preço que o cliente viu no celular; re-resolver aqui
+    // poderia cobrar diferente do cardápio exibido.
+    if (i.lineGroupUuid && i.origem !== 'cliente_qr') {
+      const baseProductId = lineBase.get(i.lineGroupUuid);
+      if (baseProductId != null && baseProductId !== i.productId) {
+        const complementCents = pricing.resolveComplementPrice(baseProductId, i.productId);
+        if (complementCents != null) unitPriceCents = complementCents;
+      }
+    }
+    return {
+      productId: i.productId,
+      qty: i.qty,
+      notes: i.notes ?? undefined,
+      lineGroupUuid: i.lineGroupUuid ?? undefined,
+      unitPriceCents,
+      paraViagem: Number(i.paraViagem) === 1,
+    };
+  });
   if (!items.length) return { ok: false, error: 'Comanda sem itens para fechar.' };
   const saleInput: SaleInput = {
     items,
     payments: input.payments,
     discountCents: input.discountCents,
     surchargeCents: input.surchargeCents,
+    discountReason: input.discountReason,
     customerId: input.customerId ?? comanda.customer_id ?? undefined,
     customerName: input.customerName,
     clientRequestId: input.clientRequestId,
@@ -585,6 +610,8 @@ export function closeComanda(
     comandaRepository.transaction(() => {
       const saleResult = storeSales.createSale(req, saleInput, {
         allowPriceOverride: true,
+        // Produto desativado ou excluído DEPOIS de servido continua sendo cobrado.
+        allowInactiveProducts: true,
         // Itens já foram pra cozinha um a um via addItem (tickets 'comanda'); um ticket
         // 'sale' aqui seria duplicação de toda a comanda no KDS.
         skipKitchenNotify: true,
