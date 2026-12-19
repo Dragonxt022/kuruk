@@ -270,7 +270,7 @@
   </dialog>
 
   <script>
-    window.KURUK_THEMES = <%- JSON.stringify(themes.map(function (t) {
+    window.KURUK_THEMES = <%- jsonScript(themes.map(function (t) {
       return { id: t.id, name: t.name, description: t.description || '', price_cents: t.price_cents, cover: t.cover_path ? ('/admin/themes/' + t.id + '/cover') : null };
     })) %>;
     // Aceita "19,90" e "19.90" sem ambiguidade: se há vírgula, ela é o decimal e os pontos

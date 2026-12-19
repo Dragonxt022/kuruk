@@ -143,8 +143,8 @@
 
 <script>
   (function () {
-    var PRODUTOS = <%- JSON.stringify(produtos) %>;
-    var CLIENTES = <%- JSON.stringify(clientes) %>;
+    var PRODUTOS = <%- jsonScript(produtos) %>;
+    var CLIENTES = <%- jsonScript(clientes) %>;
     var PODE_DESCONTO = <%= podeDesconto ? 'true' : 'false' %>;
 
     var itens = [];

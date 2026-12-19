@@ -89,7 +89,7 @@
     function leadsPage() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(leads) %>,
+        rows: <%- jsonScript(leads) %>,
         q: '',
         statusFilter: '',
         pollTimer: null,

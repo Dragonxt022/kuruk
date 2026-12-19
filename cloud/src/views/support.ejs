@@ -71,7 +71,7 @@
     function supportPage() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(tickets) %>,
+        rows: <%- jsonScript(tickets) %>,
         q: '',
         statusFilter: '',
         pollTimer: null,

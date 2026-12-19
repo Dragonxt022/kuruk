@@ -69,7 +69,7 @@
     function errorsPage() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(errors) %>,
+        rows: <%- jsonScript(errors) %>,
         q: '',
         expanded: new Set(),
         sortGetters: {

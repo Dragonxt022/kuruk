@@ -321,7 +321,7 @@
           <div class="cat-toolbar-row">
             <% if (activeStatus === 'pendente') { %>
             <label class="label-checkbox" style="font-size:0.8125rem; margin:0;">
-              <input type="checkbox" @change="toggleAllPage($event.target.checked, <%- JSON.stringify(images.map(function (i) { return i.id; })) %>)">
+              <input type="checkbox" @change="toggleAllPage($event.target.checked, <%- jsonScript(images.map(function (i) { return i.id; })) %>)">
               Selecionar esta página
             </label>
             <% } else { %><span></span><% } %>

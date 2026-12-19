@@ -108,9 +108,9 @@
     function devicesPage() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(devices) %>,
-        trials: <%- JSON.stringify(trials) %>,
-        planLabels: <%- JSON.stringify(planLabels) %>,
+        rows: <%- jsonScript(devices) %>,
+        trials: <%- jsonScript(trials) %>,
+        planLabels: <%- jsonScript(planLabels) %>,
         q: '',
         sortGetters: {
           company_name: (d) => d.company_name || d.company_uuid, company_plan: (d) => d.company_plan || '',

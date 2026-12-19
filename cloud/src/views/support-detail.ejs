@@ -108,7 +108,7 @@
         ticketId: ticketId,
         subject: '<%= ticket.subject.replace(/'/g, "\\'") %>',
         status: '<%= ticket.status %>',
-        messages: <%- JSON.stringify(messages) %>,
+        messages: <%- jsonScript(messages) %>,
         pollTimer: null,
 
         init() {

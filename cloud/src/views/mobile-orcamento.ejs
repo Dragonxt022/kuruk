@@ -86,10 +86,10 @@
 
 <script>
   (function () {
-    var LINK = <%- JSON.stringify(linkPublico) %>;
-    var EMPRESA = <%- JSON.stringify(grant.companyName || 'nossa loja') %>;
-    var CLIENTE = <%- JSON.stringify(quote.payload.customer_name || '') %>;
-    var TOTAL = <%- JSON.stringify(brl(quote.payload.total_cents)) %>;
+    var LINK = <%- jsonScript(linkPublico) %>;
+    var EMPRESA = <%- jsonScript(grant.companyName || 'nossa loja') %>;
+    var CLIENTE = <%- jsonScript(quote.payload.customer_name || '') %>;
+    var TOTAL = <%- jsonScript(brl(quote.payload.total_cents)) %>;
 
     // `wa.me` é o esquema oficial do WhatsApp e funciona no app instalado e no Web —
     // sem número, ele abre o seletor de contato, que é o que o vendedor quer.

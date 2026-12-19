@@ -873,7 +873,7 @@
     function chargesTable() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(charges.map(function (ch) {
+        rows: <%- jsonScript(charges.map(function (ch) {
           return { ...ch, due_date: String(ch.due_date).slice(0, 10) };
         })) %>,
         statusFilter: '',
@@ -917,9 +917,9 @@
     }
 
     // Prévia do desconto de indicação ao criar a cobrança (mesma regra do servidor).
-    var AFF_DISCOUNT_PCT = <%- JSON.stringify(affDiscountPct) %>;
-    var AFF_COMMISSION_PCT = <%- JSON.stringify(affCommissionPct) %>;
-    var AFF_NAME = <%- JSON.stringify(affName) %>;
+    var AFF_DISCOUNT_PCT = <%- jsonScript(affDiscountPct) %>;
+    var AFF_COMMISSION_PCT = <%- jsonScript(affCommissionPct) %>;
+    var AFF_NAME = <%- jsonScript(affName) %>;
 
     function previewChargeDiscount() {
       var input = window.document.getElementById('charge-amount');
@@ -965,7 +965,7 @@
     }
 
     (function () {
-      var expected = <%- JSON.stringify(company.name || company.company_uuid) %>;
+      var expected = <%- jsonScript(company.name || company.company_uuid) %>;
       var input = window.document.getElementById('delete-confirm-input');
       var submitBtn = window.document.getElementById('delete-confirm-submit');
       input.addEventListener('input', function () {

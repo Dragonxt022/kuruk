@@ -13,7 +13,7 @@ import path from 'node:path';
 /** Onde procurar os .md: no monorepo (src/docs/dev) ou copiados no build (dist/docs/dev). */
 function docsDir(): string {
   const candidates = [
-    path.resolve(__dirname, '..', 'docs', 'dev'), // prod: cloud/dist/docs/dev (copiado no build)
+    path.resolve(__dirname, 'docs', 'dev'), // prod: cloud/dist/docs/dev (copiado no build)
     path.resolve(__dirname, '..', '..', 'src', 'docs', 'dev'), // monorepo: <raiz>/src/docs/dev
   ];
   return candidates.find((d) => fs.existsSync(d)) ?? candidates[0];

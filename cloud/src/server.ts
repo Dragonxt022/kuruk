@@ -99,6 +99,13 @@ function startSupportAutoClose(): NodeJS.Timeout {
   return timer;
 }
 
+export function jsonScript(v: unknown): string {
+  return (JSON.stringify(v) ?? 'null')
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 export function createCloudServer() {
   const app = express();
   // Planos (tabela `plans`) + preços/promoções configuráveis pelo painel: carrega em
@@ -106,6 +113,9 @@ export function createCloudServer() {
   void loadPlanCatalog();
   app.set('view engine', 'ejs');
   app.set('views', path.resolve(__dirname, 'views'));
+  // Dados do servidor dentro de <script>: um "</script>" no texto (ex.: página de erro guardada
+  // na telemetria) fecharia a tag, quebrando a tela e abrindo caminho para código injetado.
+  app.locals.jsonScript = jsonScript;
   app.use(express.static(path.resolve(__dirname, 'public')));
   app.use(express.json({ limit: '8mb' }));
   app.use(express.urlencoded({ extended: true }));

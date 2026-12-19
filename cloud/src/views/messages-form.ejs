@@ -343,7 +343,7 @@
 
   <script>
     var MSG = <%- (msg ? JSON.stringify(msg) : 'null').replace(/</g, '\\u003c') %>;
-    var COMPANIES = <%- JSON.stringify(companies.map(function (c) { return { uuid: c.company_uuid, name: c.name || c.company_uuid }; })).replace(/</g, '\\u003c') %>;
+    var COMPANIES = <%- jsonScript(companies.map(function (c) { return { uuid: c.company_uuid, name: c.name || c.company_uuid }; })).replace(/</g, '\\u003c') %>;
     var imageData = null;
     var selectedTargets = {};
 

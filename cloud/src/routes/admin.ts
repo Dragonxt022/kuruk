@@ -711,15 +711,16 @@ router.get('/dashboard', requireAdminAuth, async (_req, res) => {
   }
 
   const [errorCompanyRows] = await pool.query(
-    `SELECT company_uuid, SUM(occurrences) AS total, MAX(last_seen_at) AS last_seen
+    `SELECT company_uuid, COUNT(DISTINCT fingerprint) AS kinds, SUM(occurrences) AS total, MAX(last_seen_at) AS last_seen
        FROM client_error_reports WHERE last_seen_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
        GROUP BY company_uuid ORDER BY total DESC LIMIT 5`,
   );
-  for (const e of errorCompanyRows as { company_uuid: string; total: number; last_seen: string }[]) {
+  for (const e of errorCompanyRows as { company_uuid: string; kinds: number; total: number; last_seen: string }[]) {
     alerts.push({
       type: 'warning', icon: 'alert',
       title: `Erros: ${companyNames.get(e.company_uuid) || e.company_uuid.slice(0, 8)}`,
-      detail: `${e.total} ocorrência(s) nos últimos 7 dias`,
+      // `occurrences` é acumulado desde o primeiro registro: não dá para dizer quantas são da semana.
+      detail: `${e.kinds} tipo(s) de erro na última semana (${e.total} ocorrências desde o primeiro registro)`,
       link: `/admin/companies/${e.company_uuid}#diagnostico`,
     });
   }

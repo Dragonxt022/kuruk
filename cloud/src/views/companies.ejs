@@ -254,9 +254,9 @@
     function companiesTable() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(companies).replace(/</g, '\\u003c') %>,
-        planLabels: <%- JSON.stringify(planLabels) %>,
-        planTiers: <%- JSON.stringify(planTiers) %>,
+        rows: <%- jsonScript(companies).replace(/</g, '\\u003c') %>,
+        planLabels: <%- jsonScript(planLabels) %>,
+        planTiers: <%- jsonScript(planTiers) %>,
         q: '',
         // `?filtro=` permite que o Dashboard abra a lista já filtrada.
         planFilter: new URLSearchParams(location.search).get('filtro') || '',

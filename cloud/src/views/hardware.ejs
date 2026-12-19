@@ -81,8 +81,8 @@
     function hardwarePage() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(machines) %>,
-        profiles: <%- JSON.stringify(profiles) %>,
+        rows: <%- jsonScript(machines) %>,
+        profiles: <%- jsonScript(profiles) %>,
         q: '',
         sortGetters: {
           company_name: (m) => m.company_name || m.company_uuid,

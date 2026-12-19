@@ -110,8 +110,8 @@
     function adminsPage() {
       return {
         ...tableToolkit(),
-        rows: <%- JSON.stringify(admins) %>,
-        roles: <%- JSON.stringify(typeof roles !== 'undefined' ? roles.map(function (r) { return { id: r.id, name: r.name }; }) : []) %>,
+        rows: <%- jsonScript(admins) %>,
+        roles: <%- jsonScript(typeof roles !== 'undefined' ? roles.map(function (r) { return { id: r.id, name: r.name }; }) : []) %>,
         q: '',
         sortGetters: { username: (a) => a.username, created_at: (a) => a.created_at ?? '' },
         get displayRows() {

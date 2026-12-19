@@ -78,7 +78,7 @@
 
 <script>
   (function () {
-    var PERFIS = <%- JSON.stringify(SEGMENT_PROFILES) %>;
+    var PERFIS = <%- jsonScript(SEGMENT_PROFILES) %>;
     // Pré-marca os módulos do perfil escolhido. Só o painel decide módulos: os recursos
     // finos (capabilities) são ligados dentro do app, em Configurações › Recursos, ou
     // pelo assistente de boas-vindas na primeira execução.
@@ -93,7 +93,7 @@
     };
     // Ramo declarado pelo cliente: deixa o perfil sugerido já selecionado (sem marcar nada
     // sozinho — quem salva é quem confere).
-    var declarado = <%- JSON.stringify(ramo) %>;
+    var declarado = <%- jsonScript(ramo) %>;
     if (declarado) {
       var sel = document.getElementById('segment-profile');
       if (sel) sel.value = declarado;
