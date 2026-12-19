@@ -13,8 +13,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/finance/convenios' }) %>
   <main x-data="agreementsPage()" x-init="load()">
-    <h1>Convênios</h1>
-    <p class="muted">Empresas conveniadas: compras dos clientes vinculados viram cobrança pendente, faturada mensalmente no dia de fechamento.</p>
+    <h1><%- svgIcon('receipt', 20, 20) %>Convênios</h1>
+    <p class="page-subtitle">Empresas conveniadas: compras dos clientes vinculados viram cobrança pendente, faturada mensalmente no dia de fechamento.</p>
     <div class="toolbar">
       <% if (user.permissions.has('commercial.agreements.create')) { %>
         <button class="btn" @click="openNew()">
@@ -51,7 +51,7 @@
               </button>
               <% } %>
               <% if (user.permissions.has('commercial.agreements.delete')) { %>
-              <button class="btn small" @click="remove(c)">
+              <button class="btn secondary small danger" @click="remove(c)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 Excluir
               </button>
@@ -96,7 +96,7 @@
               <tr>
                 <td x-text="inv.description"></td>
                 <td class="muted" x-text="fmtDate(inv.due_date)"></td>
-                <td><span class="badge" :class="inv.status === 'recebida' ? 'ok' : (inv.status === 'cancelada' ? 'off' : '')" x-text="inv.status"></span></td>
+                <td><span class="badge" :class="inv.status === 'recebida' ? 'ok' : (inv.status === 'cancelada' ? 'off' : '')" x-text="rotulo(inv.status)"></span></td>
                 <td class="text-right" x-text="brl(inv.amount_cents)"></td>
               </tr>
             </template>

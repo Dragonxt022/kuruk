@@ -49,7 +49,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'notifications' }) %>
   <main x-data="messagesPage()">
-    <h1>Notificações</h1>
+    <h1><%- svgIcon('chat', 20, 20) %>Notificações</h1>
+    <p class="page-subtitle">Avisos do sistema e mensagens do suporte, organizados por categoria.</p>
 
     <div class="msg-layout">
       <aside class="msg-sidebar panel">
@@ -131,7 +132,7 @@
               nativo do HTML5: aquele não funciona no toque, e a maioria dos lojistas
               abre as notificações pelo celular. %>
           <div x-ref="msgList" x-init="initSortable()" x-effect="syncSortable()">
-            <p class="muted muted-block" x-show="!filtered.length">Nenhuma mensagem nesta categoria.</p>
+            <div class="panel" x-show="!filtered.length"><%- include('partials/empty-state', { message: 'Nenhuma mensagem nesta categoria.' }) %></div>
             <template x-for="m in filtered" :key="m.uuid">
               <div class="msg-card" :class="{ unread: !m.read }" :data-uuid="m.uuid">
                 <span class="msg-drag" x-show="active === 'all'" title="Arrastar para reordenar">

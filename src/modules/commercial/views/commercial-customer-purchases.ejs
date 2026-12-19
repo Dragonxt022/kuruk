@@ -12,9 +12,9 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/commercial/clientes' }) %>
   <main x-data="purchasesPage(<%= customerId %>)" x-init="load()">
-    <a :href="'/app/commercial/clientes/' + id" class="muted text-sm">← Voltar para ficha</a>
+    <a :href="'/app/commercial/clientes/' + id" class="back-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Voltar para ficha</a>
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
-      <h1 style="margin:0">Compras — <span x-text="customerName"></span></h1>
+      <h1><%- svgIcon('bag', 20, 20) %>Compras — <span x-text="customerName"></span></h1>
       <%- include('partials/month-nav') %>
     </div>
     <section class="panel">
@@ -25,7 +25,7 @@
             <tr>
               <td x-text="s.id"></td>
               <td class="muted" x-text="fmtDateTime(s.created_at)"></td>
-              <td><span class="badge" :class="s.status === 'concluida' ? 'ok' : 'off'" x-text="s.status"></span></td>
+              <td><span class="badge" :class="s.status === 'concluida' ? 'ok' : 'off'" x-text="rotulo(s.status)"></span></td>
               <td class="muted" x-text="s.payment_method"></td>
               <td class="text-right" x-text="brl(s.total_cents)"></td>
             </tr>

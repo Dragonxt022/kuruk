@@ -12,8 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'roles' }) %>
   <main x-data="rolesPage()" x-init="load()">
-    <h1>Cargos e permissões</h1>
-    <p class="hint">
+    <h1><%- svgIcon('shield-check', 20, 20) %>Cargos e permissões</h1>
+    <p class="page-subtitle">
       Cada cargo é um conjunto de permissões. Ao criar um usuário você escolhe o cargo dele —
       e é o cargo que decide quais telas ele abre.
     </p>

@@ -43,8 +43,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/labels' }) %>
   <main x-data="labelsPage()" x-init="load()">
-    <h1>Gerador de Etiquetas</h1>
-    <p class="hint">Escolha os produtos, o modelo de folha e imprima etiquetas com código de barras e preço.</p>
+    <h1><%- svgIcon('tag', 20, 20) %>Gerador de etiquetas</h1>
+    <p class="page-subtitle">Escolha os produtos, o modelo de folha e imprima etiquetas com código de barras e preço.</p>
 
     <div class="labels-grid">
       <!-- Produtos -->

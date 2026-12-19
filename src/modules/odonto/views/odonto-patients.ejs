@@ -13,7 +13,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/pacientes' }) %>
   <main id="tour-odonto-conteudo" x-data="patientsPage()" x-init="load()">
-    <h1>Pacientes</h1>
+    <h1><%- svgIcon('users', 20, 20) %>Pacientes</h1>
     <p class="page-subtitle">Cadastro e ficha de cada paciente. Ao salvar, o Kuruk cria também o cliente no Comercial — nome, CPF/CNPJ, contato e nascimento ficam num só lugar.</p>
     <div class="toolbar" id="tour-odonto-toolbar">
       <% if (user.permissions.has('odonto.patients.create')) { %>

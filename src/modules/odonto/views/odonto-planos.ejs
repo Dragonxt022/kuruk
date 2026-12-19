@@ -40,7 +40,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/pacientes' }) %>
   <main id="tour-odonto-conteudo" x-data="planosPage(<%= patientId %>, <%= user.permissions.has('odonto.plans.manage') ? 'true' : 'false' %>, <%= user.permissions.has('odonto.plans.charge') ? 'true' : 'false' %>)" x-init="load()">
-    <h1 style="display:flex;align-items:center;gap:10px"><%- include('partials/odonto-icon', { name: 'wallet', size: 24 }) %> Planos de tratamento <span class="patient-ref" x-show="paciente" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="paciente ? paciente.name : ''"></span></span></h1>
+    <h1><%- include('partials/odonto-icon', { name: 'wallet', size: 24 }) %> Planos de tratamento <span class="patient-ref" x-show="paciente" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="paciente ? paciente.name : ''"></span></span></h1>
 
     <div id="tour-odonto-secoes"><%- include('partials/odonto-paciente-tabs', { patientId: patientId, atual: 'planos' }) %></div>
 

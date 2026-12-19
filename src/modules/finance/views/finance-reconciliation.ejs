@@ -12,8 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/finance/reconciliacao' }) %>
   <main x-data="reconciliationPage()" x-init="load()">
-    <h1>Reconciliação de saldos</h1>
-    <p class="muted">
+    <h1><%- svgIcon('refresh-cw', 20, 20) %>Reconciliação de saldos</h1>
+    <p class="page-subtitle">
       Crédito de troca e pontos de fidelidade podem ficar negativos quando duas máquinas offline usam o mesmo saldo
       ao mesmo tempo, antes de sincronizar entre si. A lista abaixo aponta esses casos para resolução manual com o cliente.
     </p>

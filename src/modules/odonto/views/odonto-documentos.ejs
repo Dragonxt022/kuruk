@@ -30,7 +30,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/pacientes' }) %>
   <main id="tour-odonto-conteudo" x-data="documentosPage(<%= patientId %>, <%= user.permissions.has('odonto.documents.manage') ? 'true' : 'false' %>)" x-init="load()">
-    <h1 style="display:flex;align-items:center;gap:10px"><%- include('partials/odonto-icon', { name: 'file-text', size: 24 }) %> Documentos <span class="patient-ref" x-show="paciente" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="paciente ? paciente.name : ''"></span></span></h1>
+    <h1><%- include('partials/odonto-icon', { name: 'file-text', size: 24 }) %> Documentos <span class="patient-ref" x-show="paciente" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="paciente ? paciente.name : ''"></span></span></h1>
 
     <div id="tour-odonto-secoes"><%- include('partials/odonto-paciente-tabs', { patientId: patientId, atual: 'documentos' }) %></div>
 
@@ -59,7 +59,7 @@
         <div class="doc-head">
           <h3>
             <span x-text="d.title"></span>
-            <span class="badge" :class="d.status === 'emitido' ? 'ok' : (d.status === 'cancelado' ? 'off' : 'neutral')" x-text="d.status"></span>
+            <span class="badge" :class="d.status === 'emitido' ? 'ok' : (d.status === 'cancelado' ? 'off' : 'neutral')" x-text="rotulo(d.status)"></span>
             <span class="muted text-xs" x-show="d.version > 1" x-text="'versão ' + d.version"></span>
           </h3>
         </div>

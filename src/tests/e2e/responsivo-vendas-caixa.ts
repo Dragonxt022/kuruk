@@ -173,11 +173,11 @@ async function main(): Promise<void> {
       reporter.check(`caixa não estoura a largura${at}`, (await overflowX(page)) <= 0, String(await overflowX(page)));
       // O período agora vive no botão "Filtros" (a barra do topo não mistura mais o
       // período com os botões do turno). No desktop o kuruk-ui troca o campo nativo por
-      // um texto do flatpickr; contar os inputs (sem exigir type=date) serve nos dois modos.
+      // um texto do flatpickr; contar os campos visíveis com data-picker serve nos dois modos.
       await page.locator('.cash-filter-btn').click();
       const periodDlg = page.locator('dialog[x-ref="periodDlg"][open]');
       await periodDlg.waitFor({ state: 'visible', timeout: 8000 });
-      const periodos = await periodDlg.locator('input').count();
+      const periodos = await periodDlg.locator('input[data-picker]:visible').count();
       reporter.check(`caixa mostra o período${at}`, periodos === 2, String(periodos));
       await periodDlg.locator('button:has-text("hoje")').click();
       await periodDlg.locator('button:has-text("Aplicar")').click();

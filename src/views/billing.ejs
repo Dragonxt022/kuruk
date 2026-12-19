@@ -1194,7 +1194,7 @@
                   <td x-text="brl(c.amount_cents)"></td>
                   <td x-text="fmtDate(c.due_date)"></td>
                   <td>
-                    <span class="badge" :class="c.status === 'paga' ? 'ok' : (c.status === 'cancelada' ? '' : 'off')" x-text="c.status"></span>
+                    <span class="badge" :class="c.status === 'paga' ? 'ok' : (c.status === 'cancelada' ? '' : 'off')" x-text="rotulo(c.status)"></span>
                     <span class="muted text-xs" x-show="c.mp_method" x-text="'(' + c.mp_method + ')'"></span>
                   </td>
                   <td class="muted" x-text="c.paid_at ? fmtDateTime(c.paid_at) : '—'"></td>
@@ -1203,7 +1203,7 @@
                     <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
                       <button class="btn small" x-show="c.status === 'pendente'" @click="openPay(c)">Pagar</button>
                       <button class="btn secondary small" x-show="c.public_url" @click="copy(c.public_url)" title="Copiar o link de pagamento para enviar ao cliente">Copiar link</button>
-                      <button class="btn danger small" x-show="c.status === 'pendente'" @click="cancelCharge(c)" title="Cancelar esta cobrança pendente">Cancelar</button>
+                      <button class="btn secondary small danger" x-show="c.status === 'pendente'" @click="cancelCharge(c)" title="Cancelar esta cobrança pendente">Cancelar</button>
                     </div>
                   </td>
                 </tr>

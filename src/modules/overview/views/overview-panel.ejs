@@ -143,8 +143,8 @@
   <main x-data="overviewPage()">
     <div class="ov-head">
       <div>
-        <h1>Painel</h1>
-        <p class="hint">Visão geral da operação: caixa, vendas, contas e resultado. Os relatórios saem em CSV.</p>
+        <h1><%- svgIcon('chart', 20, 20) %>Painel</h1>
+        <p class="page-subtitle">Visão geral da operação: caixa, vendas, contas e resultado. Os relatórios saem em CSV.</p>
       </div>
       <div class="ov-head-actions">
         <span class="muted text-xs" x-show="updatedAt" x-cloak x-text="'Atualizado ' + updatedAt"></span>
@@ -526,7 +526,7 @@
                 <td x-text="'#' + r.id"></td>
                 <td x-text="fmtDateTime(r.opened_at)"></td>
                 <td x-text="r.closed_at ? fmtDateTime(r.closed_at) : '—'"></td>
-                <td><span class="badge" :class="r.status === 'aberto' ? 'paga' : 'neutral'" x-text="r.status"></span></td>
+                <td><span class="badge" :class="r.status === 'aberto' ? 'paga' : 'neutral'" x-text="rotulo(r.status)"></span></td>
                 <td class="num" x-text="brl(r.opening_cents)"></td>
                 <td class="num" x-text="brl(r.entradas)"></td>
                 <td class="num" x-text="brl(r.saidas)"></td>

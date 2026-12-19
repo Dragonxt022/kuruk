@@ -20,12 +20,13 @@
     ];
   %>
   <main x-data="quotesPage()" x-init="load()" @apply-filter.window="filter=$event.detail; load()">
-    <h1>Orcamentos</h1>
+    <h1><%- svgIcon('clipboard', 20, 20) %>Orçamentos</h1>
+    <p class="page-subtitle">Propostas com validade. Quando o cliente aprovar, converta em venda com um clique.</p>
     <div class="toolbar">
       <% if (user.permissions.has('store.quotes.create') && user.permissions.has('store.sales.create')) { %>
         <a class="btn" href="/app/store/pdv">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Novo orcamento
+          Novo orçamento
         </a>
       <% } %>
       <%- include('partials/search-filter', { statusOptions: _qfStatusOpts, placeholder: 'Buscar por cliente' }) %>
@@ -47,8 +48,8 @@
             <td x-text="q.id"></td>
             <td x-text="q.customer ?? q.customer_name ?? '—'"></td>
             <td x-text="brl(q.total_cents)"></td>
-            <td class="muted" x-text="q.valid_until ?? '—'"></td>
-            <td><span class="badge" :class="q.status === 'aberto' ? 'off' : 'ok'" x-text="q.status"></span></td>
+            <td class="muted" x-text="fmtDate(q.valid_until)"></td>
+            <td><span class="badge" :class="q.status === 'aberto' ? 'badge-info' : (q.status === 'cancelado' ? 'neutral' : 'ok')" x-text="rotulo(q.status)"></span></td>
             <td class="muted" x-text="q.username"></td>
             <td class="text-right" @click.stop>
               <div class="dropdown">

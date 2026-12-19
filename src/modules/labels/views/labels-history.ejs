@@ -18,8 +18,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/labels/historico' }) %>
   <main x-data="labelsHistory()" x-init="load()">
-    <h1>Histórico de etiquetas</h1>
-    <p class="hint">Folhas geradas, com quem imprimiu e quando. Dá para reimprimir exatamente a mesma folha.</p>
+    <h1><%- svgIcon('tag', 20, 20) %>Histórico de etiquetas</h1>
+    <p class="page-subtitle">Folhas geradas, com quem imprimiu e quando. Dá para reimprimir exatamente a mesma folha.</p>
 
     <div class="toolbar">
       <input type="text" class="input-search" placeholder="Buscar por modelo, usuário, código…" x-model="q" style="min-width:280px" />

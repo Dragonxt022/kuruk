@@ -35,12 +35,16 @@ router.get('/caixa/:id/relatorio', (req, res) => {
   res.render('finance-cash-report', { register, report, company: companyInfo() });
 });
 router.get('/pagar', page('finance-bills', 'finance.payables.view', {
-  bills: { title: 'Contas a pagar', api: '/api/finance/payables', settleLabel: 'Pagar',
+  bills: { title: 'Contas a pagar', icon: 'credit-card',
+    subtitle: 'O que a loja deve: vencimentos, fornecedores e comprovantes.',
+    api: '/api/finance/payables', settleLabel: 'Pagar',
     createPerm: 'finance.payables.create', settlePerm: 'finance.payables.pay', editPerm: 'finance.payables.edit',
     partyLabel: 'Fornecedor', settledStatus: 'paga', categoryField: true },
 }));
 router.get('/receber', page('finance-bills', 'finance.receivables.view', {
-  bills: { title: 'Contas a receber', api: '/api/finance/receivables', settleLabel: 'Receber',
+  bills: { title: 'Contas a receber', icon: 'dollar-sign',
+    subtitle: 'O que a loja tem a receber: vendas a prazo, parcelas e cobranças.',
+    api: '/api/finance/receivables', settleLabel: 'Receber',
     createPerm: 'finance.receivables.create', settlePerm: 'finance.receivables.receive', editPerm: 'finance.receivables.edit',
     partyLabel: 'Cliente', settledStatus: 'recebida' },
 }));

@@ -13,7 +13,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/profissionais' }) %>
   <main id="tour-odonto-conteudo" x-data="professionalsPage()" x-init="load()">
-    <h1>Profissionais</h1>
+    <h1><%- svgIcon('user-cog', 20, 20) %>Profissionais</h1>
     <p class="page-subtitle">Quem atende no consultório, com o CRO. Nem todo profissional tem login no Kuruk — o CRO fica aqui e assina os documentos clínicos.</p>
     <div class="toolbar" id="tour-odonto-toolbar">
       <% if (user.permissions.has('odonto.professionals.manage')) { %>

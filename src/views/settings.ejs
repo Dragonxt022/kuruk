@@ -12,7 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'settings' }) %>
   <main x-data="settingsPage()" x-init="load()">
-    <h1>Configurações</h1>
+    <h1><%- svgIcon('settings', 20, 20) %>Configurações</h1>
+    <p class="page-subtitle">Ajustes da loja, do plano e deste aparelho.</p>
 
     <div class="settings-layout">
       <nav class="settings-tabs" aria-label="Seções de configuração">

@@ -11,6 +11,11 @@
   <script nonce="<%= cspNonce %>" src="/js/datetime.js"></script>
   <style>
     .audit-filters { margin-bottom: .6rem; }
+    /* Nos cartões do celular a seta fica no canto do cartão, sem cobrir o selo da ação. */
+    @media (max-width: 640px) {
+      .log-row > td.table-card-chevron { top: .8rem !important; bottom: auto !important; transform: none !important; }
+    }
+    @media (min-width: 900px) { .audit-filters input[data-picker] { width: 8.5rem; } }
     /* Badges de ação com cor semântica. */
     .badge.acao-criar { background: color-mix(in srgb, #10b981 16%, var(--surface)); color: color-mix(in srgb, #10b981 82%, var(--text)); border: 1px solid color-mix(in srgb, #10b981 38%, transparent); }
     .badge.acao-editar { background: color-mix(in srgb, #3b82f6 16%, var(--surface)); color: color-mix(in srgb, #3b82f6 82%, var(--text)); border: 1px solid color-mix(in srgb, #3b82f6 38%, transparent); }
@@ -39,7 +44,7 @@
 <body>
   <%- include('partials/nav', { user, page: 'audit' }) %>
   <main x-data="auditPage()" x-init="load()">
-    <h1>Auditoria</h1>
+    <h1><%- svgIcon('audit', 20, 20) %>Auditoria</h1>
     <p class="page-subtitle">Trilha de tudo que foi feito no sistema: quem, quando, o que mudou e de onde. Clique numa linha para ver o detalhe da alteração.</p>
 
     <div class="toolbar audit-filters">
@@ -109,9 +114,9 @@
               </span>
             </td>
             <td>
-              <span x-text="entidadeLabel(l.entity)"></span>
-              <template x-if="link(l)"><a class="muted text-xs ver-link" :href="link(l)" @click.stop> · ver →</a></template>
-              <span class="muted text-xs" x-show="l.entity_id" x-text="' #' + l.entity_id"></span>
+              <span><span x-text="entidadeLabel(l.entity)"></span>
+                <span class="muted text-xs" x-show="l.entity_id" x-text="'#' + l.entity_id"></span>
+                <template x-if="link(l)"><a class="muted text-xs ver-link" :href="link(l)" @click.stop>· ver →</a></template></span>
             </td>
             <td class="muted" x-text="resumoMudanca(l)"></td>
             <td class="text-right"><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></td>
@@ -157,6 +162,8 @@
     function auditPage() {
       // ── Vocabulário: ação e entidade técnicas → linguagem de negócio ──
       const ACOES = {
+        entrada: 'Entrada de estoque', saida: 'Saída de estoque', ajuste: 'Ajuste de estoque',
+        criar_mesa: 'Criou mesa', editar_mesa: 'Alterou mesa', remover_mesa: 'Removeu mesa', gerar_mesas: 'Gerou mesas',
         criar: 'Criou', editar: 'Alterou', excluir: 'Excluiu', cancelar: 'Cancelou',
         login: 'Entrou', login_rapido: 'Entrou (acesso rápido)', logout: 'Saiu', backup: 'Backup',
         caixa_abrir: 'Abriu o caixa', caixa_fechar: 'Fechou o caixa', caixa_editar: 'Alterou o caixa',
@@ -172,6 +179,7 @@
         comprar_plano_avista: 'Comprou plano à vista',
       };
       const ENTIDADES = {
+        table: 'Mesa', quote: 'Orçamento',
         odonto_appointment: 'Agendamento', odonto_patient: 'Paciente', odonto_document: 'Documento',
         odonto_document_template: 'Modelo de documento', odonto_treatment_plan: 'Plano de tratamento',
         odonto_treatment_item: 'Item de plano', odonto_treatment_plan_charge: 'Cobrança de plano',
@@ -196,7 +204,7 @@
       const ACOES_EDITAR = new Set(['editar','editar_mesa','editar_permissoes','editar_obs_item_comanda','editar_obs_item_cozinha','editar_qtd_item_comanda','editar_roteamento_cozinha','caixa_editar','avancar_item_cozinha','avancar_ticket_cozinha','reavaliar_ticket_cozinha','transferir_comanda','unir_comandas','converter','receber','confirmar_pagamento','enviar_cozinha','estoque_baixa_lote','instalar_atualizacao','senha_trocada','backup_baixar_nuvem','exportar','importar','onboarding_pular','conceder_acesso_remoto']);
       const ACOES_CRITICO = new Set(['excluir','cancelar','cancelar_comanda','cancelar_ticket_cozinha','anular_item_comanda','anular_item_cozinha','excluir_nuvem','reverter_nfe','venda_cancelar','venda_devolver','remover_mesa','remover_roteamento_cozinha','revogar_acesso_remoto','reset_fabrica','acesso_negado','login_falhou','login_rapido_falhou','senha_falhou','cancelar_assinatura']);
       const ACOES_ACESSO = new Set(['login','login_rapido','logout','backup','caixa_abrir','caixa_fechar','fechar_comanda','venda','senha_resgatada','odonto_demo_dados','sync.run']);
-      const CAMPOS = { starts_at:'Início', ends_at:'Fim', duration_min:'Duração (min)', status:'Situação', patient_id:'Paciente', professional_id:'Profissional', procedure_id:'Procedimento', room:'Sala/cadeira', is_fit_in:'Encaixe', notes:'Observação', title:'Título', name:'Nome', active:'Ativo', type:'Tipo', amount_cents:'Valor', quantity:'Quantidade', total_cents:'Total', description:'Descrição', phone:'Telefone', email:'E-mail', document:'CPF/CNPJ', birthday:'Nascimento', address:'Endereço', cro:'CRO', cro_state:'UF do CRO', default_price_cents:'Valor padrão', due_date:'Vencimento', date:'Data', reason:'Motivo', valid_until:'Válido até', mime:'Formato', size_bytes:'Tamanho', recorded_at:'Data do exame', phase:'Fase', tooth:'Dente', condition_id:'Situação', kind:'Origem' };
+      const CAMPOS = { expected:'Esperado', counted:'Contado', difference:'Diferença', qty:'Quantidade', saldo:'Saldo', opening:'Fundo de troco', starts_at:'Início', ends_at:'Fim', duration_min:'Duração (min)', status:'Situação', patient_id:'Paciente', professional_id:'Profissional', procedure_id:'Procedimento', room:'Sala/cadeira', is_fit_in:'Encaixe', notes:'Observação', title:'Título', name:'Nome', active:'Ativo', type:'Tipo', amount_cents:'Valor', quantity:'Quantidade', total_cents:'Total', description:'Descrição', phone:'Telefone', email:'E-mail', document:'CPF/CNPJ', birthday:'Nascimento', address:'Endereço', cro:'CRO', cro_state:'UF do CRO', default_price_cents:'Valor padrão', due_date:'Vencimento', date:'Data', reason:'Motivo', valid_until:'Válido até', mime:'Formato', size_bytes:'Tamanho', recorded_at:'Data do exame', phase:'Fase', tooth:'Dente', condition_id:'Situação', kind:'Origem' };
       const MODULO_DE = {
         odonto: (e) => e.startsWith('odonto'), comercial: (e) => ['customer','product','product_attribute','product_attribute_value','complement_group','complement_group_item','product_complement_group','product_recipe_item','kit_item','category','price_list','price_list_items','supplier','quote','purchase','purchase_invoice','label_sheet','product_type_config'].includes(e),
         financeiro: (e) => ['cash_register','cash_movement','agreement_company','cloud_charge','dre_category','dre_report'].includes(e),
@@ -249,7 +257,7 @@
           if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
           const key = String(k || '').toLowerCase();
           if (typeof v === 'number') {
-            if (key.includes('cent') || key.includes('price') || key.includes('amount') || key.includes('total') || key.includes('value')) return window.brl(v);
+            if (key.includes('cent') || key.includes('price') || key.includes('amount') || key.includes('total') || key.includes('value') || ['expected', 'counted', 'difference', 'opening'].includes(key)) return window.brl(v);
             return String(v);
           }
           if (typeof v === 'string') {

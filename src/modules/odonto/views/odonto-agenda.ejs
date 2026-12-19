@@ -103,7 +103,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/agenda' }) %>
   <main id="tour-odonto-conteudo" x-data="agendaPage(<%= user.permissions.has('odonto.agenda.manage') ? 'true' : 'false' %>)" x-init="load()">
-    <h1 style="display:flex;align-items:center;gap:10px"><%- include('partials/odonto-icon', { name: 'calendar', size: 24 }) %> Agenda</h1>
+    <h1><%- include('partials/odonto-icon', { name: 'calendar', size: 24 }) %> Agenda</h1>
     <p class="page-subtitle">Clique num horário livre para agendar, e num atendimento para as ações. Um profissional não atende dois pacientes no mesmo horário — o encaixe é a exceção declarada.</p>
 
     <div class="toolbar" id="tour-odonto-toolbar">

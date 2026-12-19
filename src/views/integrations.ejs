@@ -43,8 +43,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/admin/integracoes' }) %>
   <main x-data="integrationsPage(<%= canCheckMd ? 'true' : 'false' %>, <%= canCheckPay ? 'true' : 'false' %>)" x-init="load()">
-    <h1>Integrações</h1>
-    <p class="muted muted-block">
+    <h1><%- svgIcon('compass', 20, 20) %>Integrações</h1>
+    <p class="page-subtitle">
       Conecte o Kuruk a outros serviços. Cada integração fica em uma linha própria, com
       status e acesso rápido à configuração — novas conexões entram nesta mesma lista.
     </p>

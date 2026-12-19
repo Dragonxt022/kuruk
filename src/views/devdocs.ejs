@@ -30,8 +30,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'documentacao' }) %>
   <main>
-    <h1>Documentação técnica</h1>
-    <p class="muted text-sm">
+    <h1><%- svgIcon('file-text', 20, 20) %>Documentação técnica</h1>
+    <p class="page-subtitle">
       Regras de negócio por módulo, para suporte e treinamento. Visível apenas para quem tem
       a permissão <code>dev.docs.view</code>.
     </p>

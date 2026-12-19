@@ -27,7 +27,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/modelos-documentos' }) %>
   <main id="tour-odonto-conteudo" x-data="modelosPage(<%= user.permissions.has('odonto.documents.templates') ? 'true' : 'false' %>)" x-init="load()">
-    <h1 style="display:flex;align-items:center;gap:10px"><%- include('partials/odonto-icon', { name: 'file-text', size: 24 }) %> Modelos de documentos</h1>
+    <h1><%- include('partials/odonto-icon', { name: 'file-text', size: 24 }) %> Modelos de documentos</h1>
     <p class="page-subtitle">
       O documento sai do modelo com as variáveis trocadas pelos dados do paciente e do
       profissional. A clínica edita os textos — nada aqui depende de programação.

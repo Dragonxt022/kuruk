@@ -18,10 +18,11 @@
       { value: bills.settledStatus, label: 'Liquidadas', color: '#16a34a' },
       { value: 'cancelada', label: 'Canceladas', color: '#6b7280' }
     ];
-    var _billPlaceholder = 'Buscar por descricao ou ' + bills.partyLabel.toLowerCase();
+    var _billPlaceholder = 'Buscar por descrição ou ' + bills.partyLabel.toLowerCase();
   %>
   <main x-data="billsPage('<%= bills.api %>', <%= !!bills.categoryField %>)" x-init="load(); <% if (bills.categoryField) { %>loadCategories()<% } %>" @apply-filter.window="filter=$event.detail; load()">
-    <h1><%= bills.title %></h1>
+    <h1><%- svgIcon(bills.icon, 20, 20) %><%= bills.title %></h1>
+    <p class="page-subtitle"><%= bills.subtitle %></p>
     <div class="toolbar">
       <% if (user.permissions.has(bills.createPerm)) { %>
         <button class="btn" @click="openNew()">
@@ -65,7 +66,7 @@
             <td x-text="brl(b.amount_cents)"></td>
             <td class="muted" x-text="b.issue_date ? fmtDate(b.issue_date) : '—'"></td>
             <td class="muted" x-text="fmtDate(b.due_date)"></td>
-            <td><span class="badge" :class="b.status === 'aberta' ? 'off' : (b.status === 'cancelada' ? 'neutral' : 'ok')" x-text="b.status"></span></td>
+            <td><span class="badge" :class="b.status === 'aberta' ? 'off' : (b.status === 'cancelada' ? 'neutral' : 'ok')" x-text="rotulo(b.status)"></span></td>
             <% if (bills.categoryField) { %><td class="muted" x-text="b.dre_category_label ?? '—'"></td><% } %>
             <td class="text-right" @click.stop>
               <div class="dropdown">
@@ -184,7 +185,7 @@
             <tr><td class="muted">Valor</td><td x-text="brl(details.amount_cents)"></td></tr>
             <tr><td class="muted">Emissão</td><td x-text="details.issue_date ? fmtDate(details.issue_date) : '—'"></td></tr>
             <tr><td class="muted">Vencimento</td><td x-text="fmtDate(details.due_date)"></td></tr>
-            <tr><td class="muted">Status</td><td x-text="details.status"></td></tr>
+            <tr><td class="muted">Status</td><td x-text="rotulo(details.status)"></td></tr>
             <% if (bills.categoryField) { %><tr><td class="muted">Categoria</td><td x-text="details.dre_category_label ?? '—'"></td></tr><% } %>
             <tr x-show="details.settled_at"><td class="muted">Liquidada em</td><td x-text="details.settled_at ? fmtDate(details.settled_at) : '—'"></td></tr>
             <tr x-show="details.installment_count > 1"><td class="muted">Parcela</td><td x-text="details.installment_no + '/' + details.installment_count"></td></tr>
@@ -203,7 +204,7 @@
                 Baixar
               </a>
               <% if (user.permissions.has(bills.editPerm) || user.permissions.has(bills.createPerm)) { %>
-              <button type="button" class="btn danger small" @click="removeAttachment(details.id)">Remover</button>
+              <button type="button" class="btn secondary small danger" @click="removeAttachment(details.id)">Remover</button>
               <% } %>
             </div>
           </template>

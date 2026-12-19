@@ -29,8 +29,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'recursos' }) %>
   <main x-data="recursosPage()" x-init="load()">
-    <h1>Recursos</h1>
-    <p class="hint">Ative ou desative recursos específicos dentro de cada módulo contratado.</p>
+    <h1><%- svgIcon('sparkles', 20, 20) %>Recursos</h1>
+    <p class="page-subtitle">Ative ou desative recursos específicos dentro de cada módulo contratado.</p>
 
     <template x-for="g in grouped" :key="g.module">
       <section class="panel capabilities-section">

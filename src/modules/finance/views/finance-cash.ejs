@@ -49,7 +49,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/finance/caixa' }) %>
   <main x-data="cashPage()" x-init="load()" @apply-filter.window="filter=$event.detail; page=1">
-    <h1>Caixa</h1>
+    <h1><%- svgIcon('wallet', 20, 20) %>Caixa</h1>
+    <p class="page-subtitle">Abertura, movimentos e fechamento do caixa, com o histórico de cada turno.</p>
 
     <div class="toolbar cash-toolbar">
       <button type="button" class="btn secondary small cash-filter-btn" @click="$refs.periodDlg.showModal()">
@@ -87,15 +88,20 @@
 
     <template x-if="!open">
       <div>
-        <p class="muted muted-block">Nenhum caixa aberto.</p>
         <% if (user.permissions.has('finance.cash.open')) { %>
-        <div class="toolbar">
+        <div class="panel cash-closed">
+          <div>
+            <h2>Nenhum caixa aberto</h2>
+            <p class="muted">Abra o caixa com o fundo de troco para começar a receber em dinheiro.</p>
+          </div>
           <button class="btn" @click="openOpenDlg()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="7" width="22" height="14" rx="2"/><path d="M1 10h22"/><path d="M6 4h12"/></svg>
             Abrir caixa
           </button>
           <span class="error" x-text="error"></span>
         </div>
+        <% } else { %>
+        <p class="muted muted-block">Nenhum caixa aberto.</p>
         <% } %>
       </div>
     </template>
@@ -189,7 +195,7 @@
         </div>
         <div class="cc-head-text">
           <h1>Fechar caixa</h1>
-          <p class="muted">Confira o valor na gaveta antes de fechar a sessão.</p>
+          <p class="page-subtitle">Confira o valor na gaveta antes de fechar a sessão.</p>
         </div>
       </div>
 
@@ -246,7 +252,7 @@
 
     <template x-if="history.length">
       <div class="mt-2">
-        <h2>Histórico de caixas</h2>
+        <h2 class="page-section">Histórico de caixas</h2>
         <div class="toolbar">
           <%- include('partials/search-filter', { statusOptions: [
             { value: 'aberto', label: 'Aberto', color: '#eab308' },
@@ -278,7 +284,7 @@
                   <span class="muted" x-show="r.status !== 'fechado'">—</span>
                 </td>
                 <td>
-                  <span class="badge" :class="r.status === 'aberto' ? 'off' : 'ok'" x-text="r.status"></span>
+                  <span class="badge" :class="r.status === 'aberto' ? 'off' : 'ok'" x-text="rotulo(r.status)"></span>
                   <span class="badge badge-info badge-ml" x-show="r.edited_at"
                         :title="'Editado por ' + (r.edited_by_name ?? '—') + ' em ' + fmtDateTime(r.edited_at)">editado</span>
                 </td>

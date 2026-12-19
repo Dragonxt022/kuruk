@@ -23,7 +23,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/painel' }) %>
   <main id="tour-odonto-conteudo" x-data="painelPage()" x-init="load()">
-    <h1 style="display:flex;align-items:center;gap:10px"><%- include('partials/odonto-icon', { name: 'chart', size: 24 }) %> Painel do consultório</h1>
+    <h1><%- include('partials/odonto-icon', { name: 'chart', size: 24 }) %> Painel do consultório</h1>
     <p class="page-subtitle">
       Contagens e valores do período. Conteúdo clínico (evolução, anamnese, documento) fica no
       prontuário, com permissão clínica — o painel não mostra texto de paciente.
@@ -47,7 +47,7 @@
         <div class="valor" x-text="d.agenda.total"></div>
         <div class="detalhe">
           <template x-for="s in d.agenda.por_status" :key="s.status">
-            <span class="tag-status" x-text="s.status + ': ' + s.total"></span>
+            <span class="tag-status" x-text="rotulo(s.status) + ': ' + s.total"></span>
           </template>
         </div>
       </div>
@@ -83,7 +83,7 @@
               <td class="muted" x-text="fmtDateTimeLocal(a.starts_at)"></td>
               <td x-text="a.patient_name"></td>
               <td class="muted" x-text="a.professional_name || '—'"></td>
-              <td><span class="badge neutral" x-text="a.status"></span></td>
+              <td><span class="badge neutral" x-text="rotulo(a.status)"></span></td>
             </tr>
           </template>
         </tbody>

@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <link rel="icon" type="image/png" href="/logo_kuruk-icon.png" />
   <link rel="stylesheet" href="/css/app.css" />
+  <script nonce="<%= cspNonce %>" src="/js/datetime.js"></script>
   <script nonce="<%= cspNonce %>" defer src="/vendor/alpine.min.js"></script>
   <style>
     .solo-admin-warn {
@@ -50,7 +51,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'users' }) %>
   <main x-data="usersPage()" x-init="load()">
-    <h1>Usuários</h1>
+    <h1><%- svgIcon('user-cog', 20, 20) %>Usuários</h1>
+    <p class="page-subtitle">Quem entra no sistema e com qual cargo.</p>
 
     <%# Um administrador só é o cenário em que perder a senha tranca a loja para fora do
         próprio sistema — o resgate pelo suporte existe justamente por causa dele, mas é
@@ -113,9 +115,9 @@
             <% } %>
             <td x-text="u.name"></td>
             <td x-text="u.username"></td>
-            <td x-text="u.role"></td>
+            <td x-text="rotulo(u.role)"></td>
             <td><span class="badge" :class="u.active ? 'ok' : 'off'" x-text="u.active ? 'ativo' : 'inativo'"></span></td>
-            <td class="muted" x-text="u.last_login_at ?? '—'"></td>
+            <td class="muted" x-text="fmtDateTime(u.last_login_at)"></td>
             <td class="text-right" @click.stop>
               <div class="dropdown">
                 <button class="icon-btn" @click="openMenu = openMenu === u.id ? null : u.id" title="Mais ações">

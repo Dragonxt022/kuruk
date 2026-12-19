@@ -1374,10 +1374,10 @@
             const sel = this.complementDlg.selections[g.group_id];
             const totalQty = sel.reduce((s, i) => s + (i.qty || 1), 0);
             if (g.min_select > 0 && totalQty < g.min_select) {
-              errors[g.group_id] = `Selecione ao menos ${g.min_select} opcao(oes).`;
+              errors[g.group_id] = `Selecione ao menos ${g.min_select} opção(ões).`;
             }
             if (g.max_select != null && totalQty > g.max_select) {
-              errors[g.group_id] = `Maximo de ${g.max_select} opcao(oes) excedido.`;
+              errors[g.group_id] = `Máximo de ${g.max_select} opção(ões) excedido.`;
             }
           }
           this.complementDlg.errors = errors;

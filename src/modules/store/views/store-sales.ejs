@@ -20,7 +20,8 @@
     var _canReturn = user.permissions.has('store.sales.return');
   %>
   <main x-data="salesPage()" x-init="load()" @apply-filter.window="filter=$event.detail; page=1; load()">
-    <h1>Vendas</h1>
+    <h1><%- svgIcon('receipt', 20, 20) %>Vendas</h1>
+    <p class="page-subtitle">Tudo que foi vendido, com filtros por período, forma de pagamento e vendedor.</p>
     <div class="toolbar sales-toolbar">
       <%- include('partials/search-filter', { statusOptions: _sfStatusOpts, placeholder: 'Buscar por cliente ou #venda', quickDays: [1, 7, 30, 90] }) %>
       <select x-model="paymentMethod" @change="page=1; load()" title="Forma de pagamento">
@@ -53,24 +54,26 @@
     <% if (user.permissions.has('store.reports.view')) { %>
     <div class="sales-summary">
       <section>
-        <h2 class="muted" style="font-size:.95rem;margin-bottom:.5rem">Por forma de pagamento (hoje)</h2>
+        <h2 class="section-title">Por forma de pagamento (hoje)</h2>
         <table>
+          <thead><tr><th>Forma</th><th class="text-right">Vendas</th><th class="text-right">Total</th></tr></thead>
           <tbody>
             <template x-for="p in report.byPayment" :key="p.payment_method">
-              <tr><td x-text="label(p.payment_method)"></td><td x-text="p.vendas"></td><td x-text="brl(p.total_cents)"></td></tr>
+              <tr><td x-text="label(p.payment_method)"></td><td class="text-right" x-text="p.vendas"></td><td class="text-right" x-text="brl(p.total_cents)"></td></tr>
             </template>
-            <tr x-show="!report.byPayment || !report.byPayment.length"><td class="muted" style="padding:.75rem 0">Nenhuma venda hoje ainda.</td></tr>
+            <tr x-show="!report.byPayment || !report.byPayment.length"><td class="muted" colspan="3">Nenhuma venda hoje ainda.</td></tr>
           </tbody>
         </table>
       </section>
       <section>
-        <h2 class="muted" style="font-size:.95rem;margin-bottom:.5rem">Mais vendidos (hoje)</h2>
+        <h2 class="section-title">Mais vendidos (hoje)</h2>
         <table>
+          <thead><tr><th>Produto</th><th class="text-right">Qtd.</th><th class="text-right">Total</th></tr></thead>
           <tbody>
             <template x-for="t in report.topProducts" :key="t.product_name">
-              <tr><td x-text="t.product_name"></td><td x-text="t.qty"></td><td x-text="brl(t.total_cents)"></td></tr>
+              <tr><td x-text="t.product_name"></td><td class="text-right" x-text="t.qty"></td><td class="text-right" x-text="brl(t.total_cents)"></td></tr>
             </template>
-            <tr x-show="!report.topProducts || !report.topProducts.length"><td class="muted" style="padding:.75rem 0">Nenhuma venda hoje ainda.</td></tr>
+            <tr x-show="!report.topProducts || !report.topProducts.length"><td class="muted" colspan="3">Nenhuma venda hoje ainda.</td></tr>
           </tbody>
         </table>
       </section>
@@ -98,7 +101,7 @@
             <td x-text="label(s)"></td>
             <td x-text="brl(s.total_cents)"></td>
             <td class="muted" x-text="s.returned_cents > 0 ? brl(s.returned_cents) : '—'"></td>
-            <td><span class="badge" :class="s.status === 'concluida' ? 'ok' : 'off'" x-text="s.status"></span></td>
+            <td><span class="badge" :class="s.status === 'concluida' ? 'ok' : 'off'" x-text="rotulo(s.status)"></span></td>
             <td class="muted" x-text="s.username"></td>
             <td class="text-right" @click.stop>
               <div class="dropdown">

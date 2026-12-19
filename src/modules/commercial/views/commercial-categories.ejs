@@ -12,7 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/commercial/categorias' }) %>
   <main x-data="categoriesPage()" x-init="load()">
-    <h1>Categorias</h1>
+    <h1><%- svgIcon('folder', 20, 20) %>Categorias</h1>
+    <p class="page-subtitle">Organize o catálogo. As categorias viram filtro no PDV, nas compras e nas comandas.</p>
     <div class="toolbar">
       <button class="btn" @click="openNew()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -23,13 +24,11 @@
     </div>
 
     <table>
-      <thead>
-        <th style="width:1%"></th>
+      <thead><tr>
         <th style="width:60px">Imagem</th>
         <th @click="sortCycle('name')" class="sortable">Nome<span class="sort-arrow" x-text="sortArrow('name')"></span></th>
         <th @click="sortCycle('parent')" class="sortable">Categoria pai<span class="sort-arrow" x-text="sortArrow('parent')"></span></th>
         <th style="width:90px" class="text-center">Produtos</th>
-        
         <th></th>
       </tr></thead>
       <tbody>
@@ -50,7 +49,6 @@
             </td>
             <td class="muted" x-text="c.parent_name ?? '—'"></td>
             <td class="text-center muted text-xs" x-text="(products || []).filter(p => p.category_id === c.id).length"></td>
-            <td class="text-center muted text-xs" x-text="c.id"></td>
             <td class="text-right" style="width:1%" @click.stop>
               <div class="dropdown">
                 <button class="icon-btn" @click="openMenu = openMenu === c.id ? null : c.id" title="Mais ações">
@@ -194,6 +192,7 @@
             fetch('/api/commercial/products?includeParents=true').then(r => r.ok ? r.json() : []),
           ]);
           this.categories = cats;
+          this.products = prods;
           // Build parent options: only categories that are not descendants of current (to avoid cycles)
           this.parentOptions = this.categories;
         },

@@ -22,7 +22,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/commercial/clientes' }) %>
   <main x-data="customersPage()" x-init="load()">
-    <h1>Clientes</h1>
+    <h1><%- svgIcon('users', 20, 20) %>Clientes</h1>
+    <p class="page-subtitle">Cadastro, histórico de compras e saldo de cada cliente da loja.</p>
     <div class="toolbar">
       <% if (user.permissions.has('commercial.customers.create')) { %>
         <button class="btn" @click="openNew()">

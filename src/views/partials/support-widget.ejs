@@ -63,7 +63,7 @@
             <button type="button" class="support-ticket-item" @click="openTicket(t.id)">
               <span class="support-unread-dot" x-show="t.client_unread > 0"></span>
               <span class="t-subject" x-text="t.subject"></span>
-              <span class="support-badge" :class="t.status" x-text="t.status"></span>
+              <span class="support-badge" :class="t.status" x-text="rotulo(t.status)"></span>
             </button>
           </template>
           <button type="button" class="support-ticket-more" x-show="tickets.length > 3" x-cloak

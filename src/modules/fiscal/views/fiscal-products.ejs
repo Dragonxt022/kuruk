@@ -85,8 +85,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'fiscal' }) %>
   <main x-data="fiscalProductsPage()" x-init="load()">
-    <h1>Dados fiscais dos produtos</h1>
-    <p class="hint">
+    <h1><%- svgIcon('file-text', 20, 20) %>Dados fiscais dos produtos</h1>
+    <p class="page-subtitle">
       Todo item que sai numa nota fiscal precisa de <strong>NCM</strong> — o código de 8 dígitos
       que classifica a mercadoria. Os demais campos herdam o padrão da configuração quando ficam vazios.
       Produtos com variações aparecem <strong>uma linha por variação</strong>, porque é a variação

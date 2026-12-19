@@ -12,10 +12,10 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/dre/categorias' }) %>
   <main x-data="dreCategoriesPage()" x-init="load()">
-    <h1>Categorias do DRE</h1>
-    <p class="muted muted-block">
+    <h1><%- svgIcon('chart-column-stacked', 20, 20) %>Categorias do DRE</h1>
+    <p class="page-subtitle">
       O <strong>ajuste %</strong> só afeta a coluna "Projetado" do relatório de DRE (simulação) —
-      nunca altera lançamentos reais. Categorias do sistema (marcadas com 🔒) não podem ser
+      nunca altera lançamentos reais. Categorias do sistema (marcadas com <svg class="lock-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>) não podem ser
       excluídas nem trocar de linha, mas o rótulo e o ajuste continuam editáveis.
     </p>
     <div class="toolbar">
@@ -31,7 +31,7 @@
         <template x-for="c in rows" :key="c.id">
           <tr>
             <td class="muted" x-text="c.code"></td>
-            <td x-text="c.label + (c.system ? ' 🔒' : '')"></td>
+            <td><span x-text="c.label"></span> <svg class="lock-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-show="c.system"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></td>
             <td class="muted" x-text="lineLabels[c.dre_line] ?? c.dre_line"></td>
             <td class="right" x-text="pct(c.adjustment_bps)"></td>
             <td class="text-right">
@@ -39,7 +39,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                 Editar
               </button>
-              <button class="btn small" x-show="!c.system" @click="del(c)">
+              <button class="btn secondary small danger" x-show="!c.system" @click="del(c)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 Excluir
               </button>

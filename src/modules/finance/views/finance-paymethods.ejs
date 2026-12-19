@@ -12,8 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/finance/formas-pagamento' }) %>
   <main x-data="payMethodsPage()" x-init="load()">
-    <h1>Formas de pagamento</h1>
-    <p class="muted muted-block">Cadastre cada maquininha/condição com a taxa real (ex.: "Débito — Stone" com 1,60%). A taxa é descontada nos relatórios de venda.</p>
+    <h1><%- svgIcon('credit-card', 20, 20) %>Formas de pagamento</h1>
+    <p class="page-subtitle">Cadastre cada maquininha/condição com a taxa real (ex.: "Débito — Stone" com 1,60%). A taxa é descontada nos relatórios de venda.</p>
     <div class="toolbar">
       <% if (user.permissions.has('finance.paymethods.edit')) { %>
         <button class="btn" @click="openNew()">
@@ -46,13 +46,13 @@
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                   Editar
                 </button>
-                <button class="btn small" @click="toggle(m)">
+                <button class="btn secondary small" @click="toggle(m)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                   <span x-text="m.active ? 'Desativar' : 'Ativar'"></span>
                 </button>
               <% } %>
               <% if (user.permissions.has('finance.paymethods.delete')) { %>
-                <button class="btn small" @click="del(m)">
+                <button class="btn secondary small danger" @click="del(m)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                   Excluir
                 </button>
@@ -102,7 +102,7 @@
       return {
         ...tableToolkit(),
         rows: [], form: {}, error: '', dlgError: '', q: '',
-        labels: { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'PIX', prazo: 'A prazo', outro: 'Outro' },
+        labels: { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'PIX', prazo: 'A prazo', credito_loja: 'Crédito de loja', fidelidade: 'Fidelidade', convenio: 'Convênio', outro: 'Outro' },
         sortGetters: {
           name: (m) => m.name ?? '', type: (m) => m.type ?? '', fee_bps: (m) => m.fee_bps, active: (m) => (m.active ? 1 : 0),
         },

@@ -92,6 +92,54 @@
     coarsePointer = window.matchMedia('(pointer: coarse)').matches;
   } catch {}
 
+  /*
+    O campo visível nasce sem nada do original. As marcas `data-picker*` mantêm as regras de
+    CSS que miram o campo de data; o `style` é acompanhado ao vivo porque é nele que o
+    `x-show` do Alpine mostra e esconde (auditoria, período "Personalizado").
+  */
+  function espelharAtributos(el, visivel) {
+    visivel.setAttribute('data-picker', '');
+    visivel.setAttribute('data-picker-ready', '1');
+    ['title', 'aria-label'].forEach(function (nome) {
+      if (el.hasAttribute(nome)) visivel.setAttribute(nome, el.getAttribute(nome));
+    });
+    function copiarEstilo() {
+      visivel.setAttribute('style', el.getAttribute('style') || '');
+    }
+    copiarEstilo();
+    new MutationObserver(copiarEstilo).observe(el, {
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+  }
+
+  /*
+    Com `altInput`, o campo visível é outro. O Alpine, porém, continua escrevendo direto em
+    `el.value` (atalho "7 dias", limpar filtros), o que não dispara evento nenhum: sem este
+    espelho o período mudaria e a data na tela ficaria a antiga.
+  */
+  function espelharValor(el, fp) {
+    var nativo = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    var interno = false;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get: function () {
+        return nativo.get.call(el);
+      },
+      set: function (v) {
+        nativo.set.call(el, v);
+        if (interno) return;
+        interno = true;
+        try {
+          if (v) fp.setDate(v, false);
+          else fp.clear(false);
+        } finally {
+          interno = false;
+        }
+      },
+    });
+  }
+
   function enhanceDates(root) {
     var list = root.querySelectorAll('input[data-picker]:not([data-picker-ready])');
     if (!list.length) return Promise.resolve();
@@ -128,6 +176,10 @@
             const opcoes = {
               locale: window.flatpickr.l10ns && window.flatpickr.l10ns.pt ? 'pt' : 'default',
               dateFormat: 'Y-m-d',
+              // Quem lê vê 19/12/2026; o input original continua com 2026-12-19, que é o
+              // que as telas mandam para a API.
+              altInput: true,
+              altFormat: 'd/m/Y',
               allowInput: true,
               disableMobile: true,
               monthSelectorType: 'static',
@@ -139,6 +191,7 @@
                 else fp.clear(false);
               },
             };
+            const dica = el.getAttribute('placeholder');
 
             /*
               Input dentro de <dialog> (filtros de período) precisa do calendário DENTRO
@@ -149,6 +202,9 @@
             const host = el.closest ? el.closest('dialog') : null;
             if (host) {
               opcoes.appendTo = host;
+              // Ao abrir, o <dialog> foca o primeiro campo. Com a abertura por foco o
+              // calendário saltava sozinho e cobria os atalhos e o "Aplicar".
+              opcoes.clickOpens = false;
               // <dialog> tem `overflow: auto` no padrão do navegador e cortaria o
               // calendário no rodapé. A classe libera só enquanto ele está aberto.
               opcoes.onClose = function () {
@@ -160,7 +216,7 @@
                 var cal = inst.calendarContainer;
                 if (!cal) return;
                 host.classList.add('kuruk-fp-host');
-                var r = el.getBoundingClientRect();
+                var r = (inst.altInput || el).getBoundingClientRect();
                 var d = host.getBoundingClientRect();
                 var altura = cal.offsetHeight || 320;
                 var abaixo = r.bottom + 6 + altura <= window.innerHeight;
@@ -178,6 +234,16 @@
             }
 
             const fp = window.flatpickr(el, opcoes);
+            if (fp.altInput) {
+              if (dica) fp.altInput.setAttribute('placeholder', dica);
+              espelharAtributos(el, fp.altInput);
+              espelharValor(el, fp);
+              if (host) {
+                fp.altInput.addEventListener('click', function () {
+                  fp.open();
+                });
+              }
+            }
             el.addEventListener('change', function () {
               // Flatpickr já dispara change; o listener existe para leitores de tela e
               // para quem escreve no input sem passar pelo calendário.

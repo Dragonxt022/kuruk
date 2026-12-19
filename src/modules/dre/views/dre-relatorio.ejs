@@ -12,8 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/dre/relatorio' }) %>
   <main x-data="drePage()" x-init="load()">
-    <h1>DRE — Demonstrativo de Resultado</h1>
-    <p class="muted muted-block">
+    <h1><%- svgIcon('chart-column-stacked', 20, 20) %>DRE — Demonstrativo de Resultado</h1>
+    <p class="page-subtitle">
       A coluna <strong>Real</strong> é o valor apurado dos lançamentos. A coluna <strong>Projetado</strong>
       aplica o ajuste percentual configurado em cada categoria (padrão 0%) só como simulação —
       não altera nenhum lançamento. Configure os ajustes em

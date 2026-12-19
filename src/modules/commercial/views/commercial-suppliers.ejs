@@ -12,7 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/commercial/fornecedores' }) %>
   <main x-data="suppliersPage()" x-init="load()">
-    <h1>Fornecedores</h1>
+    <h1><%- svgIcon('truck', 20, 20) %>Fornecedores</h1>
+    <p class="page-subtitle">De quem a loja compra. O fornecedor cadastrado aparece em Compras e em Contas a pagar.</p>
     <div class="toolbar">
       <% if (user.permissions.has('commercial.suppliers.create')) { %>
         <button class="btn" @click="openNew()">

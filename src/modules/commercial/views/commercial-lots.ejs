@@ -12,8 +12,12 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/commercial/lotes' }) %>
   <main x-data="lotsPage()" x-init="load()">
-    <h1>Lotes e validade</h1>
-
+    <h1><%- svgIcon('package', 20, 20) %>Lotes e validade</h1>
+    <p class="page-subtitle">
+      Lotes de produtos que controlam lote, com validade dentro do prazo escolhido. A saída
+      consome sempre o lote mais antigo/vencimento mais próximo (FIFO). A política de vencido
+      fica em Configurações › Estoque.
+    </p>
     <div class="toolbar">
       <label class="muted text-sm" style="display:flex;align-items:center;gap:.4rem">
         Vencendo em até
@@ -26,12 +30,6 @@
       </button>
       <span class="muted" x-text="rows.length + ' lote(s)'"></span>
     </div>
-
-    <p class="muted text-sm">
-      Lotes de produtos que controlam lote, com validade dentro do prazo escolhido. A saída
-      consome sempre o lote mais antigo/vencimento mais próximo (FIFO). A política de vencido
-      fica em Configurações › Estoque.
-    </p>
 
     <table>
       <thead>
@@ -62,7 +60,7 @@
           </tr>
         </template>
         <tr x-show="!rows.length">
-          <td colspan="7" class="muted text-center">Nenhum lote vencendo no período.</td>
+          <td colspan="7"><%- include('partials/empty-state', { message: 'Nenhum lote vencendo no período.' }) %></td>
         </tr>
       </tbody>
     </table>

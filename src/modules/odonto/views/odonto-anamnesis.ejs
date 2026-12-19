@@ -13,7 +13,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/pacientes' }) %>
   <main id="tour-odonto-conteudo" x-data="anamnesisPage(<%= patientId %>)" x-init="load()">
-    <h1 style="display:flex;align-items:center;gap:10px"><%- include('partials/odonto-icon', { name: 'clipboard', size: 24 }) %> Anamnese <span class="patient-ref" x-show="patient" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="patient ? patient.name : ''"></span></span></h1>
+    <h1><%- include('partials/odonto-icon', { name: 'clipboard', size: 24 }) %> Anamnese <span class="patient-ref" x-show="patient" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="patient ? patient.name : ''"></span></span></h1>
 
     <div id="tour-odonto-secoes"><%- include('partials/odonto-paciente-tabs', { patientId: patientId, atual: 'anamnese' }) %></div>
     <div id="tour-odonto-anamnese"></div>

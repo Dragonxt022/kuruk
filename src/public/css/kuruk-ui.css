@@ -86,6 +86,16 @@ span.flatpickr-weekday {
   fill: var(--text);
   background: transparent;
 }
+/* O estilo geral de <input> (altura, borda, fundo) cortava o ano no cabeçalho. */
+.flatpickr-calendar .flatpickr-current-month input.cur-year {
+  height: auto;
+  min-height: 0;
+  padding: 0 0 0 0.5ch;
+  border: 0;
+  box-shadow: none;
+  font-size: inherit;
+  line-height: inherit;
+}
 .flatpickr-current-month .flatpickr-monthDropdown-months {
   background: var(--surface);
 }
@@ -143,6 +153,17 @@ dialog.kuruk-fp-host {
 /* ─── Select com busca (Tom Select) ─── */
 .ts-wrapper {
   width: 100%;
+}
+/* O Tom Select copia as classes do <select>: sem isto o ".input" desenha uma segunda caixa. */
+.ts-wrapper.input {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ts-wrapper.single .ts-control {
+  display: flex;
+  align-items: center;
 }
 .ts-wrapper.single .ts-control,
 .ts-wrapper.multi .ts-control {

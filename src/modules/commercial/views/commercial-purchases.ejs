@@ -16,12 +16,15 @@
   <%- include('partials/nav', { user, page: '/app/commercial/compras' }) %>
   <main>
     <div class="ps-header">
-      <h1>Compras</h1>
+      <h1><%- svgIcon('bag', 20, 20) %>Compras</h1>
       <button class="btn ps-cart-fab" @click="cartOpen = !cartOpen" title="Carrinho">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="21" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        Carrinho
         <span class="ps-cart-count" x-show="cart.length" x-text="cart.length"></span>
       </button>
     </div>
+
+    <p class="page-subtitle">Escolha os produtos, monte o carrinho e registre a entrada no estoque.</p>
 
     <div class="tabs ps-tabs">
       <button :class="{ active: activeTab === 'loja' }" @click="activeTab = 'loja'">
@@ -167,7 +170,7 @@
             <tr>
               <td x-text="p.id"></td>
               <td x-text="p.supplier"></td>
-              <td><span class="badge" :class="p.status === 'recebida' ? 'ok' : (p.status === 'rascunho' ? 'off' : 'neutral')" x-text="p.status"></span></td>
+              <td><span class="badge" :class="p.status === 'recebida' ? 'ok' : (p.status === 'rascunho' ? 'off' : 'neutral')" x-text="rotulo(p.status)"></span></td>
               <td x-text="brl(p.total_cents)"></td>
               <td class="muted">
                 <template x-if="p.payment_method_name">

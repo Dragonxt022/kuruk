@@ -6,7 +6,8 @@
   --border-light: #eae8ea;
   --text: #1e1e2a;
   --text-secondary: #4a4a5a;
-  --text-muted: #8a8a98;
+  --text-muted: #6b6b7a;
+  --muted: var(--text-muted);
   --primary: #ff8000;
   --icon-color: #ff8000;
   --primary-hover: #ff9225;
@@ -22,20 +23,29 @@
   --accent-blue: #3b82f6;
   --primary-bg: color-mix(in srgb, #ff8000 8%, transparent);
   --danger: #ef4444;
-  --success-bg: #d1fae5;
-  --success-text: #e67300;
-  --danger-bg: #fce4ec;
-  --danger-text: #c62828;
+  /* Verde de verdade: o laranja da marca sobre fundo verde lia como aviso, não como "deu certo". */
+  --success-bg: #dcf5e7;
+  --success-text: #0f7a4d;
+  --danger-bg: #fdeaea;
+  --danger-text: #b42525;
   --warning-bg: #fef3c7;
   --warning-text: #92400e;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.05);
   --shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.09);
+  --radius-sm: 8px;
+  --radius-md: 10px;
   --radius: 12px;
   --radius-lg: 20px;
   --radius-full: 9999px;
   --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Fontes do sistema (o app roda offline): a variável do Windows 11 primeiro, que tem
+     desenho próprio para texto e título; no 10 cai na Segoe UI comum. */
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
   --header-height: 56px;
   --sidebar-width: 250px;
   --sidebar-width-collapsed: 68px;
@@ -66,14 +76,14 @@
   --border-light: #2a2d36;
   --text: #ececf0;
   --text-secondary: #c2c2cc;
-  --text-muted: #83838f;
+  --text-muted: #9a9aa8;
   --primary: #ff8000;
   --primary-hover: #ff9225;
   --accent-blue: #60a5fa;
   --primary-bg: color-mix(in srgb, #ff8000 16%, transparent);
   --danger: #ff6b6b;
-  --success-bg: color-mix(in srgb, #ff8000 18%, transparent);
-  --success-text: #ff8000;
+  --success-bg: color-mix(in srgb, #34d399 16%, transparent);
+  --success-text: #4ade9f;
   --danger-bg: color-mix(in srgb, #ff6b6b 18%, transparent);
   --danger-text: #ff9a9a;
   --warning-bg: color-mix(in srgb, #fbbf24 20%, transparent);
@@ -152,7 +162,7 @@
     var(--shadow-sm),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
-:root[data-theme='dark'] .apps-drawer {
+:root[data-theme='dark'] .apps-drawer.open {
   box-shadow:
     -12px 0 40px rgba(0, 0, 0, 0.4),
     inset 1px 0 0 rgba(255, 255, 255, 0.05);
@@ -181,11 +191,21 @@
   display: none !important;
 }
 
+/* Controles de formulário não herdam a fonte da página: sem isto, botões, campos e selects
+   saíam em Arial no meio de uma interface em Segoe UI. */
+button,
+input,
+select,
+textarea,
+optgroup {
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+
 body {
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   background: var(--bg);
   background-image:
     radial-gradient(
@@ -398,15 +418,18 @@ header.nav .btn-link:hover {
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border-left: 1px solid var(--glass-border);
-  box-shadow:
-    -12px 0 40px rgba(0, 0, 0, 0.18),
-    inset 1px 0 0 rgba(255, 255, 255, 0.4);
+  /* Fechada, a gaveta fica encostada na borda direita — com sombra, ela vazava uma faixa
+     escura para dentro de TODAS as telas. A sombra só existe com ela aberta. */
+  box-shadow: none;
   transform: translateX(100%);
   transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 300;
 }
 .apps-drawer.open {
   transform: translateX(0);
+  box-shadow:
+    -12px 0 40px rgba(0, 0, 0, 0.18),
+    inset 1px 0 0 rgba(255, 255, 255, 0.4);
 }
 .apps-drawer-header {
   display: flex;
@@ -1110,6 +1133,7 @@ main {
   gap: 1rem;
 }
 .app-card {
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1147,6 +1171,7 @@ button.app-card {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
   border-radius: inherit;
   background: var(--glass-sheen);
@@ -1496,9 +1521,16 @@ button.app-card {
 
 /* ─── Tables ─── */
 h1 {
+  font-family: var(--font-display);
   font-size: 1.3rem;
   margin-bottom: 1.2rem;
   font-weight: 600;
+  letter-spacing: -0.015em;
+}
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 /* Texto de abertura da página — o parágrafo que explica a tela, logo abaixo do H1.
    Sem regra, ele herdava o `margin: 1em 0` do navegador e o espaçamento saía invertido:
@@ -1507,11 +1539,21 @@ h1 {
    Aqui ele encosta no título, que é seu dono, e ganha ar antes do conteúdo. */
 main > h1 + p,
 main > h1 + .muted,
-main > h1 + .hint {
-  margin-top: -0.55rem;
+main > h1 + .hint,
+.page-subtitle {
+  margin-top: 0.4rem;
   margin-bottom: 1.5rem;
   max-width: 78ch;
+  font-size: 0.9rem;
   line-height: 1.55;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+main > h1 + :is(p, .muted, .hint) {
+  margin-top: -0.55rem;
+}
+.page-subtitle strong {
+  color: var(--text-secondary);
 }
 table {
   width: 100%;
@@ -1533,6 +1575,14 @@ th {
   font-weight: 500;
   background: var(--glass);
 }
+th {
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+td {
+  font-variant-numeric: tabular-nums;
+  transition: background var(--transition);
+}
 tr:last-child td {
   border-bottom: 0;
 }
@@ -1545,11 +1595,41 @@ thead tr:first-child th:first-child {
 thead tr:first-child th:last-child {
   border-radius: 0 var(--radius) 0 0;
 }
-tr:last-child td:first-child {
+tbody:last-of-type > tr:last-child td:first-child {
   border-radius: 0 0 0 var(--radius);
 }
-tr:last-child td:last-child {
+tbody:last-of-type > tr:last-child td:last-child {
   border-radius: 0 0 var(--radius) 0;
+}
+/* Quase toda listagem termina com a linha "nenhum registro" escondida por x-show; ela era a
+   `:last-child` e a última linha VISÍVEL ficava com os cantos retos. `:nth-last-child(… of S)`
+   conta só as visíveis (e só do último <tbody>: a Auditoria usa um por registro). Fora da regra de cima para um navegador antigo não descartar as duas. */
+tbody:last-of-type > tr:nth-last-child(1 of tr:not([style*='display: none'])) > td {
+  border-bottom: 0;
+}
+tbody:last-of-type > tr:nth-last-child(1 of tr:not([style*='display: none'])) > td:first-child {
+  border-bottom-left-radius: var(--radius);
+}
+tbody:last-of-type > tr:nth-last-child(1 of tr:not([style*='display: none'])) > td:last-child {
+  border-bottom-right-radius: var(--radius);
+}
+/* Tabela sem cabeçalho (resumos de Vendas): os cantos de cima também precisam fechar. */
+table:not(:has(> thead)) > tbody > tr:nth-child(1 of tr) > td:first-child {
+  border-top-left-radius: var(--radius);
+}
+table:not(:has(> thead)) > tbody > tr:nth-child(1 of tr) > td:last-child {
+  border-top-right-radius: var(--radius);
+}
+/* Valor em dinheiro e telefone nunca quebram ("R$" numa linha, "0,00" na outra). O seletor lê
+   a própria expressão do Alpine, então vale para toda listagem sem marcar célula a célula. */
+td[x-text*='brl('],
+td[x-text*='.phone'] {
+  white-space: nowrap;
+}
+/* As telas do DRE marcam as colunas de valor com `right`, que não existia fora da impressão. */
+th.right,
+td.right {
+  text-align: right;
 }
 .sortable {
   cursor: pointer;
@@ -1619,7 +1699,14 @@ code.truncate {
   text-align: center;
 }
 .empty-state svg {
-  stroke: var(--border);
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  border-radius: 18px;
+  stroke: var(--primary);
+  background: var(--primary-bg);
+  margin-bottom: 0.25rem;
 }
 .empty-state p {
   font-size: 0.9rem;
@@ -1696,6 +1783,17 @@ code.truncate {
 }
 .btn.danger:hover {
   background: #dc2626;
+}
+/* Ação destrutiva repetida em cada linha/cartão: vermelho só no texto. Uma coluna de botões
+   cheios competia com a ação principal da tela; o cheio fica para a confirmação. */
+.btn.secondary.danger {
+  background: transparent;
+  color: var(--danger-text);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.btn.secondary.danger:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
 }
 .btn svg {
   vertical-align: -3px;
@@ -1810,6 +1908,21 @@ code.truncate {
   padding: 0.15rem 0.55rem;
   border-radius: 99px;
   font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+/* No celular um estado longo quebra de linha em vez de sair cortado do cartão. */
+@media (max-width: 640px) {
+  .badge {
+    max-width: 100%;
+    white-space: normal;
+    border-radius: 0.8rem;
+  }
+}
+/* Os estados chegam do banco em minúsculas ("ativo", "paga"). */
+.badge::first-letter {
+  text-transform: uppercase;
 }
 .badge.ok {
   background: var(--success-bg);
@@ -1838,8 +1951,11 @@ code.truncate {
 }
 
 /* ─── Panel (static card, sem hover de link) ─── */
+/* `isolation` + `z-index: -1` no ::before deixam o brilho ATRÁS do conteúdo. Por cima, como
+   era, ele lavava o título e os primeiros campos de todo painel e cartão. */
 .panel {
   position: relative;
+  isolation: isolate;
   background: var(--glass-strong);
   backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
@@ -1856,6 +1972,7 @@ code.truncate {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
   border-radius: inherit;
   background: var(--glass-sheen);
@@ -3334,6 +3451,7 @@ dialog input[type='color'].color-swatch.color-swatch-custom {
   gap: 1rem;
 }
 .card {
+  isolation: isolate;
   position: relative;
   background: var(--glass-strong);
   backdrop-filter: blur(var(--glass-blur)) saturate(180%);
@@ -3356,6 +3474,7 @@ dialog input[type='color'].color-swatch.color-swatch-custom {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
   border-radius: inherit;
   background: var(--glass-sheen);
@@ -6732,7 +6851,7 @@ dialog.import-dialog > .dialog-body {
 }
 /* As duas listas do diálogo (o que sai / o que fica). Só a lista destrutiva ganha cor:
    o vermelho no marcador é o sinal, e repetir cor na lista do que fica só competiria com
-   ele. (Este tema não tem um token de "verde ok" — `--success-text` é laranja de marca.) */
+   ele. */
 /* Mais largo que os 520px padrão para as duas colunas de lista caberem lado a lado. */
 .reset-dialog {
   width: min(680px, calc(100vw - 2rem));
@@ -8304,4 +8423,178 @@ dialog.kuruk-app-dlg {
 .fs-keeper-banner .fs-keeper-off {
   border: 0; border-radius: 999px; padding: .35rem .8rem; font: inherit; font-size: .78rem; font-weight: 700;
   background: rgba(255,255,255,.18); color: inherit; cursor: pointer; min-height: 32px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   Acabamento: cabeçalho de página, links e movimento
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Ícone do cabeçalho ───
+   Todo `<h1>` de página abre com o MESMO ícone que a tela tem no menu. É um <svg> direto
+   dentro do h1; `dialog h1` fica de fora porque diálogo não é página. */
+main h1:not(dialog h1):has(> svg:first-child) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.45rem;
+}
+main h1:not(dialog h1) > svg:first-child {
+  box-sizing: border-box;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 13px;
+  color: var(--icon-color);
+  background: var(--primary-bg);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+}
+main > h1:has(> svg:first-child) + p {
+  margin-top: -0.4rem;
+}
+@media (max-width: 640px) {
+  main h1:not(dialog h1):has(> svg:first-child) {
+    font-size: 1.3rem;
+    gap: 0.6rem;
+  }
+  main h1:not(dialog h1) > svg:first-child {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    border-radius: 11px;
+  }
+}
+
+/* Título de seção fora de painel (ex.: Histórico de caixas): respiro e tamanho únicos. */
+main > h2,
+main .page-section {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 2rem 0 0.8rem;
+}
+
+/* ─── Links em texto corrido ───
+   Sem cor definida, o navegador pintava de azul sublinhado no meio da tela laranja. */
+main p a:not([class]),
+main .muted a:not([class]),
+main .hint a:not([class]),
+.back-link {
+  color: var(--primary-btn);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+:root[data-theme='dark'] main :is(p, .muted, .hint) a:not([class]),
+:root[data-theme='dark'] .back-link {
+  color: var(--primary);
+}
+main p a:not([class]):hover,
+main .muted a:not([class]):hover,
+main .hint a:not([class]):hover,
+.back-link:hover {
+  text-decoration: underline;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.85rem;
+}
+
+/* ─── Foco de teclado ─── */
+main :is(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ─── Menu de ações da linha ─── */
+.dropdown-menu {
+  transform-origin: top right;
+  animation: menu-in 160ms var(--ease-out);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+/* ─── Entrada da página ───
+   `data-entrando` é posto no <html> por partials/theme-init.ejs e retirado logo depois da
+   primeira pintura. Presa a ele, a animação toca UMA vez por abertura: filtrar, paginar,
+   trocar de aba ou reordenar cartões não a repete.
+   Só opacidade e deslocamento, e só nestes blocos: um `transform` num contêiner genérico
+   deslocaria as barras `position: fixed` que vivem dentro dele (comandas, PDV). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-entrando] main > :is(h1, h2, p, .toolbar, .tabs, .panel, .table-scroll, table, .greeting),
+  :root[data-entrando] .app-card,
+  :root[data-entrando] .stat-tile {
+    animation: page-in 380ms var(--ease-out) backwards;
+  }
+  :root[data-entrando] main > :is(p, .page-subtitle) {
+    animation-delay: 30ms;
+  }
+  :root[data-entrando] main > :is(.toolbar, .tabs) {
+    animation-delay: 60ms;
+  }
+  :root[data-entrando] main > :is(.panel, .table-scroll, table, h2) {
+    animation-delay: 100ms;
+  }
+  :root[data-entrando] .app-card:nth-child(6n + 2) {
+    animation-delay: 30ms;
+  }
+  :root[data-entrando] .app-card:nth-child(6n + 3) {
+    animation-delay: 60ms;
+  }
+  :root[data-entrando] .app-card:nth-child(6n + 4) {
+    animation-delay: 90ms;
+  }
+  :root[data-entrando] .app-card:nth-child(6n + 5) {
+    animation-delay: 120ms;
+  }
+  :root[data-entrando] .app-card:nth-child(6n) {
+    animation-delay: 150ms;
+  }
+  :root[data-entrando] .bar-fill {
+    transform-origin: bottom;
+    animation: bar-grow 520ms var(--ease-out) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-menu,
+  dialog {
+    animation: none;
+  }
+}
+
+/* Caixa fechado: aviso e ação na mesma faixa, em vez de um texto solto sobre o botão. */
+.cash-closed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.cash-closed .error:empty {
+  display: none;
+}
+.cash-closed h2 {
+  margin-bottom: 0.2rem;
+}
+
+.lock-icon {
+  vertical-align: -1px;
+  color: var(--text-muted);
 }

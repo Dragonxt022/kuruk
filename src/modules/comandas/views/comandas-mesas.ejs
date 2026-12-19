@@ -17,7 +17,8 @@
       o Alpine não montava o componente e nenhum botão da página funcionava
       (inclusive o "Nova mesa"/"Novo balcão"). %>
   <main x-data="mesasPage(<%- JSON.stringify(user.permissions.has('comandas.tables.manage')) %>, <%= JSON.stringify(comandasLabels) %>, <%- JSON.stringify(typeof qrEnabled !== 'undefined' ? !!qrEnabled : false) %>)">
-    <h1><%= comandasLabels.plural %></h1>
+    <h1><%- svgIcon(comandasLabels.icon, 20, 20) %><%= comandasLabels.plural %></h1>
+    <p class="page-subtitle">Veja o que está livre, em atendimento ou esperando a conta, e abra com um toque.</p>
     <div class="toolbar">
       <% if (user.permissions.has('comandas.tables.manage')) { %>
       <button class="btn" @click="openNew()">

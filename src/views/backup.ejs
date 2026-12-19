@@ -13,8 +13,8 @@
 <body>
   <%- include('partials/nav', { user, page: 'backup' }) %>
   <main x-data="backupPage()" x-init="load()">
-    <h1>Backup</h1>
-    <p class="muted muted-block">
+    <h1><%- svgIcon('database', 20, 20) %>Backup</h1>
+    <p class="page-subtitle">
       Backup automático <strong x-text="scheduleSummary"></strong>. Gravando em
       <code class="truncate" :title="destination.dir" x-text="destination.dir || '…'"></code>
       <span x-show="destination.isDefault">(pasta desta instalação — cada máquina tem a sua)</span>.
@@ -44,7 +44,7 @@
                 <button class="btn small" @click="restore(b.id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Restaurar</button>
               <% } %>
               <% if (user.permissions.has('backup.delete')) { %>
-                <button class="btn danger small" @click="removeBackup(b.id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Excluir</button>
+                <button class="btn secondary small danger" @click="removeBackup(b.id)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Excluir</button>
               <% } %>
             </td>
           </tr>
@@ -143,7 +143,7 @@
                         <span x-text="downloadingUuid === cb.uuid ? 'Baixando…' : 'Baixar e restaurar'"></span></button>
                     <% } %>
                     <% if (user.permissions.has('backup.delete')) { %>
-                      <button class="btn danger small" @click="removeCloudBackup(cb)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Excluir da nuvem</button>
+                      <button class="btn secondary small danger" @click="removeCloudBackup(cb)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Excluir da nuvem</button>
                     <% } %>
                   </td>
                 </tr>

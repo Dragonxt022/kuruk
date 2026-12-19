@@ -13,7 +13,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/finance/fluxo' }) %>
   <main x-data="flowPage()" x-init="load()">
-    <h1>Fluxo de caixa</h1>
+    <h1><%- svgIcon('chart', 20, 20) %>Fluxo de caixa</h1>
+    <p class="page-subtitle">Entradas, saídas e saldo de cada dia no período escolhido.</p>
     <div class="toolbar">
       <input type="date" data-picker x-model="from" @change="load()"
              class="input-search" />
@@ -37,7 +38,7 @@
             <td x-text="fmtDate(d.day)"></td>
             <td x-text="brl(d.entradas)"></td>
             <td x-text="brl(d.saidas)"></td>
-            <td :style="d.saldo < 0 ? 'color:#ff8589' : 'color:#4ade80'" x-text="brl(d.saldo)"></td>
+            <td :style="d.saldo < 0 ? 'color:var(--danger-text)' : 'color:var(--success-text)'" x-text="brl(d.saldo)"></td>
           </tr>
         </template>
         <tr x-show="!days.length"><td colspan="4"><%- include('partials/empty-state', { message: 'Nenhuma movimentação de caixa no período.' }) %></td></tr>

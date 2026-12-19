@@ -29,6 +29,12 @@
       t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', t);
+
+    // Liga a animação de entrada (app.css, "Entrada da página") só durante a abertura.
+    document.documentElement.setAttribute('data-entrando', '');
+    window.addEventListener('load', function () {
+      setTimeout(function () { document.documentElement.removeAttribute('data-entrando'); }, 900);
+    });
   } catch (e) {}
 })();
 </script>
@@ -40,6 +46,7 @@
 -->
 <link rel="stylesheet" href="/css/kuruk-ui.css" />
 <script nonce="<%= cspNonce %>" src="/js/money.js"></script>
+<script nonce="<%= cspNonce %>" src="/js/rotulos.js"></script>
 <%# Camada de interface compartilhada: calendário, select com busca, tooltip e gráfico.
     Carrega as bibliotecas sob demanda (ver /js/kuruk-ui.js) — a página que não usa não
     paga o download. É `defer` para não atrasar a primeira pintura. %>

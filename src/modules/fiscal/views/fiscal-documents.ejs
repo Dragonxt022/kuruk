@@ -65,12 +65,13 @@
   <%- include('partials/nav', { user, page: 'fiscal' }) %>
   <main x-data="fiscalDocumentsPage()" x-init="load()">
     <div class="nf-page-head">
-      <h1>Notas fiscais</h1>
+      <h1><%- svgIcon('file-text', 20, 20) %>Notas fiscais</h1>
       <div class="nf-head-actions">
         <a class="btn secondary small" href="/app/fiscal/configuracao">Configuração</a>
         <a class="btn secondary small" href="/app/fiscal/produtos">Dados fiscais dos produtos</a>
       </div>
     </div>
+    <p class="page-subtitle">Notas emitidas pela loja e a situação de cada uma na SEFAZ.</p>
 
     <div class="env-pill" :class="ambiente === 1 ? 'producao' : 'homolog'" x-cloak x-show="!loading">
       <span x-text="ambiente === 1 ? 'Emissão em PRODUÇÃO — as notas têm valor fiscal.' : 'Emissão em HOMOLOGAÇÃO — as notas são de teste e não têm valor fiscal.'"></span>

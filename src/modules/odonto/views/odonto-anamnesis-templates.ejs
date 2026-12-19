@@ -13,8 +13,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/pacientes' }) %>
   <main id="tour-odonto-conteudo" x-data="templatesPage()" x-init="load()">
-    <p class="muted"><a href="/app/odonto/pacientes">← Pacientes</a></p>
-    <h1>Formulários de anamnese</h1>
+    <p class="muted"><a href="/app/odonto/pacientes" class="back-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Pacientes</a></p>
+    <h1><%- svgIcon('clipboard', 20, 20) %>Formulários de anamnese</h1>
     <p class="page-subtitle">
       Editar um formulário <strong>não apaga nada</strong>: publicar cria uma versão nova e as
       anamneses já respondidas continuam apontando para a versão em que foram dadas.

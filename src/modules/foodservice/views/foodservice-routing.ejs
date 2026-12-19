@@ -16,8 +16,8 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       Painel de cozinha
     </a>
-    <h1>Enviar para a cozinha</h1>
-    <p class="muted muted-block">
+    <h1><%- svgIcon('send-horizontal', 20, 20) %>Enviar para a cozinha</h1>
+    <p class="page-subtitle">
       Os produtos desta lista geram pedido no <a href="/app/foodservice/cozinha">Painel de cozinha</a>
       sempre que forem lançados numa comanda ou vendidos no PDV. Produto fora da lista
       (refrigerante de geladeira, um boné) não incomoda a cozinha.
@@ -89,13 +89,6 @@
     </div>
   </main>
   <style>
-    /* Mesma seta de voltar da tela de comanda — a classe é local lá, não global. */
-    .back-link {
-      display: inline-flex; align-items: center; gap: .3rem;
-      font-size: .8rem; color: var(--text-muted); text-decoration: none; margin-bottom: .4rem;
-      transition: color var(--transition);
-    }
-    .back-link:hover { color: var(--primary); }
 
     /* ─── Grade de produtos com foto (escolher o que vai para a cozinha) ─── */
     .picker-grid {

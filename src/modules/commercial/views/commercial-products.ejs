@@ -12,7 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/commercial/produtos' }) %>
   <main x-data="productsPage()" x-init="load()">
-    <h1>Produtos</h1>
+    <h1><%- svgIcon('package', 20, 20) %>Produtos</h1>
+    <p class="page-subtitle">Catálogo, preços e estoque em um só lugar.</p>
     <p class="hint" x-show="!KURUK_ESTOQUE_ATIVO" x-cloak>
       O controle de quantidade está <strong>desligado</strong> em Configurações › Estoque.
       Nenhum produto baixa ou entra saldo até você religar a chave geral.
@@ -1417,7 +1418,7 @@
 
     <dialog x-ref="genVarDlg">
       <h1>Gerar variantes</h1>
-      <p class="muted">Selecione os valores de atributo para gerar as combinações.</p>
+      <p class="page-subtitle">Selecione os valores de atributo para gerar as combinações.</p>
       <div class="dialog-body">
         <%# Dois estados vazios diferentes: "nenhum atributo" e "atributos sem valor". Antes os
             dois mostravam "Cadastre um atributo primeiro", o que é falso no segundo caso — o

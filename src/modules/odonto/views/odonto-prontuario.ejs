@@ -30,7 +30,7 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/odonto/pacientes' }) %>
   <main id="tour-odonto-conteudo" x-data="prontuarioPage(<%= patientId %>, <%= canEditClinical ? 'true' : 'false' %>, <%= canRetify ? 'true' : 'false' %>)" x-init="load()">
-    <h1 style="display:flex;align-items:center;gap:10px"><%- include('partials/odonto-icon', { name: 'file-text', size: 24 }) %> Prontuário <span class="patient-ref" x-show="paciente" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="paciente ? paciente.name : ''"></span></span></h1>
+    <h1><%- include('partials/odonto-icon', { name: 'file-text', size: 24 }) %> Prontuário <span class="patient-ref" x-show="paciente" x-cloak><%- include('partials/odonto-icon', { name: 'users', size: 14 }) %><span x-text="paciente ? paciente.name : ''"></span></span></h1>
 
     <div id="tour-odonto-secoes"><%- include('partials/odonto-paciente-tabs', { patientId: patientId, atual: 'prontuario' }) %></div>
 
@@ -185,7 +185,7 @@
             <div class="meta">
               <span x-text="v.professional_name ? (v.professional_name + (v.professional_cro ? ' · CRO ' + v.professional_cro : '')) : '—'"></span>
               <span x-show="v.created_by_name" x-text="' · registrado por ' + v.created_by_name"></span>
-              <span class="badge" x-text="v.status"></span>
+              <span class="badge" x-text="rotulo(v.status)"></span>
               <span x-show="v.retification_reason" x-text="' · motivo: ' + v.retification_reason"></span>
             </div>
             <dl>

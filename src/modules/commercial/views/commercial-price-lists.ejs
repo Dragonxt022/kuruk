@@ -12,8 +12,8 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/commercial/listas-de-preco' }) %>
   <main x-data="priceListsPage()" x-init="load()">
-    <h1>Listas de preço</h1>
-    <p class="muted">Atacado, varejo, revenda… cada lista pode ter um preço fixo ou faixas por quantidade mínima. A lista marcada como "padrão" vale para qualquer venda sem cliente com lista própria.</p>
+    <h1><%- svgIcon('tag', 20, 20) %>Listas de preço</h1>
+    <p class="page-subtitle">Atacado, varejo, revenda… cada lista pode ter um preço fixo ou faixas por quantidade mínima. A lista marcada como "padrão" vale para qualquer venda sem cliente com lista própria.</p>
     <div class="toolbar">
       <% if (user.permissions.has('commercial.pricelists.manage')) { %>
         <button class="btn" @click="openNew()">

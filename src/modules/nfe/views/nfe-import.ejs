@@ -12,9 +12,9 @@
 <body>
   <%- include('partials/nav', { user, page: '/app/nfe/importar' }) %>
   <main x-data="nfeImportPage(<%- JSON.stringify(user.permissions.has('nfe.import.run')) %>)">
-    <h1 x-text="editingId ? 'Editar importação de NF-e' : 'Importar NF-e'">Importar NF-e</h1>
-    <p class="muted" x-show="!editingId">Envie o XML da nota do fornecedor (NF-e modelo 55, versão 4.00). Nada é alterado antes da sua conferência.</p>
-    <p class="muted" x-show="editingId" x-cloak>Altere a conferência e salve. A versão anterior é estornada e a nova é aplicada na mesma nota.</p>
+    <h1><%- svgIcon('file-text', 20, 20) %><span x-text="editingId ? 'Editar importação de NF-e' : 'Importar NF-e'">Importar NF-e</span></h1>
+    <p class="page-subtitle" x-show="!editingId">Envie o XML da nota do fornecedor (NF-e modelo 55, versão 4.00). Nada é alterado antes da sua conferência.</p>
+    <p class="page-subtitle" x-show="editingId" x-cloak>Altere a conferência e salve. A versão anterior é estornada e a nova é aplicada na mesma nota.</p>
 
     <%# ── Passo 1: escolher o arquivo ── %>
     <div x-show="!preview" x-cloak>
