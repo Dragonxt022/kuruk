@@ -119,7 +119,7 @@ async function main(): Promise<void> {
     await wait(page, 700);
     const linha = page.locator('tr:has-text("Distribuidora Teste")').first();
     reporter.check('compra aparece no histórico', await linha.isVisible());
-    reporter.check('compra nasce como rascunho', (await linha.innerText()).includes('rascunho'), (await linha.innerText()).replace(/\s+/g, ' '));
+    reporter.check('compra nasce como rascunho', (await linha.innerText()).includes('Rascunho'), (await linha.innerText()).replace(/\s+/g, ' '));
     await snap(page, SHOTS, 'historico-rascunho');
 
     await linha.locator('button[title="Mais ações"]').click();
@@ -130,7 +130,7 @@ async function main(): Promise<void> {
     await wait(page, 1200);
     reporter.check(
       'compra passa a "recebida" no histórico',
-      (await page.locator('tr:has-text("Distribuidora Teste")').first().innerText()).includes('recebida'),
+      (await page.locator('tr:has-text("Distribuidora Teste")').first().innerText()).includes('Recebida'),
     );
     await snap(page, SHOTS, 'compra-recebida');
 
