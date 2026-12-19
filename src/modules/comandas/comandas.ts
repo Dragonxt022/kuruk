@@ -4,6 +4,8 @@ import { getService, hasService } from '../../core/services/registry';
 import { audit } from '../../core/audit/service';
 import type { CommercialPricingService } from '../commercial/setup';
 import type { FoodserviceKitchenService } from '../foodservice/setup';
+import type { KitchenNoteSync } from '../foodservice/kitchen';
+import { resetNoteModel } from './noteSuggestions';
 import type { StoreSalesService } from '../store/setup';
 import type { SaleInput, SalePaymentInput } from '../store/sales';
 import { assertAuth } from '../../shared/auth';
@@ -296,15 +298,10 @@ export function updateItemQty(req: Request, comandaId: number, itemId: number, q
   comandaItemRepository.update(itemId, { qty, unit_price_cents: unitPriceCents });
   audit(req, 'editar_qtd_item_comanda', 'comanda_item', itemId, null, { qty, unitPriceCents });
   comandaRepository.setReadyForPayment(comandaId, false);
-  try {
-    if (hasService('foodservice.kitchen')) {
-      getService<FoodserviceKitchenService>('foodservice.kitchen').syncItemNotes(req, itemId, null);
-    }
-  } catch { /* best-effort */ }
   return { ok: true };
 }
 
-export function updateItemNotes(req: Request, comandaId: number, itemId: number, notes: string | null): { ok: true } | { ok: false; error: string } {
+export function updateItemNotes(req: Request, comandaId: number, itemId: number, notes: string | null): { ok: true; kitchen: KitchenNoteSync } | { ok: false; error: string } {
   assertAuth(req);
   const comanda = comandaRepository.findOpen(comandaId) as ComandaRow | undefined;
   if (!comanda) return { ok: false, error: 'Comanda nao encontrada.' };
@@ -315,12 +312,14 @@ export function updateItemNotes(req: Request, comandaId: number, itemId: number,
   const clean = notes && notes.trim() ? notes.trim() : null;
   comandaItemRepository.update(itemId, { notes: clean });
   audit(req, 'editar_obs_item_comanda', 'comanda_item', itemId, null, { notes: clean });
+  resetNoteModel();
+  let kitchen: KitchenNoteSync = 'nao_enviado';
   try {
     if (hasService('foodservice.kitchen')) {
-      getService<FoodserviceKitchenService>('foodservice.kitchen').syncItemNotes(req, itemId, clean);
+      kitchen = getService<FoodserviceKitchenService>('foodservice.kitchen').syncItemNotes(req, itemId, clean);
     }
   } catch { /* best-effort: a observação já ficou salva na comanda */ }
-  return { ok: true };
+  return { ok: true, kitchen };
 }
 
 /**

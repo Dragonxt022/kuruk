@@ -8,6 +8,7 @@ import { storeTableRepository } from '../repositories/StoreTableRepository';
 import { comandaRepository, comandaItemRepository } from '../repositories/ComandaRepository';
 import { notifyTableEvents, subscribeTableEvents } from '../tableEvents';
 import { suggestFor } from '../suggestions';
+import { suggestNotes } from '../noteSuggestions';
 import { generateTables, listTableHistory } from '../tables';
 import { generateTableQr, getTableQr, getTableQrsForPrint, revokeTableQr } from '../qr';
 import { confirmQrOrders, rejectPendingQrOrders, rejectQrOrders, setItemTakeaway } from '../qrOrder';
@@ -389,6 +390,12 @@ export const comandasController = {
     res.json({ suggestions: suggestFor(rows.map((r) => r.product_id), { limit: 8 }) });
   },
 
+  /** Observações prontas de cada produto: o que a loja já usa, ingredientes e tipo. */
+  noteSuggestions(req: Request, res: Response) {
+    const ids = String(req.query.products ?? '').split(',').map(Number);
+    res.json({ products: suggestNotes(ids) });
+  },
+
   addItemAction(req: Request, res: Response) {
     const comandaId = Number(req.params.id);
     const { productId, qty, notes, lineGroupUuid } = req.body ?? {};
@@ -414,7 +421,8 @@ export const comandasController = {
     const { notes } = req.body ?? {};
     const result = updateItemNotes(req, Number(req.params.id), Number(req.params.itemId), typeof notes === 'string' ? notes : null);
     if (!result.ok) { res.status(400).json(result); return; }
-    res.json({ ok: true });
+    // Sem `ok`: com ele o envelope devolveria só o texto, e não o objeto.
+    res.json({ kitchen: result.kitchen });
   },
 
   updateItemQtyAction(req: Request, res: Response) {

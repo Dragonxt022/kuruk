@@ -642,18 +642,24 @@ export function voidComandaItem(req: Request, comandaItemId: number): void {
  * A observação de um item de comanda foi editada DEPOIS do envio: espelha no item do
  * ticket enquanto ele ainda está 'pendente' (não foi pra produção). Depois disso o
  * item já está na frente da cozinha — a mudança fica registrada só na comanda.
+ *
+ * Devolve o que aconteceu para a tela do garçom não prometer o que a cozinha não viu.
  */
-export function syncItemNotes(req: Request, comandaItemId: number, notes: string | null): void {
+export type KitchenNoteSync = 'nao_enviado' | 'atualizado' | 'ja_em_producao';
+
+export function syncItemNotes(req: Request, comandaItemId: number, notes: string | null): KitchenNoteSync {
   const link = kitchenTicketItemRepository.rawOne(
     'SELECT id, status FROM kitchen_ticket_items WHERE comanda_item_id = ? AND deleted_at IS NULL',
     comandaItemId,
   ) as { id: number; status: string } | undefined;
-  if (!link || link.status !== 'pendente') return;
+  if (!link) return 'nao_enviado';
+  if (link.status !== 'pendente') return 'ja_em_producao';
   kitchenTicketItemRepository.rawRun(
     "UPDATE kitchen_ticket_items SET notes = ?, updated_at = datetime('now') WHERE id = ?",
     notes, link.id,
   );
   audit(req, 'editar_obs_item_cozinha', 'kitchen_ticket_item', link.id, null, { comandaItemId, notes });
+  return 'atualizado';
 }
 
 function recalcTicketStatus(

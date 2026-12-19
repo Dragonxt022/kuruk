@@ -389,6 +389,10 @@
     "description": "QA E2E (Playwright): PDV e mesa em sincronia (cancelar, QR, preço, abas)",
     "run": "node scripts/test-isolated.js src/tests/e2e/pdv-mesa-sincronia.ts"
   },
+  "test:e2e:observacao": {
+    "description": "QA E2E (Playwright): observação do item — sugestões, janela e cozinha",
+    "run": "node scripts/test-isolated.js src/tests/e2e/observacao-inteligente.ts"
+  },
   "test:e2e:caixa": {
     "description": "QA E2E (Playwright): caixa — abrir, suprimento, sangria e fechamento",
     "run": "node scripts/test-isolated.js src/tests/e2e/financeiro-caixa.ts"

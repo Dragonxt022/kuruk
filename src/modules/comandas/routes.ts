@@ -44,6 +44,8 @@ router.delete('/tables/:id/qr', requireCapability('comandas.pedido_qr'), require
 router.get('/comandas', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.listComandas);
 // Precisa vir antes de '/comandas/:id', senão "sem-mesa" cai na rota de detalhe.
 router.get('/comandas/sem-mesa', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.listComandasSemMesa);
+// Também antes de '/comandas/:id': observações prontas por produto (?products=1,2,3).
+router.get('/comandas/note-suggestions', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.noteSuggestions);
 router.get('/comandas/:id', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.getComanda);
 router.get('/comandas/:id/suggestions', requireCapability('comandas.mesas'), requirePermission('comandas.view'), comandasController.suggestions);
 router.post('/comandas', requireCapability('comandas.mesas'), requirePermission('comandas.manage'), validateBody(openComandaSchema), comandasController.openComandaAction);

@@ -198,7 +198,7 @@
                              x-text="'+ ' + limpar(item.complements)"></div>
                         <%# Observação do garçom em VERMELHO e em negrito: "sem cebola"
                             não pode se perder no meio do card. %>
-                        <div class="kds-item-notes" x-show="limpar(item.notes)">
+                        <div class="kds-item-notes" :class="{ 'is-alergia': /alerg/i.test(item.notes || '') }" x-show="limpar(item.notes)">
                           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                           <span x-text="'Obs.: ' + limpar(item.notes)"></span>
                         </div>
@@ -621,6 +621,8 @@
       background: var(--danger-bg); color: var(--danger-text);
       font-weight: 700; font-size: .76rem;
     }
+    /* Alergia é risco de saúde: fundo cheio, para não se confundir com "sem cebola". */
+    .kds-item-notes.is-alergia { background: #b91c1c; color: #fff; }
     .kds-item-action {
       min-height: 34px; padding: .35rem .6rem; font-size: .78rem; border-radius: 9px;
       white-space: nowrap; flex-shrink: 0;
