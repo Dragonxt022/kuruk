@@ -92,7 +92,14 @@
     </div>
     <p class="muted text-sm mesas-vazio-filtro" x-show="tables.length && !visibleTables().length" x-cloak>Nenhuma mesa neste filtro.</p>
 
-    <div class="tables-grid" x-ref="grid" x-show="tables.length && visibleTables().length">
+    <% if (user.permissions.has('comandas.tables.manage')) { %>
+    <div class="mesas-removendo" x-show="modoRemover" x-cloak role="status">
+      <span>Toque na lixeira para remover.</span>
+      <button type="button" class="btn secondary small" @click="modoRemover = false">Concluir</button>
+    </div>
+    <% } %>
+
+    <div class="tables-grid" :class="{ 'modo-remover': modoRemover }" x-ref="grid" x-show="tables.length && visibleTables().length">
       <template x-for="t in visibleTables()" :key="t.id">
         <div class="table-card"
              :data-id="t.id"
@@ -250,6 +257,8 @@
       </div>
       <div class="error" x-text="genError"></div>
       <div class="actions">
+        <button type="button" class="btn secondary gen-remover" x-show="tables.some((t) => t.status === 'livre')"
+                @click="modoRemover = true; vista.filtro = 'todas'; $refs.generateDlg.close()">Remover…</button>
         <button type="button" class="btn secondary" @click="$refs.generateDlg.close()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
           Cancelar
@@ -466,11 +475,6 @@
     .mesas-chip { flex: 0 0 auto; white-space: nowrap; }
     .mesas-ordem { flex: 0 0 auto; }
     .mesas-ordem > span { display: none; }
-    @media (max-width: 600px) {
-      .mesas-vista { flex-wrap: wrap; }
-      .mesas-chips { flex: 1 1 100%; }
-      .mesas-ordem { margin-left: auto; }
-    }
     main > .toolbar { flex-wrap: nowrap; gap: .5rem; }
     main > .toolbar .btn { flex: 0 0 auto; white-space: nowrap; }
     main > .toolbar .icon-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
@@ -607,6 +611,9 @@
 
     /* ─── Geração em lote ─── */
     .gen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    /* No desktop a lixeira já aparece ao passar o mouse. */
+    .gen-remover { margin-right: auto; }
+    @media (hover: hover) and (min-width: 821px) { .gen-remover { display: none; } }
     .gen-preview {
       margin: .85rem 0 .25rem; padding: .65rem .75rem; border-radius: 10px;
       background: var(--surface-hover); border: 1px solid var(--border-light);
@@ -674,15 +681,30 @@
       border-radius: 0 0 16px 16px;
     }
 
-    /* ─── Toque/mobile: sem hover, o botão de remover precisa ficar sempre visível ─── */
+    .mesas-removendo { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .8rem; padding: .5rem .5rem .5rem .9rem; border: 1.5px solid var(--danger); border-radius: 12px; background: var(--danger-bg); color: var(--danger-text); font-size: .9rem; font-weight: 600; }
+    /* ─── Toque ───
+       Sem hover a lixeira ficava fixa em toda mesa livre, a um toque errado de distância.
+       Agora ela só aparece no modo "Remover mesas" (engrenagem). */
     @media (hover: none), (max-width: 820px) {
-      .table-remove { opacity: 1; }
+      .table-remove { display: none; }
+      .modo-remover .table-remove { display: grid; width: 44px; height: 44px; opacity: 1; color: var(--danger); }
+      main > .toolbar .btn { min-height: 42px; }
+      main > .toolbar .icon-btn { width: 42px; height: 42px; min-height: 42px; }
+      main > .toolbar .icon-btn svg { width: 19px; height: 19px; }
+      .mesas-chip { min-height: 40px; padding: 0 .75rem; font-size: .82rem; }
+      .mesas-ordem select { min-height: 40px; font-size: .82rem; }
+      .hist-session > summary { min-height: 44px; }
       .tables-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .75rem; }
       .table-card-body { padding: 1.15rem .75rem .95rem; }
     }
-    @media (max-width: 560px) {
-      .gen-grid { grid-template-columns: 1fr; }
-      dialog.mesas-dialog-wide { width: calc(100vw - 1.25rem); }
+    @media (max-width: 640px) {
+      .page-subtitle { display: none; }
+      main > .toolbar { margin-bottom: .6rem; }
+      .mesas-ordem select { width: 6.6rem; text-overflow: ellipsis; }
+      .tables-grid { gap: .6rem; }
+      .table-card-body { gap: .35rem; padding: .9rem .5rem .8rem; }
+      .table-icon { width: 42px; height: 42px; }
+      .table-info { gap: .1rem .5rem; margin-top: .15rem; }
       .hist-session-total { margin-left: 0; }
       /* O diálogo no celular tem padding 1rem/1.1rem; o rodapé acompanha. */
       dialog.mesas-dialog-wide > .actions {
@@ -793,6 +815,8 @@
         gen: { base: '', start: '', count: 1, pad: 0 },
         genError: '',
         generating: false,
+        // No toque, a lixeira das mesas só aparece neste modo (ver CSS `.modo-remover`).
+        modoRemover: false,
         history: { loading: false, tableId: '', sessions: [], error: '' },
         pollTimer: null,
         agora: Date.now(),

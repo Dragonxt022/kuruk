@@ -13,7 +13,7 @@
       background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
       padding: 2.5rem 2rem; width: 380px; text-align: center;
     }
-    .activation-card img.logo { width: 72px; margin-bottom: .75rem; }
+    .activation-card .logo { width: 72px; margin-bottom: .75rem; }
     .activation-card h1 { font-size: 1.15rem; font-weight: 600; margin-bottom: .4rem; }
     .activation-card .subtitle { font-size: .85rem; color: var(--text-muted); margin-bottom: 1.4rem; }
     .activation-card .divider { display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0; color: var(--text-muted); font-size: .82rem; }
@@ -59,7 +59,7 @@
 </head>
 <body>
   <div class="activation-card" x-data="activationPage()">
-    <img class="logo" :src="theme === 'dark' ? '/logo_kuruk-horizontal_branco.png' : '/logo_kuruk-horizontal.png'" alt="Kuruk" />
+    <span class="marca-kuruk logo" role="img" aria-label="Kuruk"></span>
     <h1>Ativar o Kuruk</h1>
 
     <template x-if="mode === 'choice'">

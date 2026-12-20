@@ -33,7 +33,10 @@
 
   function el(ref) {
     if (!ref) return null;
-    return typeof ref === 'string' ? document.querySelector(ref) : ref;
+    var alvo = typeof ref === 'string' ? document.querySelector(ref) : ref;
+    // Escondido neste tamanho de tela (atalhos de teclado no tablet, por exemplo): o passo
+    // é pulado, senão o balão apontava para o canto vazio.
+    return alvo && alvo.getClientRects().length ? alvo : null;
   }
 
   function reduced() {

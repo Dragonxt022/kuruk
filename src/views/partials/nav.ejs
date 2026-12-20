@@ -452,19 +452,10 @@
     <% if (typeof empresaLogoUrl !== 'undefined' && empresaLogoUrl) { %>
       <img class="logo logo-empresa" id="kuruk-logo-empresa" src="<%= empresaLogoUrl %>" alt="<%= (typeof empresaNome !== 'undefined' && empresaNome) ? empresaNome : 'Logo da empresa' %>" />
     <% } else { %>
-      <%# `src` estático (e não só `:src`): sem ele, o <img> nasce sem fonte e o navegador
-          pisca o ícone de imagem quebrada a cada troca de página, até o Alpine rodar. %>
-      <img class="logo" id="kuruk-logo" src="/logo_kuruk-horizontal.png" alt="Kuruk"
-           :src="theme === 'dark' ? '/logo_kuruk-horizontal_branco.png' : '/logo_kuruk-horizontal.png'" />
+      <%# Pintada por CSS (ver .marca-kuruk em app.css): segue o tema e a cor da loja. %>
+      <span class="marca-kuruk logo" id="kuruk-logo" role="img" aria-label="Kuruk"></span>
     <% } %>
   </a>
-  <script nonce="<%= cspNonce %>">
-    // Corrige o logo do tema escuro JÁ na primeira pintura (o Alpine é `defer` e chegaria tarde).
-    (function () {
-      var l = document.getElementById('kuruk-logo');
-      if (l && document.documentElement.getAttribute('data-theme') === 'dark') l.src = '/logo_kuruk-horizontal_branco.png';
-    })();
-  </script>
 
   <% if (user) { %>
   <div class="nav-end">
@@ -1145,13 +1136,14 @@
 
   // Fallback da logo da empresa: se o arquivo sumiu (troca de máquina, backup restaurado),
   // volta para a marca do Kuruk em vez de deixar o ícone quebrado no cabeçalho de TODAS as
-  // telas. `once` no lugar do antigo `this.onerror = null` para não entrar em laço se o
-  // próprio fallback falhar.
+  // telas.
   document.getElementById('kuruk-logo-empresa')?.addEventListener('error', function () {
-    this.classList.remove('logo-empresa');
-    this.src = document.documentElement.getAttribute('data-theme') === 'dark'
-      ? '/logo_kuruk-horizontal_branco.png'
-      : '/logo_kuruk-horizontal.png';
+    const marca = document.createElement('span');
+    marca.className = 'marca-kuruk logo';
+    marca.id = 'kuruk-logo';
+    marca.setAttribute('role', 'img');
+    marca.setAttribute('aria-label', 'Kuruk');
+    this.replaceWith(marca);
   }, { once: true });
 
   // Toast global — sempre no #toast-container, nunca dentro de um <dialog>. Dialogs

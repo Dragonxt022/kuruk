@@ -34,7 +34,7 @@
     /* O resgate tem texto explicativo e um código para ler ao telefone; 340px espremeria
        o código em duas linhas, que é justamente onde a pessoa erra ao ditar. */
     .login-card.wide { width: min(420px, 92vw); max-height: 90vh; overflow-y: auto; }
-    .login-card img.logo { width: 80px; margin-bottom: .75rem; }
+    .login-card .logo { width: 80px; margin-bottom: .75rem; }
     .login-card h1 { font-size: 1.2rem; font-weight: 600; margin-bottom: 1.25rem; }
     .login-card label { display: block; text-align: left; font-size: .82rem; color: var(--text-muted); margin-bottom: .25rem; }
     .login-card input[type="text"],
@@ -209,14 +209,7 @@
     <!-- ─── Overlay de login (quando não autenticado ou ?login=1) ─── -->
     <div class="login-overlay" x-show="showLogin" x-cloak>
       <div class="login-card" :class="recovery.open ? 'wide' : ''">
-        <img class="logo" id="kuruk-login-logo" src="/logo_kuruk-horizontal.png" alt="Kuruk"
-             :src="theme === 'dark' ? '/logo_kuruk-horizontal_branco.png' : '/logo_kuruk-horizontal.png'" />
-        <script nonce="<%= cspNonce %>">
-          (function () {
-            var l = document.getElementById('kuruk-login-logo');
-            if (l && document.documentElement.getAttribute('data-theme') === 'dark') l.src = '/logo_kuruk-horizontal_branco.png';
-          })();
-        </script>
+        <span class="marca-kuruk logo" id="kuruk-login-logo" role="img" aria-label="Kuruk"></span>
 
         <!-- Primeiro acesso: instalação recém-ativada, ainda com o admin/admin de fábrica.
              Pedir login aqui é pedir uma senha que o lojista nunca recebeu — então em vez

@@ -258,14 +258,44 @@ header.nav {
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
   z-index: 100;
 }
-header.nav img.logo {
+/* Marca do Kuruk em duas camadas recortadas da arte original: o traço segue a cor do texto
+   (preto no claro, branco no escuro) e as partes coloridas seguem a cor de destaque da loja.
+   Trocou a cor em Configurações › Interface, a logo muda na hora. */
+.marca-kuruk {
+  --marca-traco: url('/img/marca/horizontal-traco.png');
+  --marca-cor: url('/img/marca/horizontal-cor.png');
+  position: relative;
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 1747 / 543;
+  forced-color-adjust: none;
+}
+.marca-kuruk::before,
+.marca-kuruk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  -webkit-mask: var(--marca-traco) center / contain no-repeat;
+  mask: var(--marca-traco) center / contain no-repeat;
+}
+.marca-kuruk::after {
+  background: var(--primary);
+  -webkit-mask-image: var(--marca-cor);
+  mask-image: var(--marca-cor);
+}
+:root[data-theme='dark'] .marca-kuruk::before { background: #fff; }
+.marca-kuruk.marca-icone {
+  --marca-traco: url('/img/marca/icone-traco.png');
+  --marca-cor: url('/img/marca/icone-cor.png');
+  aspect-ratio: 1;
+}
+header.nav .marca-kuruk {
   width: auto;
   height: 34px;
   max-width: 150px;
-  object-fit: contain;
-  object-position: left center;
 }
-/* A nossa logo é um PNG na proporção exata; a do lojista pode vir quadrada, alta ou
+/* A nossa logo tem a proporção exata; a do lojista pode vir quadrada, alta ou
    muito larga. `contain` encaixa qualquer uma na faixa sem distorcer, e a largura vira
    um TETO (não uma medida fixa) para que uma logo quadrada não fique esticada. */
 header.nav img.logo-empresa {
@@ -4305,7 +4335,7 @@ dialog.msg-dialog[open] {
   font-size: 0.72rem;
   line-height: 1.2;
 }
-.msg-dialog-brand img {
+.msg-dialog-brand .marca-kuruk {
   width: 22px;
   height: 22px;
   flex: none;
@@ -4666,7 +4696,7 @@ dialog.msg-dialog[open] {
     width: calc(100% - 16px);
     padding: 0 0.4rem;
   }
-  header.nav img.logo {
+  header.nav :is(.marca-kuruk, img.logo) {
     width: 118px;
     height: auto;
   }
@@ -8206,10 +8236,6 @@ button.icon-pack-card:disabled {
     gap: 0.5rem;
     padding-top: 0.8rem;
   }
-  dialog .actions .btn {
-    flex: 1 1 8rem;
-    justify-content: center;
-  }
   dialog input:not([type='checkbox']):not([type='radio']),
   dialog select,
   dialog textarea { font-size: 16px; }
@@ -8225,6 +8251,31 @@ button.icon-pack-card:disabled {
   main .field .input-narrow-lg {
     width: 100%;
     max-width: 100%;
+  }
+
+  /* O `main` já vinha com 32px descontados e mais o padding: eram ~30px perdidos de cada
+     lado numa tela de 360. Aqui só o padding vale, alinhado com a barra do topo. */
+  main {
+    width: 100%;
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  /* Diálogos com largura própria na tela (`width: min(…)`) venciam a regra da folha e
+     deixavam uma faixa vazia à direita. */
+  dialog:is(.browse-dlg, .mesas-dialog-wide, .mesas-sound-dialog, .qr-dialog, .qr-print-dialog, .kds-item-dlg, .kds-ontem-dlg) {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 20px 20px 0 0;
+  }
+  /* Botões do rodapé: rótulo inteiro numa linha só, dividindo a largura. */
+  dialog .actions .btn,
+  dialog .dialog-toolbar .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-right: 0.8rem;
+    padding-left: 0.8rem;
+    white-space: nowrap;
   }
 
   /* Alvos de toque mínimos confortáveis. */
@@ -8244,7 +8295,11 @@ button.icon-pack-card:disabled {
   header.nav .nav-clock-wrap,
   header.nav .nav-clock-icon,
   header.nav .cloud-status { display: none; }
-  header.nav img.logo { width: 112px; }
+  header.nav :is(.marca-kuruk, img.logo) { width: 112px; }
+  /* Com `1fr auto 1fr` a logo ficava no centro exato e entrava embaixo do primeiro ícone:
+     os botões da direita são mais largos que a metade que sobra. */
+  header.nav { grid-template-columns: auto minmax(0, 1fr) auto; }
+  header.nav .brand { min-width: 0; }
 }
 
 @media (max-width: 520px) {
@@ -8597,4 +8652,98 @@ main :is(a, button, summary, [tabindex]):focus-visible {
 .lock-icon {
   vertical-align: -1px;
   color: var(--text-muted);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════
+   TOQUE — peças compartilhadas do PDV, das mesas e da cozinha
+   ══════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* Seletor de som (mesas e cozinha): duas colunas, sem caixa rolando dentro do diálogo. */
+dialog .som-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+}
+dialog .som-list > button.som-option { grid-column: 1 / -1; }
+dialog .som-option {
+  min-height: 46px;
+  padding: 0.2rem 0.35rem 0.2rem 0.8rem;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+dialog .som-option.selected { font-weight: 600; }
+dialog .som-choose {
+  align-self: stretch;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+dialog .som-preview { width: 40px; height: 40px; }
+/* Rodapé que acompanha a rolagem do diálogo. */
+dialog .som-dialog-actions {
+  position: sticky;
+  bottom: -1.5rem;
+  z-index: 1;
+  margin: 0.5rem -1.5rem -1.5rem;
+  padding: 0.8rem 1.5rem;
+  border-top: 1px solid var(--border-light);
+  background: var(--surface);
+}
+/* Diálogo de rodapé fixo com pouco conteúdo: a altura acompanha o conteúdo. */
+dialog.dialog-fixed.dialog-auto {
+  height: fit-content; /* `auto` esticaria até o teto: o <dialog> modal tem inset: 0 */
+  max-height: min(85vh, 600px);
+}
+dialog.dialog-auto > .dialog-body { flex: 0 1 auto; }
+
+/* Dica de tecla ("Esc", "Enter", "F4") só ajuda quem tem teclado. */
+@media (hover: none), (max-width: 820px) {
+  .kbd-hint { display: none !important; }
+}
+
+/* Telas de operação: o balão de suporte caía em cima de totais e botões. Ele segue na tela
+   inicial e nas demais páginas. */
+@media (hover: none), (max-width: 1080px) {
+  body:has(main .pdv, main .tables-grid, main .waiter-dock, main .kds-board) .fab { display: none; }
+
+  /* Categorias numa fileira só, rolando de lado: quebrando, elas tomavam até quatro linhas
+     do catálogo. */
+  dialog :is(.pdv-browse-cats, .browse-cats) {
+    flex: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  dialog :is(.pdv-browse-cats, .browse-cats)::-webkit-scrollbar { display: none; }
+  dialog :is(.pdv-cat-chip, .browse-cat-chip) {
+    flex: none;
+    min-height: 40px;
+  }
+  .prod-view-btn { min-width: 44px; min-height: 38px; }
+  .prod-card .prod-thumb { aspect-ratio: 3 / 2; }
+  dialog .split-item { min-height: 48px; }
+  dialog .split-item input,
+  dialog .complement-item input[type='checkbox'] { width: 20px; height: 20px; }
+  dialog .complement-item { min-height: 42px; }
+  /* Respiro entre o último campo e os botões (em parte dos diálogos eles encostavam). */
+  dialog .actions { padding-top: 0.75rem; }
+}
+
+@media (max-width: 640px) {
+  dialog .som-dialog-actions {
+    bottom: calc(-1.1rem - env(safe-area-inset-bottom));
+    margin: 0.5rem -1rem calc(-1.1rem - env(safe-area-inset-bottom));
+    padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+  }
+  dialog.dialog-fixed.dialog-auto { max-height: calc(100dvh - 8px); }
+  .prod-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0.55rem; }
 }
