@@ -392,10 +392,10 @@
             <button type="button" class="btn-finalize" x-show="!payments.length"
                     :disabled="!cart.length" @click="openPay()">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-              Adicionar pagamento
+              Adicionar pagamento<span class="kbd-hint">(F2)</span>
             </button>
             <button type="button" class="btn-finalize" x-show="payments.length" x-cloak
-                    :disabled="!canConfirm()" :title="finalizeHint()" @click="finish()">
+                    :disabled="!canConfirm()" :title="canConfirm() ? 'Finalizar a venda (Enter ou F2)' : finalizeHint()" @click="finish()">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               <span x-text="saving ? 'Registrando…' : 'Finalizar venda'"></span>
             </button>
@@ -426,7 +426,12 @@
 
     <div class="pdv-footer-bar">
       <div class="pdv-footer-shortcuts" id="tour-pdv-atalhos">
-        <span><kbd>F2</kbd>Pagamento</span>
+        <span title="Abre o pagamento; com a venda paga, finaliza (Enter na busca vazia também finaliza)"><kbd>F2</kbd>Pagar</span>
+        <span title="Fecha a venda com o restante na última forma usada: F10, F10"><kbd>F10</kbd>Fechar rápido</span>
+        <span><kbd>F1</kbd>Busca</span>
+        <span><kbd>F8</kbd>Cliente</span>
+        <span title="Digite 3* antes do código para lançar 3 unidades; com a busca vazia, * muda a quantidade do último item"><kbd>*</kbd>Qtd</span>
+        <span title="Com a busca vazia"><kbd>Del</kbd>Tirar item</span>
         <span><kbd>F3</kbd>Calculadora</span>
         <% if (user.permissions.has('store.sales.discount')) { %>
         <span><kbd>F4</kbd>Desconto</span>
@@ -763,6 +768,14 @@
             <span x-show="payments.length && remaining() > 0" x-cloak x-text="' · Restante ' + brl(remaining())"></span>
           </span>
         </div>
+        <%# No espaço vazio do cabeçalho: embaixo do botão de lançar a dica empurrava a
+            modal para além da altura da tela. %>
+        <ul class="kbd-hint pay-kbd-hint">
+          <li><kbd>Enter</kbd> lança</li>
+          <li><kbd>F10</kbd> lança e finaliza</li>
+          <li><kbd>F1</kbd>–<kbd>F9</kbd> troca a forma</li>
+          <li><kbd>Esc</kbd> volta</li>
+        </ul>
         <button type="button" class="pay-close-btn" @click="closePay()" aria-label="Voltar ao PDV" title="Voltar ao PDV (Esc)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
@@ -782,7 +795,7 @@
             <span class="cart-customer-icon">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </span>
-            <input type="text" list="pay-customer-list" x-model="customerName" @input.debounce.250ms="onCustomerInput()"
+            <input type="text" list="pay-customer-list" x-ref="payCustomer" x-model="customerName" @input.debounce.250ms="onCustomerInput()"
                    @keydown.escape="customerSuggestions = []"
                    maxlength="120" autocomplete="off" spellcheck="false"
                    placeholder="Buscar cliente ou digitar um nome"
@@ -1237,30 +1250,73 @@
     </dialog>
     <% } %>
 
-    <!-- ─── MODAL: Venda concluída — imprimir cupom? ─── -->
-    <dialog x-ref="postSale" @close="onPostSaleClose()">
-      <div class="dialog-body-center">
-        <div class="dialog-icon dialog-icon-primary">
-          <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
-            <path d="M20 6 9 17l-5-5"/>
-          </svg>
+    <%# Uma só tela ao fim da venda: confirma, mostra total e troco e já pergunta da
+        impressão (antes eram duas modais seguidas). printMode: 'ask' pergunta (Enter
+        imprime, Esc não); 'printed' quando a impressão é automática; 'none' com o cupom
+        desligado. Bipar o próximo produto fecha sem imprimir e manda o texto à busca. %>
+    <dialog x-ref="doneSale" class="done-sale-dlg" @close="afterDoneSale()"
+            @keydown="doneSaleKeydown($event)">
+      <div class="done-sale">
+        <div class="done-sale-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="34" height="34"><path d="M20 6 9 17l-5-5"/></svg>
         </div>
-        <h2 class="dialog-heading-sm">Venda finalizada!</h2>
-        <p class="dialog-muted">Deseja imprimir o cupom desta venda?</p>
-        <div class="actions actions-center">
-          <button class="btn secondary" @click="$refs.postSale.close()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
-            Não<span class="kbd-hint">(Esc)</span>
+        <h2 class="done-sale-title">Venda concluída</h2>
+        <p class="done-sale-sub">
+          <span x-show="doneSale.id" x-text="'Venda #' + doneSale.id"></span>
+          <span x-show="doneSale.id"> · </span>
+          <span x-text="doneSale.itemCount + (doneSale.itemCount === 1 ? ' item' : ' itens')"></span>
+          <span x-show="doneSale.customer" x-text="' · ' + doneSale.customer"></span>
+        </p>
+
+        <div class="done-sale-total">
+          <span>Total</span>
+          <strong x-text="brl(doneSale.totalCents)"></strong>
+        </div>
+
+        <div class="done-sale-change" x-show="doneSale.changeCents > 0" x-cloak>
+          <span>Troco</span>
+          <strong x-text="brl(doneSale.changeCents)"></strong>
+        </div>
+
+        <ul class="done-sale-payments">
+          <template x-for="(p, i) in doneSale.payments" :key="'dp' + i">
+            <li>
+              <span x-text="p.name"></span>
+              <span x-text="p.receivedCents > p.amountCents ? ('recebido ' + brl(p.receivedCents)) : brl(p.amountCents)"></span>
+            </li>
+          </template>
+        </ul>
+
+        <button type="button" class="btn secondary done-sale-carne" x-show="lastSaleHasCarne && doneSale.printMode !== 'none'" x-cloak
+                @click="printCarne()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir carnê
+        </button>
+
+        <%# Perguntando: Enter imprime o cupom e já abre a nova venda (mesmo padrão da
+            modal antiga, que vinha com "Imprimir" em foco). %>
+        <div class="done-sale-actions" x-show="doneSale.printMode === 'ask'">
+          <button type="button" class="btn secondary" @click="$refs.doneSale.close()">
+            Sem imprimir<span class="kbd-hint">(Esc)</span>
           </button>
-          <button class="btn secondary" x-show="lastSaleHasCarne" @click="printCarne()">
+          <button type="button" class="btn" x-ref="doneSalePrint" @click="printLast(); $refs.doneSale.close()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            Imprimir carnê
-          </button>
-          <button class="btn" autofocus @click="printLast(); $refs.postSale.close()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            Imprimir<span class="kbd-hint">(Enter)</span>
+            Imprimir cupom<span class="kbd-hint">(Enter)</span>
           </button>
         </div>
+        <div class="done-sale-actions" :class="{ 'is-single': doneSale.printMode === 'none' }"
+             x-show="doneSale.printMode !== 'ask'" x-cloak>
+          <button type="button" class="btn secondary" x-show="doneSale.printMode === 'printed'" @click="printLast()" :disabled="!lastSaleId">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Reimprimir<span class="kbd-hint">(F11)</span>
+          </button>
+          <button type="button" class="btn" x-ref="doneSaleNext" @click="$refs.doneSale.close()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nova venda<span class="kbd-hint">(Enter)</span>
+          </button>
+        </div>
+        <p class="done-sale-hint kbd-hint"
+           x-text="doneSale.printMode === 'ask' ? 'Bipar o próximo produto fecha sem imprimir.' : 'Ou já bipe o próximo produto.'"></p>
       </div>
     </dialog>
   </main>
@@ -1330,6 +1386,7 @@
         browseQ: '', browseResults: [], browseCategories: [], browseCategoryId: '', productView: 'grid',
         openRegisterForm: { opening: '', error: '' },
         customerBalances: {}, lastSaleHasCarne: false,
+        doneSale: { id: null, itemCount: 0, totalCents: 0, changeCents: 0, payments: [], customer: '', printMode: 'ask' },
         prazoForm: { customerId: '', mode: 'avista', installments: 3, firstDueDate: '', amountCents: 0 }, prazoError: '',
         fidelidadeForm: { pointsUsed: 0 }, fidelidadeError: '',
         cloudOnline: false,
@@ -1619,10 +1676,33 @@
           this.checkOnline();
           setInterval(() => this.checkOnline(), 25000);
           document.addEventListener('keydown', (e) => {
+            // Leitor bipando enquanto a confirmação de venda termina de fechar: a tecla que
+            // escapou da janela também vai para o texto guardado (ver doneSaleKeydown).
+            if (this._doneClosing && !e.defaultPrevented) {
+              if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); this.q += e.key; }
+              else if (e.key === 'Enter') { e.preventDefault(); this._donePendingEnter = true; }
+              return;
+            }
             const dialogsOpen = document.querySelectorAll('dialog[open]').length > 0;
             if (!dialogsOpen) {
+              // Busca vazia e foco nela (ou em lugar nenhum): Enter, Delete e * agem no
+              // carrinho. Com texto digitado continuam sendo da busca — leitor de código de
+              // barras sempre manda o código antes do Enter, então não finaliza por engano.
+              const searchEl = this.$refs.search;
+              const onSearch = e.target === searchEl || e.target === document.body;
+              const searchEmpty = !String(this.q || '').trim();
+              if (onSearch && searchEmpty && !this.slots[this.activeSlot].comandaId) {
+                if (e.key === 'Enter' && !e.repeat && this.canConfirm()) { e.preventDefault(); this.finish(); return; }
+                if (e.key === 'Delete' && this.cart.length) { e.preventDefault(); this.removeItem(this.cart.length - 1); return; }
+                if (e.key === '*' && this.cart.length) { e.preventDefault(); this.openQtyDlg(this.cart.length - 1); return; }
+              }
               switch (e.key) {
-                case 'F2': e.preventDefault(); if (this.cart.length) this.openPay(); return;
+                case 'F1': e.preventDefault(); this.q = ''; this.results = []; this.focusSearch(); return;
+                // F2 faz a próxima coisa que falta: sem pagamento abre a tela de pagamento;
+                // já paga por inteiro, finaliza — sem precisar do mouse no "Finalizar venda".
+                case 'F2': e.preventDefault(); if (this.canConfirm()) this.finish(); else if (this.cart.length) this.openPay(); return;
+                case 'F8': e.preventDefault(); if (this.cart.length) this.openPayOnCustomer(); return;
+                case 'F10': e.preventDefault(); this.quickClose(); return;
                 case 'F3': e.preventDefault(); abrirCalculadora(); return;
                 case 'F4': e.preventDefault(); this.openValue('desconto'); return;
                 <% if (user.permissions.has('store.quotes.create')) { %>
@@ -1634,12 +1714,15 @@
               }
             }
             if (this.$refs.pay && this.$refs.pay.open) {
+              // F10 dentro do pagamento: lança o valor do campo e, se fechou o total,
+              // já finaliza. Venda em dinheiro exato vira F10, F10.
+              if (e.key === 'F10') { e.preventDefault(); this.quickClose(); return; }
               const fMatch = /^F([1-9])$/.exec(e.key);
               if (fMatch) {
                 // Pelo mesmo caminho do clique: o atalho de "a prazo" abre o diálogo do cliente
                 // e o de fidelidade o de pontos, em vez de só marcar a forma e travar depois.
                 const m = this.methods[Number(fMatch[1]) - 1];
-                if (m) { e.preventDefault(); this.selectQuickMethod(m); }
+                if (m) { e.preventDefault(); this.selectQuickMethod(m); this.focusPayField(); }
                 return;
               }
             }
@@ -1937,7 +2020,58 @@
           this.repriceCart();
           this.focusSearch();
         },
-        onPostSaleClose() {
+        // Venda registrada: abre a tela única de conclusão (confirmação + impressão).
+        showDoneSale() {
+          if (!this.doneSale.itemCount) { this.afterDoneSale(); return; }
+          this.$refs.doneSale.showModal();
+          this.$nextTick(() => {
+            (this.doneSale.printMode === 'ask' ? this.$refs.doneSalePrint : this.$refs.doneSaleNext)?.focus();
+          });
+        },
+        doneSaleKeydown(e) {
+          // O fechamento é animado (nav.ejs): a janela segue aberta ~150 ms e as próximas
+          // teclas do leitor ainda chegam aqui. Guarda tudo e entrega à busca no fim.
+          if (this._doneClosing) {
+            if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); this.q += e.key; }
+            else if (e.key === 'Enter') { e.preventDefault(); this._donePendingEnter = true; }
+            return;
+          }
+          if (e.key === 'Enter' || e.key === 'Escape') {
+            e.preventDefault();
+            // Enter segurado não pode pular a confirmação sem o operador ver o troco.
+            if (e.repeat) return;
+            // Perguntando: Enter = imprimir o cupom; Esc = seguir sem imprimir.
+            if (e.key === 'Enter' && this.doneSale.printMode === 'ask') this.printLast();
+            this.$refs.doneSale.close();
+            return;
+          }
+          if (e.key === 'F11') { e.preventDefault(); this.printLast(); return; }
+          // Bipou/digitou o próximo produto: o texto começa a ir para a busca já nesta tecla.
+          if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this._doneClosing = true;
+            this._donePendingEnter = false;
+            this.q = e.key;
+            this.$refs.doneSale.close();
+          }
+        },
+        async afterDoneSale() {
+          this.doneSale = { id: null, itemCount: 0, totalCents: 0, changeCents: 0, payments: [], customer: '', printMode: 'ask' };
+          const typed = this._doneClosing;
+          const pendingEnter = this._donePendingEnter;
+          this._doneClosing = false;
+          this._donePendingEnter = false;
+          if (typed && !this.justClosedComandaId) {
+            const el = this.$refs.search;
+            // Foco já, para a próxima tecla não cair na página; o cursor vai ao fim depois
+            // que o Alpine copiar o texto guardado para o campo.
+            el?.focus();
+            this.$nextTick(() => { if (el) el.setSelectionRange(el.value.length, el.value.length); });
+            await this.search();
+            // O leitor mandou o Enter antes de a janela fechar: lança o produto agora.
+            if (pendingEnter) await this.quickAdd();
+            return;
+          }
           if (this.justClosedComandaId) {
             this.justClosedComandaId = null;
             window.location.href = '/app/comandas/mesas';
@@ -2870,8 +3004,42 @@
           // A lista completa NÃO é mais baixada aqui: o campo de cliente busca por nome
           // (/api/commercial/customers?q=...) e o vínculo por id continua funcionando.
           this.$refs.pay.showModal();
+          // Sem isto o foco caía no "X" do cabeçalho e o Enter fechava a modal em vez de
+          // lançar o pagamento.
+          this.focusPayField();
         },
         closePay() { this.$refs.pay?.close(); },
+        focusPayField() {
+          this.$nextTick(() => {
+            const type = this.selectedType();
+            const id = type === 'dinheiro' ? 'pay-received' : (this.showsAmountField() ? 'pay-amount' : null);
+            const el = id && document.getElementById(id);
+            if (el) { el.focus(); el.select?.(); }
+          });
+        },
+        // F8: abre o pagamento já no campo de cliente.
+        async openPayOnCustomer() {
+          await this.openPay();
+          if (!this.$refs.pay?.open) return;
+          this.$nextTick(() => { this.$refs.payCustomer?.focus(); this.$refs.payCustomer?.select(); });
+        },
+        // F10 — fechar a venda com o mínimo de teclas. Fora do pagamento: finaliza se já
+        // está paga, senão abre o pagamento com o restante preenchido. Dentro: lança o
+        // valor do campo e, se fechou o total, finaliza na mesma tecla.
+        async quickClose() {
+          if (this.saving || !this.cart.length) return;
+          const payOpen = !!this.$refs.pay?.open;
+          if (!payOpen) {
+            if (this.canConfirm()) await this.finish();
+            else await this.openPay();
+            return;
+          }
+          if (this.remaining() > 0 && this.showsAddButton()) await this.addPayment();
+          if (this.canConfirm()) {
+            this.closePay();
+            await this.finish();
+          }
+        },
         // Fecha a modal e devolve o operador ao PDV. Se havia um pagamento em edição e
         // ele não foi relançado, volta intacto para a lista.
         onPayClose() {
@@ -2885,6 +3053,8 @@
           this.showSplit = false;
           this.payError = '';
           this.persistSlots();
+          // De volta à busca: com a venda paga, Enter (ou F2) ali já finaliza.
+          if (!this.saving) this.focusSearch();
         },
         // ─── Kuruk Pay (maquininha Point) ───
         async loadPointConfig() {
@@ -3430,6 +3600,20 @@
             const d = await r.json();
             this.lastSaleId = comandaId ? d.saleId : d.id;
             this.lastSaleHasCarne = hasCarne;
+            // Retrato da venda para a tela de confirmação, antes de o carrinho ser limpo.
+            this.doneSale = {
+              id: this.lastSaleId,
+              itemCount: this.cart.length,
+              totalCents: this.total(),
+              changeCents: this.payments.reduce((acc, p) => acc + (this.methodType(p.methodId) === 'dinheiro'
+                ? Math.max(0, (p.receivedCents ?? p.amountCents) - p.amountCents) : 0), 0),
+              payments: this.payments.map((p) => ({
+                name: this.methodName(p.methodId),
+                amountCents: p.amountCents,
+                receivedCents: this.methodType(p.methodId) === 'dinheiro' ? (p.receivedCents ?? p.amountCents) : p.amountCents,
+              })),
+              customer: (this.customerName || '').trim(),
+            };
             this.$refs.pay.close();
             this.beep(true);
             this.cart = []; this.payments = []; this.discountCents = 0; this.surchargeCents = 0; this.discountReason = ''; this.customerId = ''; this.customerName = ''; this.customerBalances = {};
@@ -3448,9 +3632,9 @@
             this.persistSlots();
             const exibir = this.appSettings?.find(s => s.key === 'vendas.exibir_cupom_fiscal')?.value;
             const autoPrint = this.appSettings?.find(s => s.key === 'pdv.imprimir_automatico')?.value === '1';
-            if (exibir === '0') { this.onPostSaleClose(); }
-            else if (autoPrint) { this.printLast(); this.onPostSaleClose(); }
-            else this.$refs.postSale.showModal();
+            if (exibir !== '0' && autoPrint) this.printLast();
+            this.doneSale.printMode = exibir === '0' ? 'none' : (autoPrint ? 'printed' : 'ask');
+            this.showDoneSale();
           } else {
             const err = (await r.json()).error ?? 'Erro ao registrar a venda.';
             this.beep(false);

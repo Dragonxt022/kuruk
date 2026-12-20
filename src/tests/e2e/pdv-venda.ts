@@ -168,13 +168,13 @@ async function main(): Promise<void> {
     await snap(page, SHOTS, 'desconto-apos-pagamento');
 
     await confirmar.click();
-    await page.waitForSelector('dialog[x-ref="postSale"][open]', { state: 'visible', timeout: 10000 });
+    await page.waitForSelector('dialog[x-ref="doneSale"][open]', { state: 'visible', timeout: 10000 });
     reporter.check(
-      'modal pós-venda confirma a finalização',
-      (await page.locator('dialog[x-ref="postSale"]').innerText()).includes('Venda finalizada'),
+      'tela de conclusão confirma a finalização',
+      (await page.locator('dialog[x-ref="doneSale"]').innerText()).includes('Venda concluída'),
     );
     await snap(page, SHOTS, 'pos-venda');
-    await page.locator('dialog[x-ref="postSale"] button:has-text("Não")').click();
+    await page.locator('dialog[x-ref="doneSale"] button:has-text("Sem imprimir")').click();
     await wait(page, 300);
 
     // ─── Conferência pela API ───
