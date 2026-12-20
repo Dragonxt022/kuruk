@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requirePermission } from '../permissions/middleware';
 import { audit } from '../audit/service';
+import { sendSuccess } from '../../shared/responseEnvelope';
 import {
   acceptRetentionOffer, cancelCloudCharge, cancelCloudSubscription, createChargePayment, createCloudSubscription,
   createUpfrontPlan, declineRetentionOffer, fetchChargeStatus, fetchCloudCharges,
@@ -69,7 +70,8 @@ router.post('/retention/accept', requirePermission('billing.view'), async (req, 
     return;
   }
   audit(req, 'aceitar_retencao', 'subscription', undefined, null, { validUntil: r.data.validUntil });
-  res.json(r.data);
+  // Envelope explícito: o automático descarta `ok: true`, e o botão da janela de licença lê `ok`.
+  sendSuccess(res, r.data);
 });
 
 router.post('/retention/decline', requirePermission('billing.view'), async (req, res) => {
