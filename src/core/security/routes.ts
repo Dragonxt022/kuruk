@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requirePermission } from '../permissions/middleware';
+import { sendSuccess } from '../../shared/responseEnvelope';
 import { pinConfigured, setPin, verifyPin } from './service';
 
 const router = Router();
@@ -30,7 +31,8 @@ router.post('/pin/verify', (req, res) => {
     res.status(400).json({ error: 'Informe o PIN.' });
     return;
   }
-  res.json({ ok: verifyPin(req, pin) });
+  // Envelope explícito: o automático descarta `ok: true`, e o PDV lê `ok` para liberar a ação.
+  sendSuccess(res, { ok: verifyPin(req, pin) });
 });
 
 export default router;

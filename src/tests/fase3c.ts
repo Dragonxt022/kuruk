@@ -58,19 +58,19 @@ async function main() {
     const statusAfter = await unwrap<{ configured: boolean }>(await api('/api/security/pin/status', {}, admin!));
     check('PIN configurado agora aparece no status', statusAfter.configured === true);
 
-    // respostas de verificação: `{ok:true}` vira {success:true} sem data; `{ok:false}` fica em data.ok
+    // o PDV lê `ok` nos dois casos: certo e errado precisam vir em data.ok
     const verifyWrong = (await (await api('/api/security/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '0000' }) }, admin!)).json()) as { success: boolean; data?: { ok: boolean } };
     check('PIN errado → ok:false', verifyWrong.success === true && verifyWrong.data?.ok === false);
 
     const verifyRight = await api('/api/security/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '1234' }) }, admin!);
-    check('PIN correto → ok:true', verifyRight.status === 200 && (await verifyRight.json() as { success: boolean }).success === true);
+    check('PIN correto → ok:true', verifyRight.status === 200 && (await verifyRight.json() as { data?: { ok: boolean } }).data?.ok === true);
 
     await api('/api/users', { method: 'POST', body: JSON.stringify({ username: 'op3c', name: 'op3c', password: 'Teste1234', roleSlug: 'operador' }) }, admin!);
     const op = await loginAs('op3c', 'Teste1234');
     check('operador sem permissão não define PIN (403)', (await api('/api/security/pin', { method: 'PUT', body: JSON.stringify({ pin: '5555' }) }, op!)).status === 403);
     // qualquer usuário logado pode TENTAR verificar (é ele quem digita o PIN do gerente)
     const verifyAsOp = await api('/api/security/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '1234' }) }, op!);
-    check('operador pode tentar verificar o PIN (correto → true)', verifyAsOp.status === 200 && (await verifyAsOp.json() as { success: boolean }).success === true);
+    check('operador pode tentar verificar o PIN (correto → true)', verifyAsOp.status === 200 && (await verifyAsOp.json() as { data?: { ok: boolean } }).data?.ok === true);
 
     // ---------- Relatório completo de fechamento de caixa ----------
     const prod = await unwrap<{ id: number }>(await api('/api/commercial/products', { method: 'POST', body: JSON.stringify({ name: 'Produto Caixa', priceCents: 2000 }) }, admin!));
