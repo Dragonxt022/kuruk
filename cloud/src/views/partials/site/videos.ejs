@@ -1,0 +1,35 @@
+<%
+  /* Seção de vídeos do canal no YouTube (lista em src/siteVideos.ts).
+     Espera: kicker, title, text, slugs (na ordem em que aparecem).
+     Opcional: more (mostra o link para a página com todos os vídeos).
+     Cada cartão é um link para o YouTube: sem JS ele abre lá; com JS o player
+     toca no lugar da capa. Nada é pedido ao YouTube antes do clique. */
+  var _more = typeof more !== 'undefined' && more;
+  var _list = slugs.map(function (s) { return siteVideos.find(function (v) { return v.slug === s; }); }).filter(Boolean);
+%>
+<section class="sec-videos">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker"><%= kicker %></div>
+      <h2><%= title %></h2>
+      <p><%= text %></p>
+    </div>
+    <div class="video-grid <%= 'n' + _list.length %>">
+      <% _list.forEach(function (v) { %>
+        <article class="video-card">
+          <div class="video-box">
+            <a class="video-play" href="https://www.youtube.com/watch?v=<%= v.youtubeId %>" target="_blank" rel="noopener" data-video="<%= v.youtubeId %>" data-title="<%= v.title %>" aria-label="Assistir: <%= v.title %>">
+              <img loading="lazy" width="960" height="540" src="/img/videos/<%= v.slug %>.jpg" alt="" />
+              <span class="video-btn" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+              <span class="video-time"><%= v.duration %></span>
+            </a>
+          </div>
+          <h3><%= v.title %></h3>
+          <p><%= v.text %></p>
+        </article>
+      <% }) %>
+    </div>
+    <% if (_more) { %><p class="video-more"><a href="/videos">Ver todos os vídeos →</a></p><% } %>
+  </div>
+</section>
+<script defer src="/js/site-videos.js"></script>

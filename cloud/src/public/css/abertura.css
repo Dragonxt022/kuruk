@@ -1,0 +1,295 @@
+/* ═══ Abertura da página inicial: amanhecer no rio e o sistema em 3D ═══
+   Variáveis vindas de js/abertura.js:
+   --p rolagem (0 a 1) · --mx/--my mouse (-1 a 1) · --some texto sai
+   --ergue caixa se levanta · --abre cozinha e celular aparecem · --prova legenda */
+.abertura {
+  --p: 0;
+  --mx: 0;
+  --my: 0;
+  --some: 0;
+  --ergue: 0;
+  --abre: 0;
+  --prova: 0;
+  --noite: #140d0f;
+  padding: 0;
+  background: var(--noite);
+  color: #fff;
+}
+.abertura.viva {
+  height: 260vh;
+  height: 260svh;
+}
+.abre-palco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+}
+
+/* A cena tem proporção fixa (16:9) e cobre o palco; em tela estreita o sol fica no meio. */
+.abre-mundo {
+  --w: max(100vw, 177.78vh);
+  position: absolute;
+  bottom: 0;
+  left: clamp(100vw - var(--w), 50vw - var(--w) * 0.62, 0px);
+  width: var(--w);
+  aspect-ratio: 16 / 9;
+}
+.abre-camada,
+.abre-sol {
+  position: absolute;
+  max-width: none;
+  will-change: transform;
+}
+.abre-camada {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ceu {
+  transform: scale(1.04) translate(calc(var(--mx) * -0.2%), calc(var(--p) * 1.4%));
+}
+.abre-sol {
+  /* 520 de 2560 px, centrado na coluna do reflexo */
+  width: 20.31%;
+  left: 53.85%;
+  top: 43.6%;
+  transform: translate(calc(var(--mx) * -2%), calc(var(--p) * -62%)) scale(calc(1 + var(--p) * 0.3));
+}
+.mata1 {
+  transform: scale(1.04) translate(calc(var(--mx) * -0.35%), 0);
+}
+.rio {
+  transform: scale(1.04) translate(calc(var(--mx) * -0.5%), 0);
+}
+.mata2 {
+  transform-origin: 62% 66%;
+  transform: scale(calc(1.04 + var(--p) * 0.16)) translate(calc(var(--mx) * -0.9%), calc(var(--my) * -0.3%));
+}
+.mata3 {
+  transform-origin: 58% 62%;
+  transform: scale(calc(1.05 + var(--p) * 0.75)) translate(calc(var(--mx) * -1.9%), calc(var(--my) * -0.9%));
+}
+/* Escurece só o lado do texto; some junto com ele. */
+.abre-sombra {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(20, 13, 15, 0.72), rgba(20, 13, 15, 0) 62%);
+  opacity: calc(1 - var(--some) * 0.8);
+}
+
+/* ─── Aparelhos ─── */
+.abre-cena {
+  --larg: min(58vw, 92vh, 900px);
+  position: absolute;
+  inset: 0;
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+}
+.abre-giro,
+.aparelho {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.abre-giro {
+  inset: 0;
+  will-change: transform;
+  transform: rotateY(calc(var(--mx) * 5deg)) rotateX(calc(var(--my) * -2.5deg));
+}
+.aparelho {
+  left: 50%;
+  top: 56%;
+  will-change: transform;
+}
+.aparelho > img,
+.aparelho > i {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: var(--raio);
+}
+.aparelho > img {
+  border: var(--borda) solid #0b0a0c;
+  object-fit: cover;
+  background: #0b0a0c;
+  backface-visibility: hidden;
+}
+/* Fatias empilhadas dão a espessura real do aparelho. */
+.aparelho > i {
+  background: #3a3438;
+  transform: translateZ(calc((var(--f) + 1) * -3px));
+}
+.caixa {
+  --raio: 14px;
+  --borda: 10px;
+  width: var(--larg);
+  aspect-ratio: 1280 / 800;
+  margin: calc(var(--larg) * -0.3125) 0 0 calc(var(--larg) * -0.5);
+  transform: translate3d(calc((1 - var(--ergue)) * 15vw), calc((1 - var(--ergue)) * 41vh), calc((1 - var(--ergue)) * -60px - var(--abre) * 260px))
+    rotateX(calc((1 - var(--ergue)) * 52deg)) rotateY(calc((1 - var(--ergue)) * -10deg)) rotateZ(calc((1 - var(--ergue)) * 5deg));
+}
+.pe,
+.base {
+  position: absolute;
+  left: 50%;
+  background: #2a2528;
+}
+.pe {
+  top: 92%;
+  width: 18%;
+  height: 22%;
+  margin-left: -9%;
+  transform: translateZ(-22px);
+}
+.base {
+  top: 113%;
+  width: 36%;
+  height: 20%;
+  margin-left: -18%;
+  border-radius: 12px;
+  background: #3a3438;
+  transform-origin: 50% 0;
+  transform: translateZ(-70px) rotateX(84deg);
+}
+.cozinha {
+  --raio: 12px;
+  --borda: 8px;
+  width: calc(var(--larg) * 0.56);
+  aspect-ratio: 960 / 600;
+  margin: calc(var(--larg) * -0.2) 0 0 calc(var(--larg) * -0.28);
+  opacity: var(--abre);
+  transform: translate3d(calc(var(--larg) * (-0.2 - var(--abre) * 0.33)), calc(var(--larg) * 0.03), calc(-190px + var(--abre) * 130px))
+    rotateY(calc(6deg + var(--abre) * 24deg));
+}
+.celular {
+  --raio: 26px;
+  --borda: 7px;
+  width: calc(var(--larg) * 0.205);
+  aspect-ratio: 540 / 1110;
+  margin: calc(var(--larg) * -0.17) 0 0 calc(var(--larg) * -0.1);
+  opacity: var(--abre);
+  transform: translate3d(calc(var(--larg) * (0.3 + var(--abre) * 0.16)), calc((1 - var(--abre)) * 26vh), 130px)
+    rotateY(calc(-8deg - var(--abre) * 14deg)) rotateZ(calc((1 - var(--abre)) * 8deg));
+}
+
+/* ─── Texto ─── */
+.abre-texto {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 16vh;
+  text-align: left;
+  pointer-events: none;
+  opacity: calc(1 - var(--some));
+  transform: translateY(calc(var(--some) * -70px));
+}
+.abre-texto > * {
+  pointer-events: auto;
+}
+.sem-texto .abre-texto {
+  visibility: hidden;
+}
+.abertura h1 {
+  max-width: 11.5em;
+  margin: 0 0 1.1rem;
+  font-family: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(2.5rem, 5.4vw, 4.9rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.abre-texto p {
+  max-width: 29rem;
+  margin: 0 0 1.8rem;
+  color: #f3e3d6;
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
+}
+.abre-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.6rem;
+}
+.abre-acoes .btn {
+  padding: 0.95rem 1.6rem;
+  border-radius: 10px;
+  background: #ff8000;
+  color: #1a0f08;
+  font-size: 1.08rem;
+  box-shadow: none;
+}
+.abre-acoes .btn:hover {
+  background: #ff9a33;
+}
+.abre-link {
+  padding: 0.5rem 0;
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.abre-link:hover {
+  text-decoration-thickness: 2px;
+}
+.abertura a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.abre-prova {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: clamp(84px, 13vh, 130px);
+  width: min(92vw, 46rem);
+  margin: 0;
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.25;
+  opacity: var(--prova);
+  transform: translate(-50%, calc((1 - var(--prova)) * 22px));
+}
+.abre-prova svg {
+  flex: none;
+  color: #ffb866;
+}
+
+@media (max-width: 760px) {
+  .abre-cena {
+    --larg: min(92vw, 62vh);
+  }
+  .abre-sombra {
+    background: linear-gradient(180deg, rgba(20, 13, 15, 0.7), rgba(20, 13, 15, 0) 66%);
+  }
+  .abre-texto {
+    justify-content: flex-start;
+    padding-top: clamp(92px, 15vh, 140px);
+  }
+  .caixa {
+    transform: translate3d(0, calc((1 - var(--ergue)) * 36vh), 0) rotateX(calc((1 - var(--ergue)) * 48deg)) rotateZ(calc((1 - var(--ergue)) * 4deg));
+  }
+  /* Sem espaço dos lados: a cozinha sobe e o celular desce na frente do caixa. */
+  .cozinha {
+    transform: translate3d(calc(var(--larg) * -0.16), calc(var(--larg) * (-0.1 - var(--abre) * 0.34)), -120px) rotateY(calc(var(--abre) * 16deg));
+  }
+  .celular {
+    width: calc(var(--larg) * 0.3);
+    transform: translate3d(calc(var(--larg) * 0.2), calc(var(--larg) * 0.1 + (1 - var(--abre)) * 26vh), 90px) rotateY(calc(var(--abre) * -16deg));
+  }
+}

@@ -284,6 +284,12 @@
     </div>
   </section>
 
+  <%- include('partials/site/videos', {
+    kicker: 'Em vídeo', title: 'Veja a casa funcionando',
+    text: 'Mesa, cozinha e balcão em vídeos de menos de um minuto.',
+    slugs: ['mesa-e-cozinha', 'fazer-uma-venda', 'abrir-e-fechar-caixa'], more: true
+  }) %>
+
   <%- include('partials/site/cta', {
     downloadUrl: downloadUrl, appVersion: appVersion,
     ctaTitle: 'Coloque o seu negócio no Kuruk',

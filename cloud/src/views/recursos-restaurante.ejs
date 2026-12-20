@@ -127,6 +127,12 @@
     </div>
   </section>
 
+  <%- include('partials/site/videos', {
+    kicker: 'Em vídeo', title: 'O pedido sai da mesa e toca na cozinha',
+    text: 'Veja o garçom pedindo pelo celular e a cozinha recebendo na hora.',
+    slugs: ['mesa-e-cozinha'], more: true
+  }) %>
+
   <%- include('partials/site/features', {
     "kicker": "O fechamento",
     "title": "\"Essa parte é minha.\" Dividir a conta sem calculadora",

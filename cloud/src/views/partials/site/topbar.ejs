@@ -8,7 +8,7 @@
   var productPages = ['lojas', 'farmacias', 'restaurantes', 'servicos', 'odonto'];
   var isProduct = productPages.indexOf(nav) >= 0;
 %>
-<header class="topbar">
+<header class="topbar" data-livre<% if (nav === 'home') { %> data-sobre="cena"<% } %>>
   <div class="wrap topbar-in">
     <a class="brand" href="/">
       <img class="logo-light" src="/img/landing/logo_kuruk-horizontal.png" alt="Kuruk" />
@@ -51,8 +51,9 @@
         </div>
       </div>
 
-      <a href="/#historia" class="<%= nav === 'home' ? 'on' : '' %>">Empresa</a>
+      <a href="/#historia">Empresa</a>
       <a href="/planos" class="<%= nav === 'planos' ? 'on' : '' %>">Planos</a>
+      <a href="/videos" class="<%= nav === 'videos' ? 'on' : '' %>">Vídeos</a>
       <a href="/wiki">Wiki</a>
       <a href="/contato" class="<%= nav === 'contato' ? 'on' : '' %>">Contato</a>
       <button class="theme-btn" onclick="toggleTheme()" title="Alternar tema" aria-label="Alternar tema claro/escuro">◐</button>
@@ -63,3 +64,5 @@
     </nav>
   </div>
 </header>
+<noscript><style>.topbar { background: var(--surface) !important; } .topbar .nav a { color: var(--text) !important; }</style></noscript>
+<script defer src="/js/topo.js"></script>

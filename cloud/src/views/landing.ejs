@@ -5,52 +5,13 @@
     title: 'Kuruk — tecnologia que cresce junto com o seu negócio',
     description: 'Conheça a Kuruk: empresa de tecnologia do Norte do Brasil. A história do nome, a nossa visão e os produtos para lojas, farmácias, restaurantes, serviços e odontologia. Números reais de clientes e crescimento.'
   }) %>
+  <link rel="stylesheet" href="/css/abertura.css">
+  <script type="application/ld+json"><%- jsonLd %></script>
 </head>
 <body>
   <%- include('partials/site/topbar', { page: 'home', downloadUrl: downloadUrl }) %>
 
-  <!-- ─── HERO DA MARCA ─── -->
-  <section class="hero brand-hero" aria-labelledby="brand-title">
-    <div class="hero-bg" aria-hidden="true">
-      <span class="hero-orb a"></span>
-      <span class="hero-orb b"></span>
-    </div>
-    <div class="wrap">
-      <p class="kicker" data-hero-fade>Tecnologia do Norte para o Brasil</p>
-
-      <h1 id="brand-title" class="brand-word" data-brand-word aria-label="Kuruk">
-        <span class="brand-letter-wrap" style="--i: 0" aria-hidden="true"><span class="brand-letter" data-brand-letter>K</span></span>
-        <span class="brand-letter-wrap" style="--i: 1" aria-hidden="true"><span class="brand-letter" data-brand-letter>u</span></span>
-        <span class="brand-letter-wrap" style="--i: 2" aria-hidden="true"><span class="brand-letter" data-brand-letter>r</span></span>
-        <span class="brand-letter-wrap" style="--i: 3" aria-hidden="true"><span class="brand-letter" data-brand-letter>u</span></span>
-        <span class="brand-letter-wrap" style="--i: 4" aria-hidden="true"><span class="brand-letter" data-brand-letter>k</span></span>
-      </h1>
-      <p class="brand-meaning" data-hero-fade>crescendo juntos</p>
-
-      <p class="sub" data-hero-fade>
-        Somos uma empresa de tecnologia que constrói software para o comércio de
-        verdade. Nascemos no Norte, ouvindo o balcão, e criamos um sistema que
-        <strong>continua funcionando quando a internet não funciona</strong>.
-      </p>
-
-      <div class="hero-ctas" data-hero-fade>
-        <a class="btn big" href="#produtos">
-          Conhecer nossos produtos
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
-        <a class="btn big secondary" href="#historia">A história do nome</a>
-      </div>
-
-      <p class="hero-note" data-hero-fade>Software brasileiro &nbsp;·&nbsp; offline-first &nbsp;·&nbsp; suporte humano</p>
-
-      <ul class="brand-traits" data-hero-fade>
-        <li>Feito no Brasil</li>
-        <li>Funciona offline</li>
-        <li>Nuvem quando ela volta</li>
-        <li>Um sistema, vários produtos</li>
-      </ul>
-    </div>
-  </section>
+  <%- include('partials/site/abertura', { downloadUrl: downloadUrl }) %>
 
   <!-- ─── HISTÓRIA / ORIGEM DO NOME ─── -->
   <section id="historia" class="brand-story">
@@ -270,6 +231,12 @@
   <%- include('partials/site/live-numbers', { stats: stats, variant: 'landing', idSuffix: 'home' }) %>
 
   <!-- ─── O SISTEMA POR DENTRO ─── -->
+  <%- include('partials/site/videos', {
+    kicker: 'Em vídeo', title: 'Veja o Kuruk funcionando',
+    text: 'Menos de um minuto cada, direto nas telas do sistema.',
+    slugs: ['conheca-o-kuruk', 'fazer-uma-venda', 'mesa-e-cozinha'], more: true
+  }) %>
+
   <section id="sistema">
     <div class="wrap">
       <div class="center" data-reveal>

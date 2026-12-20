@@ -4,6 +4,100 @@
    cabeçalho de página, grade de módulos, comparativo de planos).
    ═══════════════════════════════════════════════════════════ */
 
+/* Fonte dos títulos: a mesma dos vídeos e da capa do canal (Outfit, licença OFL). */
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-700.woff2') format('woff2');
+  font-weight: 700 800;
+  font-display: swap;
+}
+h1,
+h2 {
+  font-family: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ─── Barra do topo: funde com a página e só ganha fundo ao rolar (js/topo.js) ─── */
+.topbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: var(--border-light);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+/* O espaço da barra fixa; na página inicial a cena passa por baixo dela. */
+body:has(> .topbar:not([data-sobre])):not(:has([data-abertura])) {
+  padding-top: 65px;
+}
+.topbar[data-livre] {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+.topbar[data-sobre='cena']:not([data-livre]) {
+  background: #140d0f;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+.topbar .nav > a:not(.btn),
+.topbar .nav-drop > a {
+  color: var(--text);
+  font-weight: 500;
+}
+.topbar .nav > a.on:not(.btn),
+.topbar .nav-drop > a.on {
+  color: var(--primary);
+}
+.topbar .nav > a:not(.btn):hover,
+.topbar .nav-drop:hover > a {
+  color: var(--primary);
+}
+.topbar .nav a.btn {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.topbar .theme-btn {
+  border: 0;
+  color: inherit;
+}
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) {
+  color: #fff;
+}
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) .nav > a:not(.btn),
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) .nav-drop > a,
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) .nav-burger {
+  color: #fff;
+}
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) .nav > a:not(.btn):hover,
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) .nav-drop:hover > a {
+  color: #ffb866;
+}
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) .logo-light {
+  display: none;
+}
+.topbar[data-sobre='cena']:not(:has(.nav-toggle:checked)) .logo-dark {
+  display: block;
+}
+/* No alto da cena o botão só tem contorno; fica laranja junto com o fundo da barra. */
+.topbar[data-sobre='cena'][data-livre]:not(:has(.nav-toggle:checked)) .nav a.btn {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+}
+/* Menu aberto no celular: sempre com fundo, para dar leitura. */
+.topbar:has(.nav-toggle:checked) {
+  background: var(--surface) !important;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+
 /* ─── Navegação: submenu de recursos + burger no mobile ─── */
 .nav-toggle,
 .nav-burger {
@@ -92,7 +186,7 @@
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    border: 1px solid var(--border);
+    border: 0;
     color: var(--text);
     cursor: pointer;
   }
@@ -668,3 +762,89 @@ section[id] {
    O `site-motion.js` anima a entrada de `[data-reveal]` e dos filhos de
    `[data-reveal-children]`. Nada fica escondido por CSS: sem JS o conteúdo
    aparece direto. */
+
+/* ─── Vídeos do YouTube (partials/site/videos.ejs) ─── */
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1.75rem 1.5rem;
+  margin-top: 2rem;
+}
+.video-grid.n1 {
+  grid-template-columns: minmax(0, 760px);
+  justify-content: center;
+}
+.video-grid.n2,
+.video-grid.n4 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(300px, 34%)), 1fr));
+}
+.video-box {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #14161c;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow);
+}
+.video-play,
+.video-box img,
+.video-box iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.video-box img {
+  object-fit: cover;
+}
+.video-play:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+}
+.video-btn {
+  /* No canto: no centro, o botão cobre o título da capa. */
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 22, 28, 0.82);
+  color: #fff;
+  transition: background 0.15s ease;
+}
+.video-play:hover .video-btn,
+.video-play:focus-visible .video-btn {
+  background: var(--primary);
+}
+.video-time {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(20, 22, 28, 0.82);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.video-card h3 {
+  margin: 0.85rem 0 0.2rem;
+  font-size: 1.05rem;
+}
+.video-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.video-more {
+  margin: 1.75rem 0 0;
+  text-align: center;
+}
+.video-more a {
+  color: var(--primary);
+  font-weight: 600;
+}

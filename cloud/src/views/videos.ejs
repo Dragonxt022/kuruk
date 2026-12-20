@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <%- include('partials/site/head', {
+    title: 'Vídeos do Kuruk: veja o sistema funcionando',
+    description: 'Vídeos de menos de um minuto que mostram venda, desconto, cupom, caixa, relatórios, usuários, mesas e cozinha no Kuruk.'
+  }) %>
+</head>
+<body>
+  <%- include('partials/site/topbar', { page: 'videos', downloadUrl: downloadUrl }) %>
+
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumb"><a href="/">Início</a> <span>›</span> <span>Vídeos</span></div>
+      <h1>Veja o Kuruk <br /><em>funcionando de verdade.</em></h1>
+      <p>Cada vídeo mostra uma tarefa do dia a dia em menos de um minuto, direto nas telas do sistema.</p>
+    </div>
+  </section>
+
+  <%- include('partials/site/videos', {
+    kicker: 'Comece por aqui', title: 'A loja inteira em um só sistema',
+    text: 'Uma visão geral em 48 segundos.',
+    slugs: ['conheca-o-kuruk']
+  }) %>
+  <%- include('partials/site/videos', {
+    kicker: 'Vendas', title: 'No balcão, com o cliente esperando',
+    text: 'Vender, atender mais de um cliente, dar desconto e imprimir o cupom.',
+    slugs: ['fazer-uma-venda', 'varias-vendas', 'desconto-e-acrescimo', 'imprimir-cupom']
+  }) %>
+  <%- include('partials/site/videos', {
+    kicker: 'Caixa e relatórios', title: 'O dinheiro do dia, conferido',
+    text: 'Abertura, fechamento e o que mais saiu.',
+    slugs: ['abrir-e-fechar-caixa', 'mais-vendidos']
+  }) %>
+  <%- include('partials/site/videos', {
+    kicker: 'Equipe, mesas e celular', title: 'Cada um no seu lugar',
+    text: 'Permissões da equipe, acesso a distância e o pedido que chega na cozinha.',
+    slugs: ['controle-de-usuarios', 'acesso-pelo-celular', 'mesa-e-cozinha']
+  }) %>
+
+  <p class="video-more"><a href="<%= youtubeChannelUrl %>" target="_blank" rel="noopener">Seguir o Kuruk no YouTube →</a></p>
+
+  <%- include('partials/site/cta', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
+  <%- include('partials/site/footer', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
+</body>
+</html>

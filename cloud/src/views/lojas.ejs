@@ -242,6 +242,12 @@
     </div>
   </section>
 
+  <%- include('partials/site/videos', {
+    kicker: 'Em vídeo', title: 'Veja a loja funcionando',
+    text: 'Venda, desconto e relatório em vídeos de menos de um minuto.',
+    slugs: ['fazer-uma-venda', 'desconto-e-acrescimo', 'mais-vendidos'], more: true
+  }) %>
+
   <%- include('partials/site/cta', {
     downloadUrl: downloadUrl, appVersion: appVersion,
     ctaTitle: 'Coloque a sua loja no Kuruk',

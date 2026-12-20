@@ -130,6 +130,12 @@
     </div>
   </section>
 
+  <%- include('partials/site/videos', {
+    kicker: 'Em vídeo', title: 'Do caixa aberto ao relatório',
+    text: 'Veja o fechamento e o que sua loja mais vende.',
+    slugs: ['abrir-e-fechar-caixa', 'mais-vendidos'], more: true
+  }) %>
+
   <%- include('partials/site/cta', {
     downloadUrl: downloadUrl, appVersion: appVersion,
     ctaTitle: 'Descubra seu lucro real desta semana',

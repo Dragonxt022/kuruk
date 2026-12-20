@@ -229,6 +229,12 @@
     </div>
   </section>
 
+  <%- include('partials/site/videos', {
+    kicker: 'Em vídeo', title: 'Veja antes de instalar',
+    text: 'Equipe, acesso a distância e visão geral, em menos de um minuto cada.',
+    slugs: ['conheca-o-kuruk', 'controle-de-usuarios', 'acesso-pelo-celular'], more: true
+  }) %>
+
   <%- include('partials/site/cta', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
   <%- include('partials/site/footer', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
 </body>

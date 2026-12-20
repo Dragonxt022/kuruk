@@ -3,7 +3,9 @@ import { Router, type Request } from 'express';
 import { getPool } from '../db';
 import { getCommercialPlans } from '../plans';
 import { createRateLimiter } from '../rateLimit';
+import { softwareJsonLd } from './discovery';
 import { getSiteStats } from '../siteStats';
+import { SITE_VIDEOS, YOUTUBE_CHANNEL_URL } from '../siteVideos';
 
 /**
  * Landing page pública de venda do Kuruk (rota "/").
@@ -284,8 +286,10 @@ router.get('/', async (_req, res) => {
   const { version } = await getReleaseInfo();
   const stats = await getSiteStats();
   res.render('landing', {
+    jsonLd: softwareJsonLd(version),
     downloadUrl: '/baixar',
     appVersion: version,
+    siteVideos: SITE_VIDEOS,
     plans: getCommercialPlans(),
     stats,
   });
@@ -321,6 +325,7 @@ const SITE_PAGES: Record<string, string> = {
   '/recursos/fiscal': 'recursos-fiscal',
   '/recursos/etiquetas': 'recursos-etiquetas',
   '/planos': 'planos',
+  '/videos': 'videos',
   '/contato': 'contato',
   '/privacidade': 'privacidade',
 };
@@ -332,6 +337,8 @@ for (const [path, view] of Object.entries(SITE_PAGES)) {
     res.render(view, {
       downloadUrl: '/baixar',
       appVersion: version,
+      siteVideos: SITE_VIDEOS,
+      youtubeChannelUrl: YOUTUBE_CHANNEL_URL,
       plans: getCommercialPlans(),
       stats,
     });

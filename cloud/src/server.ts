@@ -16,6 +16,7 @@ import messageRoutes from './routes/messages';
 import adminRoutes from './routes/admin';
 import maisdeliveryRoutes from './routes/maisdelivery';
 import adminMessagesRoutes from './routes/adminMessages';
+import discoveryRoutes from './routes/discovery';
 import wikiRoutes from './routes/wiki';
 import landingRoutes from './routes/landing';
 import loginRoutes from './routes/login';
@@ -142,6 +143,7 @@ export function createCloudServer() {
   // Tela única de login (admin x afiliado): o controller decide o destino pelo usuário/senha.
   app.use('/', loginRoutes);
   app.use('/', landingRoutes);
+  app.use('/', discoveryRoutes);
   app.use('/wiki', wikiRoutes);
   app.use('/cardapio', menuRoutes);
   app.use('/api/sync', syncRoutes);

@@ -111,6 +111,12 @@
     </div>
   </section>
 
+  <%- include('partials/site/videos', {
+    kicker: 'Em vídeo', title: 'O caixa na prática',
+    text: 'Venda, desconto e cupom em vídeos de menos de um minuto.',
+    slugs: ['fazer-uma-venda', 'varias-vendas', 'desconto-e-acrescimo', 'imprimir-cupom'], more: true
+  }) %>
+
   <%- include('partials/site/features', {
     "kicker": "Na hora de cobrar",
     "title": "Uma tela de pagamento que não deixa o caixa errar",

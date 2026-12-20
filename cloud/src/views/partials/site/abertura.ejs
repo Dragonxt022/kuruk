@@ -1,0 +1,53 @@
+<%
+  /* Abertura da página inicial: amanhecer no rio em camadas e o sistema em 3D.
+     Os números do movimento vêm de js/abertura.js em variáveis CSS; sem JS, ou com
+     "reduzir animações", a cena fica parada e o texto continua no lugar.
+     Espera: downloadUrl. */
+  var fatias = [0, 1, 2, 3, 4, 5];
+%>
+<section class="abertura" data-abertura aria-labelledby="abertura-titulo">
+  <div class="abre-palco">
+    <div class="abre-mundo" aria-hidden="true">
+      <img class="abre-camada ceu" src="/img/abertura/ceu-1920.webp" srcset="/img/abertura/ceu-1080.webp 1080w, /img/abertura/ceu-1920.webp 1920w" sizes="(max-width: 760px) 40vh, max(100vw, 178vh)" alt="" fetchpriority="high" />
+      <img class="abre-sol" src="/img/abertura/sol.webp" alt="" />
+      <img class="abre-camada mata1" src="/img/abertura/mata-1-1920.webp" srcset="/img/abertura/mata-1-1080.webp 1080w, /img/abertura/mata-1-1920.webp 1920w" sizes="(max-width: 760px) 40vh, max(100vw, 178vh)" alt="" />
+      <img class="abre-camada rio" src="/img/abertura/rio-1920.webp" srcset="/img/abertura/rio-1080.webp 1080w, /img/abertura/rio-1920.webp 1920w" sizes="(max-width: 760px) 40vh, max(100vw, 178vh)" alt="" />
+      <img class="abre-camada mata2" src="/img/abertura/mata-2-1920.webp" srcset="/img/abertura/mata-2-1080.webp 1080w, /img/abertura/mata-2-1920.webp 1920w" sizes="(max-width: 760px) 40vh, max(100vw, 178vh)" alt="" />
+      <img class="abre-camada mata3" src="/img/abertura/mata-3-1920.webp" srcset="/img/abertura/mata-3-1080.webp 1080w, /img/abertura/mata-3-1920.webp 1920w" sizes="(max-width: 760px) 40vh, max(100vw, 178vh)" alt="" />
+    </div>
+    <div class="abre-sombra" aria-hidden="true"></div>
+
+    <div class="abre-cena" aria-hidden="true">
+      <div class="abre-giro">
+        <div class="aparelho cozinha">
+          <% fatias.forEach(function (i) { %><i style="--f:<%= i %>"></i><% }) %>
+          <img src="/img/abertura/cozinha.webp" alt="" width="760" height="475" />
+        </div>
+        <div class="aparelho caixa">
+          <b class="pe"></b><b class="base"></b>
+          <% fatias.forEach(function (i) { %><i style="--f:<%= i %>"></i><% }) %>
+          <img src="/img/abertura/pdv.webp" alt="" width="1200" height="750" />
+        </div>
+        <div class="aparelho celular">
+          <% fatias.forEach(function (i) { %><i style="--f:<%= i %>"></i><% }) %>
+          <img src="/img/abertura/garcom.webp" alt="" width="420" height="863" />
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap abre-texto">
+      <h1 id="abertura-titulo">A loja não para quando a internet para.</h1>
+      <p>Caixa, estoque, mesas e financeiro no mesmo sistema. Feito no Norte, para o comércio do Brasil inteiro.</p>
+      <div class="abre-acoes">
+        <a class="btn" href="<%= downloadUrl %>">Baixar grátis</a>
+        <a class="abre-link" href="/videos">Ver funcionando</a>
+      </div>
+    </div>
+
+    <p class="abre-prova">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2-1.5M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/></svg>
+      <span>Procure este sinal no topo da tela. A internet caiu e a venda seguiu.</span>
+    </p>
+  </div>
+</section>
+<script defer src="/js/abertura.js"></script>
