@@ -458,7 +458,7 @@ export const comandasController = {
     const paraViagem = req.body?.paraViagem === true || req.body?.paraViagem === 1;
     const result = setItemTakeaway(req, Number(req.params.id), Number(req.params.itemId), paraViagem);
     if (!result.ok) { res.status(400).json(result); return; }
-    res.json({ ok: true, paraViagem });
+    res.json({ ok: true, paraViagem, kitchen: result.kitchen });
   },
 
   enviarCozinhaAction(req: Request, res: Response) {

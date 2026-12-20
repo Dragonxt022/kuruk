@@ -133,7 +133,9 @@ async function main(): Promise<void> {
     reporter.check('alergia em destaque na cozinha', true);
     await snap(page, SHOTS, 'cozinha');
     db.prepare("UPDATE kitchen_ticket_items SET status = 'preparo' WHERE comanda_item_id = ?").run(i1);
-    reporter.check('em preparo, a tela é avisada', (await muda('Sem sal')) === 'ja_em_producao' && ticket().notes === 'Alergia a ovo');
+    reporter.check('em preparo, a mudança ainda chega', (await muda('Sem sal')) === 'atualizado' && ticket().notes === 'Sem sal');
+    db.prepare("UPDATE kitchen_ticket_items SET status = 'pronto' WHERE comanda_item_id = ?").run(i1);
+    reporter.check('depois de pronto, a tela é avisada', (await muda('Sem ovo')) === 'ja_em_producao' && ticket().notes === 'Sem sal');
     await page.goto(`${base}/app/comandas/mesas/${c1}`, { waitUntil: 'load' });
     await page.locator('.ped-btn', { hasText: 'Obs.' }).first().click();
     await dlg.locator('.obs-alerta').waitFor({ state: 'visible' });

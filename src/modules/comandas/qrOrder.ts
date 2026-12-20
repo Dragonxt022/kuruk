@@ -11,6 +11,9 @@ import { openComanda, addItem, sendToKitchen, voidItem } from './comandas';
 import { comandaRepository, comandaItemRepository } from './repositories/ComandaRepository';
 import { storeTableRepository } from './repositories/StoreTableRepository';
 import { notifyTableEvents } from './tableEvents';
+import { getService, hasService } from '../../core/services/registry';
+import type { FoodserviceKitchenService } from '../foodservice/setup';
+import type { KitchenItemSync } from '../foodservice/kitchen';
 
 /**
  * Pedido feito pelo cliente no QR da mesa.
@@ -476,7 +479,7 @@ export function setItemTakeaway(
   comandaId: number,
   itemId: number,
   paraViagem: boolean,
-): { ok: true } | { ok: false; error: string } {
+): { ok: true; kitchen: KitchenItemSync } | { ok: false; error: string } {
   const comanda = comandaRepository.findOpen(comandaId);
   if (!comanda) return { ok: false, error: 'Comanda não encontrada.' };
   const item = comandaItemRepository.findInComanda(itemId, comandaId) as
@@ -496,5 +499,13 @@ export function setItemTakeaway(
   }
   audit(req, 'editar_viagem_item_comanda', 'comanda_item', itemId, null, { paraViagem });
   notifyTableEvents();
-  return { ok: true };
+  let kitchen: KitchenItemSync = 'nao_enviado';
+  try {
+    if (hasService('foodservice.kitchen')) {
+      const baseId = item.line_group_uuid ? comandaItemRepository.lineGroupBaseId(comandaId, item.line_group_uuid) : null;
+      kitchen = getService<FoodserviceKitchenService>('foodservice.kitchen')
+        .syncTicketItem(req, baseId ?? itemId, { para_viagem: paraViagem ? 1 : 0 });
+    }
+  } catch { /* best-effort: a marca já ficou salva na comanda */ }
+  return { ok: true, kitchen };
 }

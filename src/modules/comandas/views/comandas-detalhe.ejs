@@ -240,11 +240,11 @@
     </dialog>
 
     <!-- Dialog Dividir -->
-    <dialog x-ref="splitDlg" class="dialog-fixed">
+    <dialog x-ref="splitDlg" class="dialog-fixed dialog-auto">
       <h1>Dividir comanda</h1>
       <div class="dialog-body">
         <p class="dialog-text">Selecione os itens que vão para uma nova comanda:</p>
-        <p class="hint mt-0">Itens com complementos são selecionados junto com o principal.</p>
+        <p class="muted text-sm mt-0">Itens com complementos são selecionados junto com o principal.</p>
         <template x-for="(item, idx) in items" :key="item.id">
           <label class="split-item" :class="{ 'split-item-complement': isComplement(idx) }">
             <input type="checkbox" :checked="splitItemIds.includes(Number(item.id))" @change="toggleSplitItem(item)" />
@@ -267,7 +267,7 @@
     </dialog>
 
     <!-- Dialog Unir -->
-    <dialog x-ref="mergeDlg" class="dialog-fixed">
+    <dialog x-ref="mergeDlg" class="dialog-fixed dialog-auto">
       <h1>Unir comanda</h1>
       <div class="dialog-body">
         <p class="dialog-text">Escolha a comanda que será unida a esta:</p>
@@ -317,9 +317,9 @@
     <dialog x-ref="notesDlg">
       <h1>Observação do item</h1>
       <p class="muted dialog-text" x-text="notesItemName"></p>
-      <%# Já em produção: o texto salvo aqui NÃO chega mais à tela da cozinha. %>
+      <%# Já pronto: o texto salvo aqui NÃO chega mais à tela da cozinha. %>
       <p class="obs-alerta" role="alert" x-show="obsEmProducao" x-cloak>
-        A cozinha já começou este item. Salve aqui e avise o cozinheiro pessoalmente.
+        A cozinha já terminou este item. Salve aqui e avise o cozinheiro pessoalmente.
       </p>
       <%# "3 hambúrgueres, 1 sem cebola": a parte escolhida entra na observação como "1x …". %>
       <div class="obs-escopo" role="group" aria-label="Para quantos vale" x-show="obsOpcoesQtd().length" x-cloak>
@@ -354,7 +354,7 @@
                 placeholder="Ou escreva aqui…"></textarea>
       <%# Observação vai para a cozinha em DESTAQUE vermelho no painel — vale caprichar. %>
       <p class="muted text-sm obs-help" x-show="!obsEmProducao">Essa observação aparece em destaque no painel da cozinha.</p>
-      <div class="toolbar" style="justify-content:flex-end;gap:.5rem;margin-top:.75rem">
+      <div class="toolbar dialog-toolbar" style="justify-content:flex-end;gap:.5rem;margin-top:.75rem">
         <button type="button" class="btn secondary" @click="$refs.notesDlg.close()">Cancelar</button>
         <button type="button" class="btn" :disabled="salvandoObs" @click="salvarObs()"
                 x-text="salvandoObs ? 'Salvando…' : 'Salvar observação'"></button>
@@ -373,7 +373,7 @@
             </div>
             <div class="error text-sm" x-show="complementDlg.errors[g.group_id]" x-text="complementDlg.errors[g.group_id]"></div>
             <template x-for="item in (typeof g.items === 'string' ? [] : g.items)" :key="item.id">
-              <label style="display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border-light)">
+              <label class="complemento-opcao" style="display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border-light)">
                 <input type="checkbox" :checked="complementDlg.selections[g.group_id]?.some(s=>s.product_id===item.product_id)" @change="toggleComplement(g.group_id, item)" />
                 <span style="flex:1" x-text="item.product_name"></span>
                 <span style="white-space:nowrap;font-weight:600" x-text="brl(item.price_override_cents!=null ? item.price_override_cents : item.price_cents)"></span>
@@ -415,7 +415,7 @@
         <span class="qty-dlg-unit" x-text="qtyDlg.unit || 'un'"></span>
       </div>
       <p class="muted text-xs qty-dlg-hint"
-         x-text="(qtyDlg.fractional ? 'Aceita vírgula ou ponto — ex.: 0,240' : 'Esta unidade só aceita quantidade inteira.') + ' · Enter salva'"></p>
+         x-text="(qtyDlg.fractional ? 'Aceita vírgula ou ponto — ex.: 0,240' : 'Esta unidade só aceita quantidade inteira.')"></p>
       <div class="qty-dlg-error" x-text="qtyDlg.error"></div>
       <div class="qty-keypad">
         <button type="button" @click="qtyKey('7')">7</button>
@@ -450,7 +450,7 @@
       <p class="muted text-sm browse-hint">Toque em quantos produtos quiser — o modal continua aberto. Toque em <strong>Concluir</strong> quando terminar.</p>
       <input type="text" x-ref="browseInput" x-model="browseQ"
              @input.debounce.250ms="searchBrowse()"
-             placeholder="Buscar por nome, código de barras ou SKU…" />
+             placeholder="Buscar por nome ou código…" />
       <div class="browse-cats" x-show="browseCategories.length">
         <button type="button" class="browse-cat-chip"
                 :class="{ active: !browseCategoryId }"
@@ -717,6 +717,13 @@
     .browse-dlg .prod-list { max-height: none; overflow: visible; margin-top: .5rem; }
     .browse-dlg .prod-list-item.is-added { border-color: transparent; border-bottom-color: var(--border-light); background: var(--success-bg); }
     .browse-dlg .prod-list-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+    /* Celular: com o "✓ 1" e o − na linha, a miniatura dá lugar ao nome do produto. */
+    @media (max-width: 480px) {
+      .browse-dlg .prod-list-item.is-added .prod-list-thumb { display: none; }
+      .browse-dlg .prod-list-item.is-added { grid-template-columns: minmax(0, 1fr) auto; }
+      .browse-dlg .prod-list-right { gap: .35rem; }
+      .prod-list-right .prod-price { min-width: 0; }
+    }
     .obs-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 .2rem; max-width: 460px; }
     .obs-chip {
       min-height: 44px; padding: .4rem .9rem; border-radius: 999px; cursor: pointer;
@@ -968,10 +975,12 @@
       .ped-actions { grid-template-columns: 1fr 1fr; grid-template-areas: "qty del" "obs via"; row-gap: .55rem; }
       .ped-actions > .ped-del { justify-self: end; }
       .ped-btn { min-height: 46px; }
-      .comanda-header h1 { font-size: 1.5rem; }
+      .comanda-header { gap: .6rem; margin-bottom: .75rem; }
+      .comanda-header h1 { font-size: 1.3rem; margin: 0; }
+      .browse-hint { display: none; }
       /* Ações secundárias do cabeçalho: grade de 4, ícone + rótulo curto. */
       .header-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; width: 100%; }
-      .header-actions .btn { width: auto; height: 56px; flex-direction: column; gap: .15rem; padding: .3rem .1rem; font-size: .72rem; font-weight: 600; }
+      .header-actions .btn { width: auto; height: 42px; gap: .35rem; padding: 0 .2rem; font-size: .8rem; font-weight: 600; }
       .header-actions .btn .btn-label { display: block; }
       .header-actions .btn svg { margin: 0; }
     }
@@ -1003,28 +1012,25 @@
       min-width: 24px; height: 24px; padding: 0 .4rem; border-radius: 999px; display: inline-grid; place-items: center;
       background: #fff; color: var(--primary); font-size: .85rem; font-weight: 800; font-variant-numeric: tabular-nums;
     }
-    @media (max-width: 720px) {
-      /* Celular: barra de largura total grudada acima da navegação, 3 alvos grandes lado a lado,
-         ícone em cima e rótulo embaixo (cabe em 360 px sem cortar). */
+    @media (max-width: 1180px), (hover: none) {
+      /* Celular e tablet: barra de largura total na base. A pílula lateral cobria os botões dos
+         itens e o total da conta no tablet. Flex: com um botão só (comanda vazia) ele ocupa tudo. */
       .waiter-dock {
-        left: 0; right: 0; bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom));
-        width: auto; display: grid; grid-template-columns: 1fr 1.45fr 1.2fr; gap: .5rem; padding: .6rem .7rem;
+        left: 0; right: 0; bottom: 0;
+        width: auto; flex-flow: row wrap; gap: .5rem; padding: .6rem .7rem calc(.6rem + env(safe-area-inset-bottom));
         background: color-mix(in srgb, var(--surface) 94%, transparent);
         backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
         border-top: 1px solid var(--border-light); box-shadow: 0 -6px 18px rgba(0,0,0,.08);
       }
-      .dock-btn { flex-direction: column; gap: .1rem; height: 58px; padding: 0 .3rem; border-radius: 14px; font-size: .78rem; box-shadow: none; min-width: 0; }
+      .dock-btn { flex: 1 1 0; flex-direction: column; gap: .1rem; height: 58px; padding: 0 .3rem; border-radius: 14px; font-size: .78rem; box-shadow: none; min-width: 0; }
       .dock-btn span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
       .dock-btn svg { width: 20px; height: 20px; }
       .dock-badge { position: absolute; top: 4px; right: 6px; min-width: 22px; height: 22px; font-size: .78rem; background: var(--danger, #dc2626); color: #fff; }
       .dock-btn.is-primary .dock-badge { background: #fff; color: var(--primary); }
+      .dock-btn.dock-kitchen { flex-grow: 1.4; }
       .dock-spacer { height: 8rem; }
-      /* O botão de suporte sobe junto para não ficar escondido atrás da barra. */
-      body:has(.waiter-dock:not([style*='display: none'])) .fab {
-        bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 5rem);
-      }
     }
-    /* Total da conta sempre à vista (só celular; no tablet/desktop o painel já mostra). */
+    /* Total da conta sempre à vista (celular e tablet; no desktop o painel já mostra). */
     .dock-total { display: none; }
     .comanda-cancel-zone { display: flex; justify-content: center; margin-top: 1.2rem; }
     .comanda-cancel-link {
@@ -1035,21 +1041,43 @@
     .comanda-cancel-link:hover { color: var(--danger-text); }
     /* Selo da cozinha legível de relance: âmbar forte quando falta enviar. */
     .ped.is-pending .kitchen-tag:not(.sent) { background: var(--warning-bg); color: var(--warning-text); font-weight: 800; }
-    @media (max-width: 720px) {
+    @media (max-width: 1180px), (hover: none) {
       .dock-total {
-        grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: .4rem;
+        flex: 1 1 100%; display: flex; align-items: baseline; justify-content: center; gap: .4rem;
         font-size: .82rem; color: var(--text-secondary); margin-top: -.1rem;
       }
       .dock-total strong { font-size: 1.1rem; color: var(--primary); font-variant-numeric: tabular-nums; }
       .dock-total-sep { opacity: .5; }
       .dock-spacer { height: 10rem; }
+    }
+    /* Tablet: total à esquerda e os botões na mesma linha, com ícone ao lado do texto. */
+    @media (min-width: 721px) and (max-width: 1180px), (min-width: 721px) and (hover: none) {
+      .waiter-dock { flex-wrap: nowrap; align-items: center; justify-content: flex-end; padding-right: max(1.2rem, calc((100vw - 1100px) / 2)); padding-left: max(1.2rem, calc((100vw - 1100px) / 2)); }
+      .dock-total { flex: 1 1 auto; justify-content: flex-start; margin: 0; white-space: nowrap; }
+      .dock-total strong { font-size: 1.35rem; }
+      .dock-btn, .dock-btn.dock-kitchen { flex: 0 1 auto; flex-direction: row; gap: .5rem; height: 54px; padding: 0 1.2rem; font-size: .95rem; }
+      .dock-badge { position: static; }
+      .dock-spacer { height: 5.5rem; }
+    }
+    /* Tablet em pé: a contagem de itens sai para os três botões caberem com o nome inteiro. */
+    @media (min-width: 721px) and (max-width: 960px) {
+      .waiter-dock { gap: .5rem; padding-right: .9rem; padding-left: .9rem; }
+      .dock-total > span { display: none; }
+      .dock-total strong { font-size: 1.25rem; }
+      .dock-btn, .dock-btn.dock-kitchen { flex: none; padding: 0 .85rem; font-size: .9rem; }
+    }
+    @media (max-width: 900px), (hover: none) {
+      .icon-btn.ped-del { width: 42px; height: 42px; }
+      .complemento-opcao { min-height: 46px; }
+      .complemento-opcao input { width: 22px; height: 22px; flex: none; }
+      .complemento-opcao .qty-btn { width: 40px !important; height: 40px !important; }
+    }
+    @media (max-width: 720px) {
       /* Item compacto: quantidade, observação, viagem e lixeira numa fileira só (ícones). */
       .ped-actions { grid-template-columns: auto auto auto 1fr; grid-template-areas: "qty obs via del"; column-gap: .4rem; margin-top: .5rem; padding-top: .5rem; }
       .ped-btn { min-height: 44px; width: 44px; padding: 0; }
       .ped-btn span { display: none; }
       .ped-actions > .ped-del { justify-self: end; }
-      /* O balão de suporte cobria a lixeira dos itens: nesta tela fica só no menu Mais. */
-      body:has(.waiter-dock:not([style*='display: none'])) .fab { display: none; }
     }
 
     /* ═══ Tabela de pedidos (substitui os cartões) ═══ */
@@ -1092,8 +1120,8 @@
     /* O app dá min-width 540px a toda tabela com data-cards=off dentro de .table-scroll. */
     .table-scroll > table.ped-table[data-cards='off'] { min-width: 0; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    @media (max-width: 720px) {
-      /* Celular: cada pedido vira uma grade — nome e valor em cima; quantidade e ações embaixo. */
+    @media (max-width: 900px) {
+      /* Celular e tablet em pé: cada pedido vira uma grade — nome e valor em cima; quantidade e ações embaixo. */
       .ped-table, .ped-table tbody { display: block; }
       .ped-table thead { display: none; }
       /* Fileira 1: nome + valor. Fileira 2: quantidade + ações (quebra sozinha se faltar largura). */
@@ -1111,19 +1139,19 @@
       .pt-act .ped-btn { width: auto; min-height: 44px; padding: 0 .65rem; font-size: .8rem; }
       .pt-act .ped-btn svg { display: none; }
       .pt-act .ped-btn span { display: inline; max-width: none; }
-      .pt-qty .qty-btn { width: 34px; height: 42px; }
-      .pt-qty .qty-open-btn { min-width: 30px; }
+      .pt-qty .qty-btn { width: 36px; height: 42px; }
+      .pt-qty .qty-open-btn { min-width: 34px; }
       .pt-act { gap: .25rem; }
       .pt-act .ped-btn { min-height: 42px; padding: 0 .45rem; font-size: .76rem; }
       .ped-comps-row { display: block; background: var(--surface-hover); border-bottom: 1px solid var(--border-light); }
       .ped-comps-row td { display: block; padding: .4rem .75rem .5rem 1.1rem; border: 0; }
     }
 
-    /* Tablet/desktop: UM bloco só (botões colados, divididos por linha fina). Abre com texto e,
+    /* Desktop: UM bloco só (botões colados, divididos por linha fina). Abre com texto e,
        passados ~2 s, encolhe para uma pílula só de ícones; volta ao passar o mouse. */
-    @media (min-width: 721px) {
+    @media (min-width: 1181px) and (hover: hover) {
       .waiter-dock {
-        gap: 0; width: 216px; overflow: hidden; border-radius: 28px;
+        gap: 0; width: 240px; overflow: hidden; border-radius: 28px;
         background: var(--surface); border: 1.5px solid var(--border);
         box-shadow: 0 8px 24px rgba(0,0,0,.16);
         transition: width .35s ease;
@@ -1483,6 +1511,9 @@
                 i.para_viagem = target ? 1 : 0;
               }
             });
+            if (d.kitchen === 'ja_em_producao') {
+              showToast('A cozinha já terminou este item: avise o cozinheiro.', 'warning');
+            }
           } catch {
             showToast('Sem conexão com o servidor local.', 'error');
           }
@@ -1912,7 +1943,9 @@
             const { kitchen } = await r.json().catch(() => ({}));
             await this.load();
             if (kitchen === 'ja_em_producao') {
-              showToast('A cozinha já começou este item com a quantidade antiga: avise o cozinheiro.', 'warning');
+              showToast('A cozinha já terminou este item com o pedido antigo: avise o cozinheiro.', 'warning');
+            } else if (kitchen === 'atualizado') {
+              showToast('Quantidade atualizada na tela da cozinha.', 'success');
             }
             return true;
           }
@@ -2005,7 +2038,7 @@
           this.notesProductId = item.product_id;
           this.notesItemQty = item.qty;
           this.obsQtd = 0;
-          this.obsEmProducao = !!item.kitchen_sent && !!item.kitchen_status && item.kitchen_status !== 'pendente';
+          this.obsEmProducao = !!item.kitchen_sent && ['pronto', 'entregue'].includes(item.kitchen_status);
           this.notesItemName = this.fmtQty(item.qty) + 'x ' + item.product_name;
           this.notesDraft = item.notes || '';
           this.$refs.notesDlg.showModal();
@@ -2032,7 +2065,7 @@
             await this.load();
             void this.carregarObs([this.notesProductId]);
             if (kitchen === 'ja_em_producao') {
-              showToast('Salvo na comanda, mas a cozinha já começou este item: avise o cozinheiro.', 'warning');
+              showToast('Salvo na comanda, mas a cozinha já terminou este item: avise o cozinheiro.', 'warning');
               return;
             }
             if (tinhaObs && kitchen === 'atualizado') {

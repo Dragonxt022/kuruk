@@ -638,14 +638,14 @@ export function adoptSaleDraft(draftId: number, saleId: number): number {
 }
 
 /**
- * Item da comanda foi anulado: remove o item correspondente do ticket se ele ainda
- * não entrou em produção ('pendente'). Se o ticket ficar sem nenhum item ativo,
- * o próprio ticket é cancelado via recalc.
+ * Item da comanda foi anulado: sai do ticket se a cozinha ainda não terminou ('pendente'
+ * ou 'preparo'). Não some em silêncio: o painel mostra a faixa "Retirado do pedido" até
+ * alguém confirmar. Se o ticket ficar sem nenhum item ativo, é cancelado via recalc.
  */
 export function voidComandaItem(req: Request, comandaItemId: number): void {
   for (const link of linkedTicketItems(comandaItemId)) {
-    // Já em preparo: o que saiu pra produção não desaparece da tela da cozinha silenciosamente.
-    if (link.status !== 'pendente') continue;
+    // Já pronto: está no balcão esperando, alguém precisa decidir o destino.
+    if (!aindaEmProducao(link.status)) continue;
     kitchenTicketItemRepository.softDelete(link.id);
     audit(req, 'anular_item_cozinha', 'kitchen_ticket_item', link.id, null, { comandaItemId });
     recalcTicketStatus(req, link.ticket_id);
@@ -667,10 +667,15 @@ function linkedTicketItems(comandaItemId: number): { id: number; ticket_id: numb
   ) as { id: number; ticket_id: number; status: string; perUnit: number }[];
 }
 
+/** Antes de ficar pronto, a cozinha ainda consegue atender uma alteração do garçom. */
+function aindaEmProducao(status: string): boolean {
+  return status === 'pendente' || status === 'preparo';
+}
+
 /**
- * A observação de um item de comanda foi editada DEPOIS do envio: espelha no item do
- * ticket enquanto ele ainda está 'pendente' (não foi pra produção). Depois disso o
- * item já está na frente da cozinha — a mudança fica registrada só na comanda.
+ * O pedido foi alterado na comanda DEPOIS do envio: espelha no item do ticket enquanto
+ * ele não ficou pronto. O painel da cozinha destaca a linha e toca um som a cada mudança.
+ * Depois de pronto, a mudança fica registrada só na comanda.
  *
  * Devolve o que aconteceu para a tela do garçom não prometer o que a cozinha não viu.
  */
@@ -680,21 +685,33 @@ export function syncItemNotes(req: Request, comandaItemId: number, notes: string
   return syncTicketItem(req, comandaItemId, { notes });
 }
 
-/** Quantidade ou complementos mudaram depois do envio: mesma regra da observação. */
+/** Quantidade, complementos ou "viagem" mudaram depois do envio. */
 export function syncTicketItem(
   req: Request,
   comandaItemId: number,
-  changes: { notes?: string | null; qty?: number; complements?: string | null },
+  changes: { notes?: string | null; qty?: number; complements?: string | null; para_viagem?: number },
 ): KitchenItemSync {
   const links = linkedTicketItems(comandaItemId);
   if (!links.length) return 'nao_enviado';
   for (const link of links) {
-    if (link.status !== 'pendente') continue;
+    if (!aindaEmProducao(link.status)) continue;
     const patch = changes.qty === undefined ? changes : { ...changes, qty: changes.qty * link.perUnit };
     kitchenTicketItemRepository.update(link.id, patch);
     audit(req, 'editar_item_cozinha', 'kitchen_ticket_item', link.id, null, { comandaItemId, ...patch });
+    if (changes.para_viagem !== undefined) recalcServiceType(link.ticket_id);
   }
-  return links.some((l) => l.status !== 'pendente') ? 'ja_em_producao' : 'atualizado';
+  return links.some((l) => !aindaEmProducao(l.status)) ? 'ja_em_producao' : 'atualizado';
+}
+
+/** O selo do pedido segue os itens: só é "viagem" quando todos são. Entrega não muda. */
+function recalcServiceType(ticketId: number): void {
+  kitchenTicketRepository.rawRun(
+    `UPDATE kitchen_tickets SET updated_at = datetime('now'), service_type = CASE WHEN EXISTS (
+        SELECT 1 FROM kitchen_ticket_items WHERE ticket_id = ? AND deleted_at IS NULL AND para_viagem = 0
+      ) THEN 'local' ELSE 'viagem' END
+      WHERE id = ? AND COALESCE(service_type, 'local') <> 'entrega'`,
+    ticketId, ticketId,
+  );
 }
 
 function recalcTicketStatus(

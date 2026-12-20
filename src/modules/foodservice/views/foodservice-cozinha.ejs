@@ -13,7 +13,7 @@
   <%- include('partials/nav', { user, page: '/app/foodservice/cozinha' }) %>
   <main x-data="cozinhaPage()">
     <div class="kds-head">
-      <h1>Painel de cozinha</h1>
+      <h1><span class="kds-h1-longo">Painel de cozinha</span><span class="kds-h1-curto">Cozinha</span></h1>
       <div class="toolbar kds-head-actions">
         <%# Som de novo pedido: LIGADO por padrão. A política de autoplay exige um toque
             antes, então o primeiro pointerdown na tela libera o áudio (unlockAudio).
@@ -88,6 +88,15 @@
         Confirmar todos
       </button>
     </div>
+
+    <%# Item retirado pelo garçom (ou pedido cancelado): o cartão some, então o aviso mora
+        aqui em cima e só sai quando a cozinha confirma. %>
+    <template x-for="r in retirados" :key="r.id">
+      <div class="kds-retirado" role="alert">
+        <span><strong x-text="'Retirado do pedido — ' + r.mesa + ': '"></strong><span x-text="r.texto"></span></span>
+        <button type="button" :aria-label="'Confirmar que vi: ' + r.texto" @click="dispensarRetirado(r.id)">Ok, vi</button>
+      </div>
+    </template>
 
     <%# Resumo da fila: números grandes, legíveis de longe, sem rolar as colunas. %>
     <div class="kds-summary" x-show="hasVisibleTickets()" x-cloak role="status">
@@ -183,7 +192,13 @@
                 </div>
                 <div class="kds-items">
                   <template x-for="item in (ticket.items || [])" :key="item.id">
-                    <div class="kds-item" :class="'kds-item-' + item.status">
+                    <div class="kds-item" :class="['kds-item-' + item.status, mudou[item.id] ? 'kds-item-mudou' : '']">
+                      <%# Garçom alterou o item depois do envio: fica até a cozinha confirmar. %>
+                      <div class="kds-mudou" x-show="mudou[item.id]" x-cloak role="status">
+                        <span class="kds-mudou-linhas" x-text="(mudou[item.id] || {}).texto"></span>
+                        <button type="button" :aria-label="'Confirmar que vi a mudança de ' + item.product_name"
+                                @click.stop="dispensarMudou(item.id)">Ok, vi</button>
+                      </div>
                       <div class="kds-item-qty" x-text="fmtQty(item.qty) + 'x'"></div>
                       <div class="kds-item-info">
                         <%# Toque no nome abre o detalhe ampliado: leitura de longe e
@@ -350,7 +365,7 @@
           de dias anteriores que ficaram sem finalizar. Deseja finalizar todos agora?
         </p>
         <p class="muted text-sm">Eles saem das colunas e ficam em "Entregues". Os pedidos de hoje não são alterados.</p>
-        <div class="toolbar kds-ontem-actions">
+        <div class="toolbar dialog-toolbar kds-ontem-actions">
           <button type="button" class="btn secondary" @click="$refs.ontemDlg.close()" :disabled="ontemBusy">Agora não</button>
           <button type="button" class="btn" @click="finalizarOntem()" :disabled="ontemBusy">
             <span x-text="ontemBusy ? 'Finalizando…' : 'Finalizar todos'"></span>
@@ -370,6 +385,8 @@
           </div>
           <div class="kds-item-dlg-content">
             <div class="kds-item-dlg-qty" x-text="fmtQty(resolveItemDetail().item.qty) + '×'"></div>
+            <p class="kds-item-dlg-mudou" x-show="mudou[resolveItemDetail().item.id]"
+               x-text="(mudou[resolveItemDetail().item.id] || {}).texto"></p>
             <h2 class="kds-item-dlg-name" x-text="limpar(resolveItemDetail().item.product_name)"></h2>
             <div class="kds-item-dlg-status">
               <span class="badge" :class="'kds-badge-' + resolveItemDetail().item.status"
@@ -412,6 +429,7 @@
     .kds-head-actions { flex-wrap: nowrap; gap: .4rem; margin: 0; }
     .kds-head-actions .btn { padding: .45rem .65rem; font-size: .8rem; gap: .35rem; min-height: 34px; }
     .kds-head-actions .btn svg { width: 15px; height: 15px; }
+    .kds-head-actions a.btn { display: inline-flex; align-items: center; justify-content: center; }
     @media (max-width: 1440px) {
       .kds-head-actions .kds-btn-label-wide { display: none; }
     }
@@ -577,7 +595,37 @@
     }
     .kds-mesa-trocada button { margin-left: auto; color: #fff; background: rgba(255,255,255,.2); border: 0; border-radius: 6px; padding: .15rem .5rem; font-weight: 700; cursor: pointer; }
     @keyframes kds-mesa-pulse { 50% { filter: brightness(1.35); } }
-    @media (prefers-reduced-motion: reduce) { .kds-mesa-trocada { animation: none; } }
+    /* Item alterado pelo garçom: a linha inteira muda de cor até o "Ok, vi". */
+    .kds-item.kds-item-mudou {
+      flex-wrap: wrap;
+      background: color-mix(in srgb, #f59e0b 30%, transparent);
+      box-shadow: inset 5px 0 0 #f59e0b;
+    }
+    .kds-item-mudou .kds-item-qty { background: #f59e0b; color: #1f1300; }
+    .kds-mudou {
+      flex: 1 0 100%; display: flex; align-items: center; gap: .5rem; padding: .3rem .6rem;
+      border-radius: 8px; font-size: .85rem; font-weight: 800; color: #1f1300; background: #f59e0b;
+      animation: kds-mesa-pulse 1.4s ease-in-out 3;
+    }
+    .kds-mudou button {
+      margin-left: auto; min-height: 40px; padding: .2rem .8rem; border: 0; border-radius: 8px;
+      font-weight: 800; color: #fff; background: #1f1300; cursor: pointer; white-space: nowrap;
+    }
+    .kds-mudou-linhas, .kds-item-dlg-mudou { white-space: pre-line; min-width: 0; overflow-wrap: anywhere; }
+    .kds-retirado {
+      flex: none; display: flex; align-items: center; gap: .75rem; margin: 0 0 .5rem; padding: .5rem .8rem;
+      border-radius: 12px; font-size: .95rem; color: #fff; background: #b91c1c;
+    }
+    .kds-retirado > span { min-width: 0; overflow-wrap: anywhere; }
+    .kds-retirado button {
+      margin-left: auto; flex: none; min-height: 44px; padding: .2rem 1rem; border: 0; border-radius: 10px;
+      font-weight: 800; color: #7f1d1d; background: #fff; cursor: pointer;
+    }
+    .kds-item-dlg-mudou {
+      flex: 1 0 100%; margin: .4rem 0; padding: .4rem .7rem; border-radius: 8px;
+      font-weight: 800; color: #1f1300; background: #f59e0b;
+    }
+    @media (prefers-reduced-motion: reduce) { .kds-mesa-trocada, .kds-mudou { animation: none; } }
     .kds-time.kds-late { color: var(--warning-text); font-weight: 700; }
     /* Cancelar pedido já recebido: ação destrutiva, discreta no cabeçalho para não
        competir com os botões de produção do rodapé. */
@@ -699,11 +747,7 @@
       margin: .9rem 0 .35rem; font-size: .78rem; text-transform: uppercase;
       letter-spacing: .06em; color: var(--text-muted);
     }
-    .som-list {
-      display: flex; flex-direction: column; gap: .4rem; margin: 0 0 .5rem;
-      min-width: min(420px, 80vw); max-height: min(28vh, 260px);
-      overflow-y: auto; padding-right: 2px;
-    }
+    .som-list { margin: 0 0 .5rem; }
     .som-option {
       display: flex; align-items: center; justify-content: space-between; gap: .5rem;
       border: 1.5px solid var(--border-light); border-radius: var(--radius);
@@ -935,6 +979,40 @@
       .kds-col:not(:has(.kds-card)) .kds-empty { height: auto; min-height: 0; padding: .2rem; font-size: .66rem; }
       .kds-col:has(.kds-card) { flex-grow: 8; }
     }
+    .kds-h1-curto { display: none; }
+    /* ─── Toque: o compacto acima continua valendo no desktop; com o dedo, 30px é pouco. ─── */
+    @media (hover: none), (max-width: 820px) {
+      .kds-head-actions .btn { width: 42px; min-height: 40px; padding: 0; justify-content: center; }
+      .kds-head-actions .btn svg { width: 18px; height: 18px; }
+      .kds-head-actions .kds-btn-label { display: none; }
+      /* Nome do produto inteiro (até 2 linhas): com reticências a cozinha precisava abrir o item. */
+      .kds-item-name-btn {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+        white-space: normal; overflow-wrap: anywhere;
+      }
+      .kds-item-name, .kds-item-name-btn { min-height: 24px; font-size: .88rem; line-height: 1.25; }
+      .kds-item { padding: .4rem .5rem; }
+      .kds-item-qty { min-width: 1.7rem; font-size: .85rem; }
+      .kds-item-complements, .kds-item-notes { font-size: .74rem; }
+      .kds-card-header { padding: .3rem .5rem; font-size: .8rem; }
+      .kds-source { font-size: .84rem; }
+      .kds-time { font-size: .7rem; }
+      .kds-item .btn.small, .kds-item-action { min-height: 40px; padding: .2rem .65rem; font-size: .8rem; }
+      .kds-item-back { width: 40px; min-height: 40px; padding: 0 !important; }
+      .kds-back-ticket, .kds-advance-ticket { min-height: 40px; font-size: .8rem; }
+      .kds-ack-btn { min-height: 38px; }
+      .kds-item-dlg-head .icon-btn { width: 42px; height: 42px; font-size: 1.5rem; }
+    }
+    @media (max-width: 640px) {
+      .kds-h1-longo { display: none; }
+      .kds-h1-curto { display: inline; }
+      /* As colunas já trazem a contagem: aqui em cima só fica o que não está nelas (atrasados). */
+      .kds-summary { margin: 0; }
+      .kds-sum { display: none; }
+      .kds-sum-late { display: inline-block; margin-bottom: .35rem; }
+      .kds-item-dlg-name { font-size: 1.6rem; }
+      .kds-item-dlg-body { padding-bottom: calc(1.1rem + env(safe-area-inset-bottom)); }
+    }
     dialog.kds-ontem-dlg {
       width: min(440px, calc(100vw - 2rem)); border-radius: 18px; padding: 0;
       border: 1px solid var(--border-light); background: var(--surface); color: var(--text);
@@ -1013,6 +1091,14 @@
         // Pedido que trocou de mesa desde que o painel abriu: id do ticket → { de }.
         // Fica em destaque até a cozinha tocar em "Ok, vi" (ou o pedido avançar de etapa).
         mesaTrocada: {},
+        // Item alterado depois do envio: id do item → valores que a cozinha conhecia
+        // ({ era: { qty, notes, complements, viagem }, texto }). E itens retirados.
+        // Ficam no aparelho (localStorage) para recarregar a página não apagar o aviso
+        // nem deixar passar o que mudou com o painel fechado.
+        mudou: {},
+        retirados: [],
+        vistos: null,
+        audioMudanca: null,
         /**
          * Texto digitado pelo garcom/cliente (observacao, complemento, nome) pode chegar com
          * lixo: caractere de substituicao, controles, espacos invisiveis e emoji/simbolos que
@@ -1032,6 +1118,100 @@
         dispensarMesaTrocada(id) {
           const { [id]: _removido, ...resto } = this.mesaTrocada;
           this.mesaTrocada = resto;
+        },
+        /** Uma linha por campo alterado. `era` = o que a cozinha conhecia. */
+        textoMudou(era, agora) {
+          const t = [];
+          if ('qty' in era) t.push('Mudou de ' + window.fmtQty(era.qty) + ' para ' + window.fmtQty(agora.qty));
+          if ('notes' in era) {
+            t.push(!agora.notes ? 'Observação retirada: ' + era.notes
+              : era.notes ? 'Observação mudou. Era: ' + era.notes : 'Observação nova');
+          }
+          if ('complements' in era) t.push('Acompanhamento mudou. Era: ' + (era.complements || 'nenhum'));
+          if ('viagem' in era) t.push(agora.viagem ? 'Agora é para viagem' : 'Agora é para consumir aqui');
+          return t.join('\n');
+        },
+        dispensarMudou(id) {
+          const { [id]: _visto, ...resto } = this.mudou;
+          this.mudou = resto;
+          this.salvarVistos();
+        },
+        dispensarRetirado(id) {
+          this.retirados = this.retirados.filter((r) => r.id !== id);
+          this.salvarVistos();
+        },
+        salvarVistos() {
+          try {
+            localStorage.setItem('kds-vistos', JSON.stringify({ vistos: this.vistos, mudou: this.mudou, retirados: this.retirados }));
+          } catch { /* sem armazenamento o aviso continua valendo nesta página */ }
+        },
+        /** Compara os itens com os últimos vistos neste painel; avisa com cor e som. */
+        checarMudancas(todos) {
+          if (!this.vistos) {
+            let salvo = null;
+            try { salvo = JSON.parse(localStorage.getItem('kds-vistos') || 'null'); } catch { /* começa do zero */ }
+            this.vistos = (salvo && salvo.vistos) || {};
+            this.mudou = (salvo && salvo.mudou) || {};
+            this.retirados = (salvo && salvo.retirados) || [];
+          }
+          const vistos = {};
+          const mudou = {};
+          const avisos = [];
+          const presentes = new Set();
+          const statusTicket = new Map(todos.map((t) => [t.id, t.status]));
+          for (const t of todos) {
+            if (t.status === 'cancelado') continue;
+            for (const item of t.items || []) {
+              presentes.add(String(item.id));
+              if (item.status === 'entregue') continue;
+              const agora = {
+                qty: Number(item.qty), notes: this.limpar(item.notes),
+                complements: this.limpar(item.complements), viagem: !!item.para_viagem,
+              };
+              const nome = this.limpar(item.product_name);
+              const mesa = this.ticketLabel(t);
+              vistos[item.id] = { ...agora, status: item.status, ticket: t.id, nome, mesa };
+              const antes = this.vistos[item.id];
+              if (!antes) continue;
+              const campos = Object.keys(agora).filter((k) => antes[k] !== agora[k]);
+              // Mudar o item de etapa também conta como "vi" o que já estava avisado.
+              const era = antes.status === item.status || campos.length ? { ...((this.mudou[item.id] || {}).era || {}) } : {};
+              // Duas mudanças sem confirmar: vale a partir do que a cozinha conhecia.
+              for (const k of campos) if (!(k in era)) era[k] = antes[k];
+              for (const k of Object.keys(era)) if (era[k] === agora[k]) delete era[k];
+              if (Object.keys(era).length) mudou[item.id] = { era, texto: this.textoMudou(era, agora) };
+              if (campos.length) avisos.push(mesa + ': ' + nome + ' foi alterado');
+            }
+          }
+          // Sumiu de um pedido que continua aberto, ou o pedido inteiro foi cancelado.
+          const saiu = {};
+          for (const [id, v] of Object.entries(this.vistos)) {
+            const status = statusTicket.get(v.ticket);
+            if (presentes.has(id) || !status || status === 'entregue') continue;
+            const grupo = saiu[v.ticket] || (saiu[v.ticket] = { mesa: v.mesa, itens: [], cancelado: status === 'cancelado' });
+            grupo.itens.push(window.fmtQty(v.qty) + 'x ' + v.nome + (v.status === 'preparo' ? ' (já em preparo)' : ''));
+          }
+          const novos = Object.entries(saiu).map(([ticket, g]) => ({ id: ticket + '-' + Date.now(), mesa: g.mesa, texto: g.itens.join(', ') }));
+          this.vistos = vistos;
+          this.mudou = mudou;
+          if (novos.length) this.retirados = [...this.retirados, ...novos];
+          this.salvarVistos();
+          // Pedido inteiro cancelado já tem som e aviso próprios no load().
+          const itensRetirados = Object.values(saiu).filter((g) => !g.cancelado);
+          for (const g of itensRetirados) avisos.push(g.mesa + ': retirado ' + g.itens.join(', '));
+          if (!avisos.length) return;
+          if (itensRetirados.length) this.playSomCancel();
+          else this.playFile('audioMudanca', this.somMudanca(), this.somAtivo);
+          showToast(avisos.join('; ') + '.', 'warning');
+          if (document.hidden && window.KurukReadyAlerts && window.KurukReadyAlerts.notify) {
+            window.KurukReadyAlerts.notify('Pedido alterado na cozinha', avisos.join('; '),
+              '/app/foodservice/cozinha', 'kuruk-mudou-' + Date.now());
+          }
+        },
+        /** Som só da mudança: nunca igual ao de pedido novo nem ao de cancelamento. */
+        somMudanca() {
+          const usados = [this.somArquivo, this.somCancelArquivo];
+          return ['pedido5.mp3', 'pedido4.mp3', 'pedido3.mp3'].find((f) => !usados.includes(f));
         },
         /** Pedido em aberto cuja data (relógio local) é anterior a hoje. */
         isFromPreviousDay(ticket) {
@@ -1301,6 +1481,7 @@
               showToast('Atenção: ' + idsTrocados.map((id) => trocas[id].de + ' para ' + trocas[id].para).join('; ') + '.', 'info');
             }
             this.knownIds = ids;
+            this.checarMudancas(all);
             this.setTickets(visiveis);
             // Depois de atualizar a lista: liga/desliga/retoma o loop conforme haja
             // pedido sem confirmação. Também serve de retry quando o navegador bloqueou
@@ -1412,6 +1593,7 @@
         },
         unlockAudio() {
           if (this.somAtivo) this.unlockFile('audio', this.somArquivo);
+          if (this.somAtivo) this.unlockFile('audioMudanca', this.somMudanca());
           if (this.somCancelAtivo) this.unlockFile('audioCancel', this.somCancelArquivo);
           // O toque que libera o áudio também é a chance de começar o alarme que estava
           // bloqueado pelo navegador.
