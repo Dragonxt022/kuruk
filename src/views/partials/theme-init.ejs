@@ -251,7 +251,7 @@ window.addEventListener('appinstalled', function () {
   window.dispatchEvent(new Event('kuruk-app-installed'));
 });
 
-// PWA: apenas em contexto seguro. Em http:// na rede local o Chrome/Android não
+// PWA: apenas em contexto seguro (em http:// quem cobre a queda é /js/sem-conexao.js). Em http:// na rede local o Chrome/Android não
 // registra service worker — e é exatamente por isso que o diálogo oferece "tela cheia".
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', function () {
@@ -259,3 +259,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   });
 }
 </script>
+<script nonce="<%= cspNonce %>" src="/js/sem-conexao.js" defer></script>

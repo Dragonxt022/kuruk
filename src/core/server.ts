@@ -372,6 +372,11 @@ export async function createServer(): Promise<KurukServer> {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, name: 'kuruk', ts: new Date().toISOString() });
   });
+  // Tela "Sem conexão com o caixa": os aparelhos baixam e guardam (public/sw.js e
+  // public/js/sem-conexao.js). Não tem dado da loja, por isso fica antes do login.
+  app.get('/offline.html', (_req, res) => {
+    res.render('erro', { tipo: 'offline' });
+  });
   app.use(activationRoutes);
   app.use(requireActivation);
 
@@ -531,12 +536,25 @@ export async function createServer(): Promise<KurukServer> {
   startSessionPurgeScheduler();
   startAuditRetentionScheduler();
 
+  // Endereço que não existe: página em português em vez do "Cannot GET" do Express.
+  app.use((req: Request, res: Response) => {
+    if (querPagina(req)) res.status(404).render('erro', { tipo: 'nao-encontrada' });
+    else res.status(404).json({ error: 'Endereço não encontrado.' });
+  });
+
   // Error handler global (deve ser o ÚLTIMO middleware)
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     logHttp.error('erro não tratado numa rota', err);
     recordError('http', err.message || 'erro não tratado numa rota', err);
-    res.status(500).json({ error: 'Erro interno do servidor.' });
+    if (res.headersSent) { next(err); return; }
+    if (querPagina(req)) res.status(500).render('erro', { tipo: 'servidor' });
+    else res.status(500).json({ error: 'Erro interno do servidor.' });
   });
 
   return { app, modules };
+}
+
+/** Navegação do navegador (quer HTML), e não chamada de API, imagem ou script. */
+function querPagina(req: Request): boolean {
+  return req.method === 'GET' && !req.originalUrl.startsWith('/api/') && req.accepts(['json', 'html']) === 'html';
 }
