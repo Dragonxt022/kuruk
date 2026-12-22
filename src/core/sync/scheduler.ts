@@ -5,7 +5,7 @@ import { drainCommands } from './commands';
 import { CloudAuthError } from './client';
 import { fetchInbox } from '../messages/service';
 import { trySubmitPending, backfillMenuImageSubmissions } from '../catalog/submissionQueue';
-import { createLogger } from '../logger';
+import { createLogger, describeError } from '../logger';
 
 const log = createLogger('sync');
 
@@ -95,7 +95,8 @@ async function tick(motivo: string): Promise<void> {
       // 1ª falha da sequência vira erro (e vai para o rastreamento); as seguintes são
       // aviso a cada 10ª, senão uma loja offline gerava milhares de "falhou" iguais.
       failStreak++;
-      const msg = (e as Error).message;
+      // Com a causa (ECONNRESET, timeout, HTTP 5xx...): só "fetch failed" não ajudava o suporte.
+      const msg = describeError(e);
       if (failStreak === 1) log.error(`[${motivo}] falhou`, msg);
       else if (failStreak % 10 === 0) log.warn(`[${motivo}] ainda falhando (${failStreak} seguidas): ${msg}`);
       nextAllowedAt = Date.now() + Math.min(30 * 60_000, 60_000 * 2 ** Math.min(failStreak, 5));

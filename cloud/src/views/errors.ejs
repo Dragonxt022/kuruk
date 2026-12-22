@@ -20,7 +20,7 @@
           <div class="breadcrumb"><%= adminSection %></div>
           <h1>Erros dos clientes</h1>
         </div>
-        <p class="field-hint" style="margin-top:0">Erros anônimos das instalações, agrupados por empresa. Use "Ver stack" para copiar a mensagem.</p>
+        <p class="field-hint" style="margin-top:0">Erros anônimos das instalações, agrupados por empresa. Abaixo da mensagem fica o detalhe técnico da ocorrência mais recente. Use "Ver stack" para copiar a stack.</p>
 
         <div class="toolbar" style="margin-bottom: 14px;">
           <input type="text" class="input-search" placeholder="Buscar por empresa, origem, mensagem…" x-model="q">
@@ -32,6 +32,7 @@
               <th class="sortable" @click="sortCycle('company_name')">Empresa<span class="sort-arrow" x-text="sortArrow('company_name')"></span></th>
               <th class="sortable" @click="sortCycle('scope')">Origem<span class="sort-arrow" x-text="sortArrow('scope')"></span></th>
               <th>Mensagem</th>
+              <th class="sortable" @click="sortCycle('app_versions')">Versão<span class="sort-arrow" x-text="sortArrow('app_versions')"></span></th>
               <th class="sortable" @click="sortCycle('total')">Ocorrências<span class="sort-arrow" x-text="sortArrow('total')"></span></th>
               <th class="sortable" @click="sortCycle('devices')">Máquinas<span class="sort-arrow" x-text="sortArrow('devices')"></span></th>
               <th class="sortable" @click="sortCycle('last_seen_at')">Última vez<span class="sort-arrow" x-text="sortArrow('last_seen_at')"></span></th>
@@ -44,9 +45,11 @@
                   <td><span class="badge" x-text="e.scope || '—'"></span></td>
                   <td style="max-width: 540px;">
                     <div x-text="e.message || '—'"></div>
+                    <div class="err-detail" x-show="e.detail" x-text="e.detail"></div>
                     <div class="muted text-xs" x-text="e.fingerprint"></div>
                     <pre class="err-stack" x-show="isOpen(e)" x-text="e.stack || '(sem stack)'"></pre>
                   </td>
+                  <td class="muted text-xs" x-text="e.app_versions || '—'"></td>
                   <td x-text="e.total"></td>
                   <td x-text="e.devices"></td>
                   <td x-text="fmtDateTime(e.last_seen_at)"></td>
@@ -56,7 +59,7 @@
                   </td>
                 </tr>
               </template>
-              <tr x-show="!displayRows.length"><td colspan="7"><%- include('partials/empty-state', { message: 'Nenhum erro reportado ainda.' }) %></td></tr>
+              <tr x-show="!displayRows.length"><td colspan="8"><%- include('partials/empty-state', { message: 'Nenhum erro reportado ainda.' }) %></td></tr>
             </tbody>
           </table>
         </div>
@@ -75,6 +78,7 @@
         sortGetters: {
           company_name: (e) => e.company_name || e.company_uuid,
           scope: (e) => e.scope || '',
+          app_versions: (e) => e.app_versions || '',
           total: (e) => Number(e.total) || 0,
           devices: (e) => Number(e.devices) || 0,
           last_seen_at: (e) => e.last_seen_at || '',
@@ -90,7 +94,7 @@
         get displayRows() {
           const q = this.q.trim().toLowerCase();
           const filtered = q
-            ? this.rows.filter((e) => [e.company_name, e.message, e.scope, e.fingerprint]
+            ? this.rows.filter((e) => [e.company_name, e.message, e.detail, e.app_versions, e.scope, e.fingerprint]
                 .some((v) => String(v ?? '').toLowerCase().includes(q)))
             : this.rows;
           return this.sortedRows(filtered, this.sortGetters);
@@ -99,6 +103,8 @@
     }
   </script>
   <style>
+    .err-detail { font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; color: var(--muted, #6b7280);
+      margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
     .err-stack { white-space: pre-wrap; word-break: break-word; font-size: 0.75rem; line-height: 1.45;
       background: #0f1115; color: #c9d1d9; padding: 10px; border-radius: 8px; margin-top: 8px; max-height: 320px; overflow: auto; }
   </style>

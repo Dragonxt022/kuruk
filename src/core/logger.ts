@@ -45,6 +45,30 @@ export function setLogLevel(level: LogLevel): void {
 }
 
 /**
+ * Descreve um erro em uma linha, com a cadeia de `cause` e o código de sistema quando
+ * houver. `fetch failed` sozinho não diz nada; `fetch failed (causa: ECONNRESET ...)` diz.
+ * Usado como contexto dos erros que vão para a telemetria — mantendo o contexto como texto,
+ * o fingerprint (escopo + mensagem) não muda e o mesmo erro continua agrupado.
+ */
+export function describeError(e: unknown): string {
+  const parts: string[] = [];
+  let cur: unknown = e;
+  for (let depth = 0; cur != null && depth < 4; depth++) {
+    if (cur instanceof Error) {
+      const code = (cur as Error & { code?: unknown }).code;
+      const nome = cur.name && cur.name !== 'Error' ? `${cur.name}: ` : '';
+      parts.push(`${nome}${cur.message}${code ? ` [${String(code)}]` : ''}`);
+      cur = (cur as Error & { cause?: unknown }).cause;
+    } else {
+      parts.push(typeof cur === 'string' ? cur : JSON.stringify(cur) ?? String(cur));
+      break;
+    }
+  }
+  const text = parts.filter(Boolean).join(' (causa: ') + ')'.repeat(Math.max(0, parts.length - 1));
+  return text.length > 2000 ? text.slice(0, 2000) : text;
+}
+
+/**
  * Sink opcional para erros — a telemetria registra aqui para enviar ao cloud. Fica como
  * callback (e não um import direto) para o logger continuar sem dependência de Core/DB e
  * para o sink nunca recursar: ele NÃO pode logar pelo próprio logger.

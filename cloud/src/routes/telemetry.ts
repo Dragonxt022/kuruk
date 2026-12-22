@@ -53,6 +53,23 @@ function jsonOrNull(v: unknown, max = 20_000): string | null {
   }
 }
 
+/**
+ * Detalhe técnico (mensagem/causa) do erro. App novo manda `detail`; app antigo não manda,
+ * mas já envia o `context` — que, em erros como "[periodico] falhou", é o próprio texto
+ * do erro. Mesmo critério da migração 0061 para as linhas antigas.
+ */
+function detailOf(e: Record<string, unknown>): string | null {
+  const direct = typeof e.detail === 'string' ? e.detail.trim() : '';
+  if (direct) return clip(direct, 2000);
+  const ctx = e.context;
+  if (typeof ctx === 'string') return clip(ctx.trim(), 2000) || null;
+  if (ctx && typeof ctx === 'object' && !Array.isArray(ctx)) {
+    const erro = (ctx as Record<string, unknown>).erro;
+    if (typeof erro === 'string' && erro.trim()) return clip(erro.trim(), 2000);
+  }
+  return null;
+}
+
 function machineOf(req: AuthedRequest): string {
   return clip(req.header('X-Kuruk-Machine-Id'), 64) ?? '';
 }
@@ -82,12 +99,13 @@ router.post('/errors', async (req: AuthedRequest, res: Response) => {
     if (!fingerprint) continue;
     await pool.query(
       `INSERT INTO client_error_reports
-         (company_uuid, machine_id, fingerprint, scope, level, message, stack, context, app_version, os, occurrences, first_seen_at, last_seen_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON), ?, ?, ?, ?, ?)
+         (company_uuid, machine_id, fingerprint, scope, level, message, detail, stack, context, app_version, os, occurrences, first_seen_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON), ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          occurrences = occurrences + VALUES(occurrences),
          message = VALUES(message), stack = VALUES(stack), context = VALUES(context),
-         app_version = VALUES(app_version), os = VALUES(os),
+         detail = COALESCE(VALUES(detail), detail),
+         app_version = COALESCE(VALUES(app_version), app_version), os = VALUES(os),
          last_seen_at = GREATEST(COALESCE(last_seen_at, VALUES(last_seen_at)), VALUES(last_seen_at))`,
       [
         companyUuid,
@@ -96,6 +114,7 @@ router.post('/errors', async (req: AuthedRequest, res: Response) => {
         clip(e.scope, 80),
         clip(e.level, 10) ?? 'error',
         clip(e.message, 4000),
+        detailOf(e),
         clip(e.stack, 20_000),
         jsonOrNull(e.context),
         clip(e.appVersion, 24),

@@ -15,7 +15,7 @@ import { withLegacyBrandHeaders } from '../http/brandHeaders';
 import { settingsRepository } from '../repositories/SettingsRepository';
 import { getLicenseCredentials, machineId, hasCloudIssue } from '../license/service';
 import { getCloudServerUrl } from '../config/cloud';
-import { createLogger, setErrorSink } from '../logger';
+import { createLogger, setErrorSink, describeError } from '../logger';
 import { collectMachineInventory, osLabel, type InventoryOverrides, type MachineInventory } from './hardware';
 
 const log = createLogger('telemetria');
@@ -57,7 +57,7 @@ function appVersion(): string | null {
 /** Contexto vira JSON de uma linha, cortado — nunca é para carregar dado pessoal. */
 function scrub(context: unknown): string | null {
   if (context === undefined || context === null) return null;
-  const value = context instanceof Error ? { erro: context.message } : context;
+  const value = context instanceof Error ? { erro: describeError(context) } : context;
   try {
     const s = JSON.stringify(value);
     return s.length > 8000 ? s.slice(0, 8000) : s;
@@ -73,6 +73,32 @@ function stackOf(context: unknown): string | undefined {
     if (typeof s === 'string') return s;
   }
   return undefined;
+}
+
+/**
+ * Detalhe técnico em uma linha, tirado do contexto gravado: é a causa que faltava em
+ * "[periodico] falhou" (o contexto ali é o texto do erro). Objeto com `erro`/`error`/
+ * `message` usa esse campo; texto vai como está; o resto vira JSON curto.
+ */
+export function detailOf(context: unknown): string | null {
+  if (context == null) return null;
+  let out: string;
+  if (typeof context === 'string') out = context;
+  else if (typeof context === 'object') {
+    const o = context as Record<string, unknown>;
+    const pick = o.erro ?? o.error ?? o.message;
+    if (typeof pick === 'string') out = pick;
+    else {
+      try {
+        out = JSON.stringify(context);
+      } catch {
+        return null;
+      }
+    }
+  } else out = String(context);
+  out = out.trim();
+  if (!out) return null;
+  return out.length > 2000 ? out.slice(0, 2000) : out;
 }
 
 /** Assinatura estável do erro: escopo + mensagem + as primeiras linhas da stack. */
@@ -95,7 +121,8 @@ export function recordError(scope: string, message: string, context?: unknown, l
            last_seen_at = datetime('now'),
            message = excluded.message,
            stack = excluded.stack,
-           context = excluded.context`,
+           context = excluded.context,
+           app_version = COALESCE(excluded.app_version, app_version)`,
       )
       .run(
         fp, scope, level, message.slice(0, 4000), stack?.slice(0, 20_000) ?? null,
@@ -131,19 +158,25 @@ async function sendErrors(base: string, companyUuid: string, licenseKey: string)
     .all() as Record<string, unknown>[];
   if (!rows.length) return;
 
-  const errors = rows.map((r) => ({
-    fingerprint: r.fingerprint,
-    scope: r.scope,
-    level: r.level,
-    message: r.message,
-    stack: r.stack,
-    context: safeParse(r.context),
-    appVersion: r.app_version,
-    os: r.os,
-    occurrences: r.occurrences,
-    firstSeenAt: r.first_seen_at,
-    lastSeenAt: r.last_seen_at,
-  }));
+  const errors = rows.map((r) => {
+    const context = safeParse(r.context);
+    return {
+      fingerprint: r.fingerprint,
+      scope: r.scope,
+      level: r.level,
+      message: r.message,
+      stack: r.stack,
+      context,
+      detail: detailOf(context),
+      // Linha gravada antes de o Electron registrar a versão (ou por versão antiga) sai
+      // sem ela: completa com a versão que está rodando agora.
+      appVersion: r.app_version ?? appVersion(),
+      os: r.os,
+      occurrences: r.occurrences,
+      firstSeenAt: r.first_seen_at,
+      lastSeenAt: r.last_seen_at,
+    };
+  });
 
   const res = await fetch(`${base}/api/telemetry/errors`, {
     method: 'POST',

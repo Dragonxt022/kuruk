@@ -1000,7 +1000,9 @@ router.get('/errors', requireAdminAuth, async (_req, res) => {
   const [rows] = await pool.query(
     `SELECT company_uuid, fingerprint, MAX(scope) AS scope, MAX(level) AS level, MAX(message) AS message,
             MAX(stack) AS stack, SUM(occurrences) AS total, COUNT(DISTINCT machine_id) AS devices,
-            MAX(last_seen_at) AS last_seen_at, MIN(first_seen_at) AS first_seen_at
+            MAX(last_seen_at) AS last_seen_at, MIN(first_seen_at) AS first_seen_at,
+            SUBSTRING(MAX(CONCAT(DATE_FORMAT(last_seen_at, '%Y%m%d%H%i%s%f'), detail)), 21) AS detail,
+            GROUP_CONCAT(DISTINCT app_version ORDER BY app_version SEPARATOR ', ') AS app_versions
        FROM client_error_reports
        GROUP BY company_uuid, fingerprint
        ORDER BY last_seen_at DESC

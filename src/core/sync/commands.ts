@@ -2,7 +2,7 @@ import { getSqlite } from '../database/connection';
 import { impersonate } from '../auth/systemContext';
 import { cloudBaseUrl, cloudAuthHeaders } from '../catalog/submissionQueue';
 import { getService, hasService } from '../services/registry';
-import { createLogger } from '../logger';
+import { createLogger, describeError } from '../logger';
 import { flushTelemetry, getMachineInventory } from '../telemetry/service';
 import { machineId } from '../license/service';
 import { withLegacyBrandHeaders } from '../http/brandHeaders';
@@ -388,7 +388,7 @@ export async function drainCommands(): Promise<{ aplicados: number; erros: numbe
     const err = e as Error & { cause?: unknown };
     const rede = err.name === 'TimeoutError' || err.name === 'AbortError' || err.message === 'fetch failed';
     if (rede) log.warn('sem rede ao buscar comandos:', err.message);
-    else log.error('falha ao buscar/aplicar', err.message);
+    else log.error('falha ao buscar/aplicar', describeError(err));
     return null;
   } finally {
     draining = false;
