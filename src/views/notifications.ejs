@@ -363,7 +363,7 @@
           // Licença vencida: o foco é renovar. O aviso de caixa aberto competia com a
           // renovação, então ele some também da central de notificações.
           const lic = this.licenseStatus;
-          const renovando = lic && ['tolerancia', 'expirada', 'bloqueada'].includes(lic.status);
+          const renovando = lic && ['tolerancia', 'expirada', 'bloqueada', 'chave_recusada'].includes(lic.status);
           if (this.cashAlert && !renovando) list.push({ id: 'cash', type: 'cash', message: 'Caixa aberto há mais de 24h', link: '/app/finance/caixa' });
           if (this.atualizacao && this.atualizacao.versaoDisponivel) {
             const msgAtu = this.atualizacao.status === 'baixado' ? `Kuruk ${this.atualizacao.versaoDisponivel} baixado — clique para instalar` : `Nova versão do Kuruk disponível (${this.atualizacao.versaoDisponivel})`;

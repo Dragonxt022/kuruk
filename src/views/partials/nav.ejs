@@ -127,7 +127,10 @@
     // O bloqueio acontece no fim da tolerância (vencimento + dias de tolerância).
     if (this.licenseStatus && this.licenseStatus.status === 'tolerancia') {
       const d = this.licenseStatus.daysUntilBlock;
-      list.push({ id: 'licenca-bloqueio', type: 'licenca', message: d != null ? `Licença vencida — bloqueio em ${d} dia(s)` : 'Licença vencida — bloqueio a caminho', link: '/admin/configuracoes' });
+      // Chave recusada pelo servidor: a data local é só a última que a chave antiga baixou,
+      // então não dá para afirmar que venceu — o que falta é a chave nova.
+      const motivo = this.licenseStatus.cloudIssue === 'credenciais_invalidas' ? 'Chave de licença recusada' : 'Licença vencida';
+      list.push({ id: 'licenca-bloqueio', type: 'licenca', message: d != null ? `${motivo} — bloqueio em ${d} dia(s)` : `${motivo} — bloqueio a caminho`, link: '/admin/configuracoes' });
     } else if (this.licenseStatus && this.licenseStatus.status === 'valida' && this.licenseStatus.plan !== 'trial' && this.licenseStatus.daysRemaining != null && this.licenseStatus.daysRemaining <= 7) {
       const d = this.licenseStatus.daysRemaining;
       list.push({ id: 'licenca-vencendo', type: 'licenca', message: d > 0 ? `Sua licença vence em ${d} dia(s)` : 'Sua licença vence hoje', link: '/admin/configuracoes' });
@@ -198,7 +201,7 @@
   maybeRefreshLicense() {
     const s = this.licenseStatus;
     const precisa = !s
-      || ['tolerancia', 'expirada', 'bloqueada'].includes(s.status)
+      || ['tolerancia', 'expirada', 'bloqueada', 'chave_recusada'].includes(s.status)
       || (s.daysRemaining != null && s.daysRemaining <= 3);
     if (precisa) void this.refreshLicense();
   },
@@ -221,7 +224,7 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const lic = this.licenseStatus;
-        const renovando = lic && ['tolerancia', 'expirada', 'bloqueada'].includes(lic.status);
+        const renovando = lic && ['tolerancia', 'expirada', 'bloqueada', 'chave_recusada'].includes(lic.status);
         // Licença vencida/prestes a bloquear: o foco é renovar. O aviso de caixa aberto
         // competia com a renovação e travava o usuário em duas modais.
         this.cashAlert = (d && d.open && d.openTooLong && !renovando) ? d : null;
@@ -340,7 +343,7 @@
     // Quando a licença vence, fecha o aviso de caixa que tenha aberto antes da resposta
     // da licença chegar. Os dois juntos davam a sensação de bloqueio total.
     this.$watch('licenseStatus', (v) => {
-      if (v && ['tolerancia', 'expirada', 'bloqueada'].includes(v.status)) {
+      if (v && ['tolerancia', 'expirada', 'bloqueada', 'chave_recusada'].includes(v.status)) {
         this.cashAlert = null;
         if (this.$refs.cashAlertDlg?.open) this.$refs.cashAlertDlg.close();
       }
@@ -639,12 +642,13 @@
             background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:10px;padding:.7rem 1rem;
             display:flex;align-items:center;gap:.75rem;font-size:.9rem;box-shadow:var(--shadow-lg);max-width:92vw">
   <span>
-    ⚠ Licença vencida — o Kuruk será bloqueado em
+    ⚠ <span x-text="licenseStatus && licenseStatus.cloudIssue === 'credenciais_invalidas' ? 'A chave de licença não é mais aceita pelo servidor' : 'Licença vencida'"></span> — o Kuruk será bloqueado em
     <strong x-text="licenseStatus ? (licenseStatus.daysUntilBlock ?? 0) : 0"></strong> dia(s)
     <template x-if="licenseStatus && licenseStatus.blockAt"><span>(<strong x-text="fmtDueDate(licenseStatus.blockAt)"></strong>)</span></template>.
-    Renove para não parar.
+    <span x-text="licenseStatus && licenseStatus.cloudIssue === 'credenciais_invalidas' ? 'Informe a chave nova.' : 'Renove para não parar.'"></span>
   </span>
-  <a href="/admin/cobrancas" style="color:inherit;font-weight:600;text-decoration:underline">renovar</a>
+  <a x-show="!licenseStatus || licenseStatus.cloudIssue !== 'credenciais_invalidas'" href="/admin/cobrancas" style="color:inherit;font-weight:600;text-decoration:underline">renovar</a>
+  <a x-show="licenseStatus && licenseStatus.cloudIssue === 'credenciais_invalidas'" href="/admin/configuracoes" style="color:inherit;font-weight:600;text-decoration:underline">informar chave</a>
 </div>
 <% } %>
 
@@ -658,13 +662,13 @@
         x-init="$watch('licenseStatus', v => {
           const dlg = $refs.licenseBlockDlg;
           if (!dlg) return;
-          const abrir = v && (v.status === 'expirada' || v.status === 'bloqueada');
+          const abrir = v && (v.status === 'expirada' || v.status === 'bloqueada' || v.status === 'chave_recusada');
           if (abrir) {
             // A revalidação periódica recria o objeto de status. Sem o guarda, o
             // showModal() em um diálogo já aberto lança InvalidStateError.
             if (!dlg.open) {
               dlg.showModal();
-              <% if (user.permissions.has('billing.view')) { %>loadRenewPlans();<% } %>
+              <% if (user.permissions.has('billing.view')) { %>if (v.status !== 'chave_recusada') loadRenewPlans();<% } %>
             }
           } else if (dlg.open) {
             dlg.close();
@@ -675,12 +679,25 @@
     <div style="display:grid;place-items:center;width:46px;height:46px;margin:0 auto .7rem;border-radius:14px;background:var(--danger-bg);color:var(--danger-text)">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </div>
-    <h2 class="dialog-heading-md" style="text-align:center;margin-bottom:.45rem" x-text="licenseStatus && licenseStatus.status === 'bloqueada' ? 'Licença bloqueada' : 'Licença expirada'"></h2>
+    <h2 class="dialog-heading-md" style="text-align:center;margin-bottom:.45rem" x-text="licenseStatus && licenseStatus.status === 'bloqueada' ? 'Licença bloqueada' : licenseStatus && licenseStatus.status === 'chave_recusada' ? 'Chave de licença recusada' : 'Licença expirada'"></h2>
     <p class="dialog-text" style="text-align:center" x-show="licenseStatus && licenseStatus.status === 'bloqueada'">
       Detectamos uma inconsistência nesta instalação (integridade dos dados de licença ou
       dispositivo). Conecte esta máquina à internet para revalidar. Se o problema continuar, contate o suporte.
     </p>
-    <p class="dialog-text" style="text-align:center" x-show="!licenseStatus || licenseStatus.status !== 'bloqueada'">
+    <%# Chave trocada no painel (ou banco antigo com uma chave que não existe mais): a
+        validade local não prova que a assinatura venceu, então não oferece compra — só o
+        caminho para colar a chave nova (Configurações fica fora deste bloqueio). %>
+    <div x-show="licenseStatus && licenseStatus.status === 'chave_recusada'">
+      <p class="dialog-text" style="text-align:center">
+        A chave de licença gravada nesta instalação não é mais aceita pelo servidor — ela foi
+        trocada. <strong>Não é preciso comprar outra licença</strong>: informe a chave nova em
+        Configurações para voltar a usar o Kuruk. Se você não tem a chave nova, peça ao suporte.
+      </p>
+      <a class="btn btn-full" href="/admin/configuracoes" style="margin:.8rem 0 .55rem;justify-content:center">
+        Informar a chave nova
+      </a>
+    </div>
+    <p class="dialog-text" style="text-align:center" x-show="!licenseStatus || (licenseStatus.status !== 'bloqueada' && licenseStatus.status !== 'chave_recusada')">
       <span x-show="licenseStatus && licenseStatus.plan === 'trial'">
         Você pode continuar com <strong>mais 1 mês grátis</strong> ou escolher um plano para renovar.
       </span>
@@ -694,6 +711,7 @@
     </p>
 
     <% if (user && user.permissions.has('billing.view')) { %>
+    <div x-show="!licenseStatus || licenseStatus.status !== 'chave_recusada'">
     <button class="btn btn-full" style="margin-bottom:.8rem;justify-content:center"
             x-show="licenseStatus && licenseStatus.status !== 'bloqueada' && licenseStatus.plan === 'trial'"
             @click="fetch('/api/billing/retention/accept', { method: 'POST' }).then(r => r.json()).then(b => { if (b.ok) { showToast(b.message || 'Você ganhou mais 1 mês grátis.', 'success'); setTimeout(() => location.reload(), 1200); } else { showToast(b.error || 'Oferta não disponível.', 'error'); } }).catch(() => showToast('Falha de conexão.', 'error'))">
@@ -739,6 +757,7 @@
     <a class="btn secondary btn-full" href="/admin/cobrancas" style="margin-bottom:.55rem;justify-content:center">
       Ver todos os planos
     </a>
+    </div>
     <% } %>
     <button class="btn secondary btn-full"
             style="justify-content:center"

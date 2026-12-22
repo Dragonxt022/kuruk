@@ -31,7 +31,13 @@ import { setPlanFeatures, setPlanLabel, type PlanFeatures } from './plans';
  * comum, e travar o lojista por isso causava mais dano do que protegia.
  */
 
-export type LicenseStatus = 'valida' | 'tolerancia' | 'expirada' | 'sem_licenca' | 'bloqueada';
+/**
+ * `chave_recusada`: a validade local passou, mas o servidor já recusou a chave gravada aqui
+ * (401 — chave trocada no painel, ou banco antigo restaurado com uma chave que não existe
+ * mais). A data local é só a última que esta chave conseguiu baixar, então não prova que a
+ * assinatura venceu: o lojista precisa informar a chave nova, não comprar outra licença.
+ */
+export type LicenseStatus = 'valida' | 'tolerancia' | 'expirada' | 'sem_licenca' | 'bloqueada' | 'chave_recusada';
 
 /**
  * Situação da empresa no servidor, detectada na última tentativa de validação remota:
@@ -216,6 +222,18 @@ function resetWatermark(row: LicenseRow, candidateMs: number): void {
   setWatermark(row, candidateMs);
 }
 
+/**
+ * Depois de gravar dados novos da licença (validade, plano, chave), a assinatura PRECISA
+ * ser recalculada — mesmo que o horário candidato não avance o watermark. Com
+ * `bumpWatermark`, um relógio local alguns segundos à frente do servidor fazia o
+ * `serverTime` ficar atrás do watermark, a assinatura antiga continuava gravada sobre a
+ * validade nova e a licença renovada caía em `bloqueada`.
+ */
+function resealAfterWrite(row: LicenseRow, candidateMs: number): void {
+  const next = row.time_watermark != null && row.time_watermark > candidateMs ? row.time_watermark : candidateMs;
+  setWatermark(row, next);
+}
+
 function setWatermark(row: LicenseRow, candidateMs: number): void {
   const hmac = computeIntegrityHmac({ ...row, time_watermark: candidateMs });
   getSqlite()
@@ -236,7 +254,7 @@ export function setLicense(companyUuid: string, licenseKey: string, plan?: strin
     )
     .run(companyUuid, licenseKey, plan ?? null, validUntil ?? null);
   const row = getRow()!;
-  bumpWatermark(row, now);
+  resealAfterWrite(row, now);
 }
 
 /** Credenciais usadas pelo motor de sync (Fase 6a) para autenticar no cloud/. */
@@ -556,7 +574,7 @@ export async function requestTrial(contactName: string, phone: string): Promise<
       machineId(), MACHINE_ID_VERSION,
     );
   const row = getRow()!;
-  bumpWatermark(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
+  resealAfterWrite(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
 
   return { ok: true, info: validateLicense() };
 }
@@ -667,7 +685,7 @@ export async function activateLicense(companyUuid: string | null, licenseKey: st
       MACHINE_ID_VERSION,
     );
   const row = getRow()!;
-  bumpWatermark(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
+  resealAfterWrite(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
   applyCompanyProfile(body.company);
   storeRecoverySecret(body.recoverySecret);
   return { ok: true, info: validateLicense() };
@@ -740,7 +758,7 @@ export async function refreshLicenseFromCloud(): Promise<void> {
         MACHINE_ID_VERSION,
       );
     const row = getRow()!;
-    bumpWatermark(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
+    resealAfterWrite(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
     applyCompanyProfile(body.company);
     storeRecoverySecret(body.recoverySecret);
   } catch {
@@ -819,10 +837,20 @@ export function validateLicense(): LicenseInfo {
     // Ainda dentro da tolerância pós-vencimento: opera, mas com contagem regressiva até o bloqueio.
     if (blockAtMs != null && blockAtMs > now) {
       const d = Math.max(1, daysUntilBlock ?? 0);
+      const prazo = `o Kuruk será bloqueado em ${d} dia${d === 1 ? '' : 's'}`;
       return {
         ...base,
         status: 'tolerancia',
-        message: `Licença vencida — o Kuruk será bloqueado em ${d} dia${d === 1 ? '' : 's'}. Renove para não parar.`,
+        message: cloudIssue === 'credenciais_invalidas'
+          ? `A chave de licença desta instalação não é mais aceita pelo servidor — ${prazo}. Informe a chave nova em Configurações → Licença.`
+          : `Licença vencida — ${prazo}. Renove para não parar.`,
+      };
+    }
+    if (cloudIssue === 'credenciais_invalidas') {
+      return {
+        ...base,
+        status: 'chave_recusada',
+        message: 'A chave de licença gravada nesta instalação não é mais aceita pelo servidor (foi trocada). Informe a chave nova em Configurações → Licença — não é preciso comprar outra licença.',
       };
     }
     return { ...base, status: 'expirada', message: 'Licença expirada. Renove para continuar usando o Kuruk.' };
