@@ -161,6 +161,36 @@ export class ProductRepository extends BaseRepository<ProductRow> {
    * dividem o código (nas próprias linhas ou no produto-pai): aí o operador escolhe.
    */
   findSellableByBarcode(barcode: string): Row[] {
+    const exact = this.sellableByExactBarcode(barcode);
+    if (exact.length) return exact;
+    const byId = new Map<unknown, Row>();
+    for (const code of this.similarBarcodes(barcode)) {
+      for (const row of this.sellableByExactBarcode(code)) byId.set((row as unknown as { id: number }).id, row);
+    }
+    return [...byId.values()];
+  }
+
+  /**
+   * Códigos cadastrados que são o mesmo que o leitor mandou, escrito de outro jeito: com
+   * Caps Lock as letras saem trocadas, e zeros à esquerda somem no Excel ou são
+   * acrescentados pelo leitor (UPC lido como EAN-13). Só vale quando o código exato não existe.
+   */
+  private similarBarcodes(barcode: string): string[] {
+    const code = barcode.trim();
+    if (!code) return [];
+    const semZeros = /^\d+$/.test(code) ? code.replace(/^0+/, '') : '';
+    const find = (where: string, value: string): string[] =>
+      (this.raw(
+        `SELECT barcode FROM products WHERE deleted_at IS NULL AND ${where}
+         UNION SELECT barcode FROM product_barcodes WHERE deleted_at IS NULL AND ${where}`,
+        value, value,
+      ) as unknown as { barcode: string }[]).map((r) => r.barcode);
+    const sameLetters = find('TRIM(barcode) = ? COLLATE NOCASE', code);
+    if (sameLetters.length || !semZeros) return sameLetters;
+    return find("LTRIM(TRIM(barcode), '0') = ?", semZeros);
+  }
+
+  private sellableByExactBarcode(barcode: string): Row[] {
     const own = this.raw(
       `SELECT ${PRODUCT_COLS} FROM products p LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.deleted_at IS NULL AND p.active = 1

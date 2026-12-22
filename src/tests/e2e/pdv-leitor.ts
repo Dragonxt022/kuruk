@@ -55,6 +55,8 @@ async function main(): Promise<void> {
     const regata = await comTamanhos('Regata');
     await mk({ name: 'Camiseta', priceCents: 5000, unit: 'un', barcode: CAMISETA });
     await mk({ name: 'Calça', priceCents: 9000, unit: 'un', barcode: CALCA });
+    await mk({ name: 'Vestido', priceCents: 9000, unit: 'un', barcode: '11052063A' });
+    await mk({ name: 'Cinto', priceCents: 3000, unit: 'un', barcode: '45476' });
     await mk({ name: 'Meia azul', priceCents: 1000, unit: 'un' });
     await mk({ name: 'Meia preta', priceCents: 1000, unit: 'un' });
 
@@ -90,6 +92,15 @@ async function main(): Promise<void> {
     await conferir('três bipes colados entram todos, sem linha repetida', 'Camiseta x3, Calça x2');
     await bipar(`3*${CALCA}`);
     await conferir('quantidade antes do código continua valendo', 'Camiseta x3, Calça x5');
+
+    await bipar('11052063a');
+    await conferir('letra minúscula acha o código cadastrado em maiúscula', 'Camiseta x3, Calça x5, Vestido x1');
+    await bipar('0045476');
+    await conferir('zeros a mais na frente ainda acham o produto', 'Camiseta x3, Calça x5, Vestido x1, Cinto x1');
+    await page.evaluate(() => {
+      const d = (window as unknown as AlpineWindow).Alpine.$data(document.querySelector('[x-data="pdvPage()"]'));
+      d.cart = d.cart.slice(0, 2);
+    });
 
     await bipar('7890000000000');
     await conferir('código desconhecido não mexe no carrinho', 'Camiseta x3, Calça x5');
