@@ -4,6 +4,7 @@ import { getPool } from '../db';
 import { decryptLicenseKey as open, encryptLicenseKey as seal } from '../licenseKeyVault';
 import { getLatestCompanySubscription } from '../subscriptions';
 import { createRateLimiter } from '../rateLimit';
+import { getFiscalOffer } from '../fiscalPrice';
 import {
   createCompany,
   focusConfigured,
@@ -42,17 +43,6 @@ async function findCompany(uuid: string): Promise<FiscalCompanyRow | undefined> 
   return (rows as FiscalCompanyRow[])[0];
 }
 
-/** Preço do adicional, só no servidor. Sem ele o serviço não abre: ninguém ativa sem saber o valor. */
-function monthlyPriceCents(): number | null {
-  const n = Math.round(Number(process.env.FISCAL_PRECO_MENSAL_CENTAVOS));
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-function includedNotes(): number | null {
-  const n = Math.trunc(Number(process.env.FISCAL_NOTAS_INCLUIDAS));
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
 interface AcceptanceRow { price_cents: number; included_notes: number | null; accepted_at: Date }
 
 async function findAcceptance(uuid: string): Promise<AcceptanceRow | undefined> {
@@ -83,16 +73,16 @@ router.use(requireCompanyAuth);
 
 router.get('/status', async (req: AuthedRequest, res) => {
   const row = await findCompany(req.companyUuid!);
-  const price = monthlyPriceCents();
+  const offer = await getFiscalOffer();
   const accepted = await findAcceptance(req.companyUuid!);
   res.json({
     plano: {
-      precoCents: accepted?.price_cents ?? price,
-      notasIncluidas: accepted ? accepted.included_notes : includedNotes(),
+      precoCents: accepted?.price_cents ?? offer.priceCents,
+      notasIncluidas: accepted ? accepted.included_notes : offer.includedNotes,
       mensalidadeCents: await currentMonthlyCents(req.companyUuid!),
       aceitoEm: accepted?.accepted_at ?? null,
     },
-    disponivel: focusConfigured() && (price != null || !!accepted),
+    disponivel: focusConfigured() && (offer.priceCents != null || !!accepted),
     producaoLiberada: focusProductionEnabled(),
     cadastrada: !!row,
     testeOk: !!row?.test_ok_at,
@@ -105,7 +95,8 @@ router.post('/aceite', async (req: AuthedRequest, res) => {
     res.json({ ok: true });
     return;
   }
-  const price = monthlyPriceCents();
+  const { priceCents: price, includedNotes } = await getFiscalOffer();
+  // Sem preço definido no painel ninguém ativa: o cliente precisa saber quanto vai pagar.
   if (price == null) {
     res.status(503).json({ error: 'O valor da nota fiscal ainda não foi definido. Fale com o suporte.' });
     return;
@@ -117,7 +108,7 @@ router.post('/aceite', async (req: AuthedRequest, res) => {
   }
   await getPool().query(
     'INSERT INTO fiscal_acceptances (company_uuid, price_cents, included_notes) VALUES (?, ?, ?)',
-    [uuid, price, includedNotes()],
+    [uuid, price, includedNotes],
   );
   res.status(201).json({ ok: true });
 });

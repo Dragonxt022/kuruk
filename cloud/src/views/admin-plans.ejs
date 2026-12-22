@@ -187,6 +187,34 @@
           e compras à vista: assinaturas já criadas mantêm o valor contratado.
         </p>
 
+        <section class="plan-editor" style="margin-bottom:14px">
+          <div class="plan-editor-head">
+            <div>
+              <h2>Nota fiscal (adicional por mês)</h2>
+              <p class="plans-help" style="margin:4px 0 0">
+                É o valor que o cliente vê e aceita antes de ativar a nota no app. Mudar aqui vale para quem ainda
+                não aceitou. O valor não entra sozinho na cobrança: ajuste a assinatura de quem aceitar.
+              </p>
+            </div>
+            <span class="status-pill <%= fiscalOffer.priceCents ? 'on' : 'off' %>"><%= fiscalOffer.priceCents ? 'Valor definido' : 'Sem valor: ativação fechada' %></span>
+          </div>
+          <form method="post" action="/admin/plans/nota-fiscal">
+            <div class="editor-grid" style="margin-bottom:12px">
+              <div>
+                <label for="fiscal-price">Valor por mês (R$)</label>
+                <input id="fiscal-price" type="text" inputmode="decimal" name="price" placeholder="Ex.: 79,90"
+                       value="<%= fiscalOffer.priceCents ? (fiscalOffer.priceCents / 100).toFixed(2).replace('.', ',') : '' %>">
+              </div>
+              <div>
+                <label for="fiscal-notes">Notas incluídas por mês</label>
+                <input id="fiscal-notes" type="number" name="includedNotes" min="1" max="9999999" placeholder="Vazio: não informa limite"
+                       value="<%= fiscalOffer.includedNotes || '' %>">
+              </div>
+            </div>
+            <button type="submit" class="btn small">Salvar valor</button>
+          </form>
+        </section>
+
         <div class="plan-grid">
           <%
             var reais = function (cents) { return Number(cents || 0) / 100; };

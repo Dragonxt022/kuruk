@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { Router } from 'express';
 import { requireAdminAuth } from '../adminAuth';
 import { parseAmountCents } from '../format';
+import { getFiscalOffer, saveFiscalOffer } from '../fiscalPrice';
 import {
   createPlan,
   getPlanDefinitions,
@@ -35,6 +36,7 @@ router.get('/plans', requireAdminAuth, async (req, res) => {
     definitions: getPlanDefinitions(),
     promos: getPlanPromos(),
     featureOptions: PLAN_FEATURES,
+    fiscalOffer: await getFiscalOffer(),
     ok: typeof req.query.ok === 'string' ? req.query.ok : null,
     error: typeof req.query.error === 'string' ? req.query.error : null,
   });
@@ -57,6 +59,24 @@ router.post('/plans/create', requireAdminAuth, async (req, res) => {
   } catch (e) {
     res.redirect('/admin/plans?error=' + encodeURIComponent((e as Error).message));
   }
+});
+
+/**
+ * Adicional da nota fiscal. Vale para quem ainda não aceitou; quem já aceitou mantém o
+ * valor que viu. Campo vazio fecha a ativação para novos clientes.
+ */
+router.post('/plans/nota-fiscal', requireAdminAuth, async (req, res) => {
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const back = (kind: 'ok' | 'error', msg: string) => res.redirect(`/admin/plans?${kind}=` + encodeURIComponent(msg));
+  const typed = String(body.price ?? '').trim();
+  const priceCents = typed ? parseAmountCents(typed) : null;
+  if (typed && !(Number(priceCents) > 0)) return back('error', 'Valor da nota fiscal inválido. Use, por exemplo, 79,90.');
+  const notes = String(body.includedNotes ?? '').trim();
+  if (notes && !/^[1-9]\d{0,6}$/.test(notes)) return back('error', 'Notas incluídas: use um número inteiro ou deixe vazio.');
+  await saveFiscalOffer({ priceCents, includedNotes: notes ? Number(notes) : null });
+  return back('ok', priceCents
+    ? 'Valor da nota fiscal salvo. Quem já aceitou continua com o valor anterior.'
+    : 'Valor da nota fiscal removido. Novos clientes não conseguem ativar até você definir outro.');
 });
 
 /** Edita um plano existente (a chave nunca muda). */

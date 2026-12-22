@@ -53,7 +53,7 @@ interface FocusBody {
 }
 interface Documento { id: number; status: string; number: number; environment: number; protocol: string; xml_path: string | null }
 /** O que os testes leem das respostas do app. */
-interface Resposta { documento: Documento; plano: { aceitoEm: string | null; precoCents: number }; config: { ambiente: number } }
+interface Resposta { disponivel: boolean; documento: Documento; plano: { aceitoEm: string | null; precoCents: number }; config: { ambiente: number } }
 type Note = Record<string, unknown> & { status: string };
 const focus = {
   modo: 'ok' as 'ok' | 'rejeita' | 'cai-depois-de-autorizar' | 'fora',
@@ -126,8 +126,6 @@ const CLOUD_ENV: NodeJS.ProcessEnv = {
   LICENSE_KEY_VAULT_SECRET: 'cofre-so-do-teste',
   FOCUS_NFE_API_BASE: `http://localhost:${FOCUS_PORT}`,
   FOCUS_NFE_MASTER_TOKEN: 'master-de-teste',
-  FISCAL_PRECO_MENSAL_CENTAVOS: String(PRECO),
-  FISCAL_NOTAS_INCLUIDAS: '500',
 };
 
 let saidaCloud = '';
@@ -158,6 +156,19 @@ async function main(): Promise<void> {
     const chave = randomUUID();
     execFileSync(process.execPath, [TSX, 'cloud/src/provision-company.ts', uuid, chave, 'Loja Teste Fiscal'], { env: CLOUD_ENV, stdio: 'pipe' });
     cloud = await startCloud({});
+    const adminUser = `fiscal${Date.now()}`;
+    const adminPass = randomUUID();
+    execFileSync(process.execPath, [TSX, 'cloud/src/provision-admin.ts', adminUser, adminPass], { env: CLOUD_ENV, stdio: 'pipe' });
+    const cloudUrl = `http://localhost:${CLOUD_PORT}`;
+    let painel = '';
+    const postPainel = (route: string, data: Record<string, string>) => fetch(cloudUrl + route, {
+      method: 'POST', redirect: 'manual', headers: { cookie: painel }, body: new URLSearchParams(data),
+    });
+    const definirValor = async (price: string, includedNotes = '') => decodeURIComponent(
+      (await postPainel('/admin/plans/nota-fiscal', { price, includedNotes })).headers.get('location') ?? '');
+    t.check('sem login ninguém muda o valor', !(await definirValor('1,00')).includes('ok='));
+    painel = ((await postPainel('/admin/login', { username: adminUser, password: adminPass })).headers.get('set-cookie') ?? '').split(';')[0];
+    t.check('valor inválido é recusado', (await definirValor('abc')).includes('error='));
     process.env.KURUK_SYNC_SERVER_URL = `http://localhost:${CLOUD_PORT}`;
     process.env.KURUK_FOCUS_API_BASE = `http://localhost:${FOCUS_PORT}`;
     fs.rmSync(path.join(certsDir(), 'certificado.pfx'), { force: true });
@@ -179,6 +190,9 @@ async function main(): Promise<void> {
     t.section('Valor na mensalidade');
     const cedo = await call('POST', '/api/fiscal/focus/conectar', { autorizado: true });
     t.check('sem certificado não conecta', cedo.status === 400, cedo.error);
+    await definirValor('');
+    t.check('sem valor no painel a ativação fica fechada', (await call('GET', '/api/fiscal/focus')).body.disponivel === false);
+    t.check('valor definido no painel', (await definirValor('79,90', '500')).includes('ok='));
     const errado = await call('POST', '/api/fiscal/focus/aceite', { precoCents: 100 });
     t.check('aceite com preço diferente do atual é recusado', errado.status === 400 && errado.error.includes('mudou'), errado.error);
 
@@ -194,7 +208,8 @@ async function main(): Promise<void> {
     await loginUi(page, server.base);
     await page.goto(`${server.base}/app/fiscal/configuracao`, { waitUntil: 'load' });
     await page.locator('.nf-preco').waitFor({ timeout: 8000 });
-    await page.waitForTimeout(1300);
+    await page.waitForFunction(() => document.querySelector('.nf-preco')!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'));
+    await page.waitForTimeout(900);
     const cartao = (await page.locator('.nf-preco').innerText()).replace(/\s+/g, ' ');
     t.check('cartão mostra o valor antes de qualquer passo', cartao.includes('79,90') && cartao.includes('500 notas'), cartao);
     const avancar = page.locator('.wizard-footer .btn:not(.secondary):visible');
@@ -341,12 +356,22 @@ async function main(): Promise<void> {
 
     t.section('Produção liberada no servidor');
     await stop(cloud);
-    cloud = await startCloud({ FOCUS_NFE_PRODUCAO: '1', FISCAL_PRECO_MENSAL_CENTAVOS: '12990' });
+    cloud = await startCloud({ FOCUS_NFE_PRODUCAO: '1' });
+    await definirValor('129,90');
     t.check('preço novo não muda o de quem já aceitou', (await call('GET', '/api/fiscal/focus')).body.plano.precoCents === PRECO);
     const livre = await call('PUT', '/api/fiscal/ambiente', { ambiente: 1 });
     t.check('ativa a emissão de verdade', livre.status === 200 && livre.body.config.ambiente === 1, livre.error);
     const real = await emitir(v5);
     t.check('venda com nota de teste pode receber a de verdade', real.body.documento?.environment === 1 && focus.envios.at(-1)!.token === 'loja-prod', real.error);
+
+    const admin = await browser.newContext({ viewport: { width: 1400, height: 900 }, extraHTTPHeaders: { cookie: painel } });
+    const tela = await admin.newPage();
+    await tela.goto(`${cloudUrl}/admin/plans`, { waitUntil: 'load' });
+    t.check('painel mostra o valor atual', (await tela.inputValue('#fiscal-price')) === '129,90');
+    await snap(tela, SHOTS, 'painel-valor');
+    await tela.goto(`${cloudUrl}/admin/companies/${uuid}`, { waitUntil: 'load' });
+    t.check('ficha da empresa mostra o aceite', (await tela.locator('body').innerText()).includes('R$ 79,90 por mês'));
+    await admin.close();
 
     const celular = await newPage(browser, { mobile: true });
     await celular.context().addCookies((await page.context().cookies()));
