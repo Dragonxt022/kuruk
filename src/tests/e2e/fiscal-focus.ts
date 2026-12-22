@@ -56,6 +56,8 @@ interface Documento { id: number; status: string; number: number; environment: n
 interface Resposta { disponivel: boolean; documento: Documento; plano: { aceitoEm: string | null; precoCents: number }; config: { ambiente: number } }
 type Note = Record<string, unknown> & { status: string };
 const focus = {
+  /** Espera antes de responder, para o teste agir com a nota ainda em andamento. */
+  demoraMs: 0,
   modo: 'ok' as 'ok' | 'rejeita' | 'cai-depois-de-autorizar' | 'fora',
   notas: new Map<string, Note>(),
   envios: [] as { ref: string; body: FocusBody; token: string }[],
@@ -68,7 +70,8 @@ function startFocus(): Promise<http.Server> {
   const server = http.createServer((req, res) => {
     let raw = '';
     req.on('data', (c) => { raw += c; });
-    req.on('end', () => {
+    req.on('end', async () => {
+      if (focus.demoraMs && req.method === 'POST') await new Promise((r) => setTimeout(r, focus.demoraMs));
       const url = new URL(req.url ?? '/', `http://localhost:${FOCUS_PORT}`);
       const token = Buffer.from(String(req.headers.authorization ?? '').replace('Basic ', ''), 'base64').toString().replace(/:$/, '');
       const body = raw ? JSON.parse(raw) : {};
@@ -393,6 +396,18 @@ async function main(): Promise<void> {
     t.check('Esc volta para a venda sem fechar', vendas() === antes && !(await janela.isVisible()));
 
     await ateAPergunta();
+    // Vai e volta várias vezes: o foco tem de acompanhar sempre, senão o teclado fica mudo.
+    // Mais rápido que isto a tecla é tratada como leitor de código e ignorada.
+    let mudo = 0;
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('s');
+      await page.waitForTimeout(90);
+      if (!(await page.evaluate(() => document.activeElement?.matches('.cpf-dlg-campo')))) mudo++;
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(90);
+      if (!(await page.evaluate(() => !!document.activeElement?.closest('.cpf-dlg-acoes')))) mudo++;
+    }
+    t.check('o foco acompanha a pergunta e o campo', mudo === 0, String(mudo));
     await page.keyboard.press('s');
     await page.waitForTimeout(200);
     await page.keyboard.type('11111111111');
@@ -403,8 +418,9 @@ async function main(): Promise<void> {
     await page.keyboard.type('52998224725');
     await page.keyboard.press('Enter');
     await concluida.waitFor({ timeout: 8000 });
-    await page.keyboard.press('F8');
     await page.locator('.done-sale-nota.pronta').waitFor({ timeout: 8000 });
+    t.check('com CPF a nota é emitida sozinha, sem F8', true);
+    await concluida.getByText('Emitir nota').waitFor({ state: 'hidden', timeout: 3000 });
     t.check('com a nota pronta há um só botão de imprimir', (await concluida.locator('button:visible', { hasText: /[Ii]mprimir (nota|cupom)/ }).allInnerTexts()).join().includes('nota') && (await concluida.locator('button:visible').count()) === 2);
     t.check('Sim: a nota sai com o CPF digitado', vendas() === antes + 1 && focus.envios.at(-1)!.body.cpf_destinatario === '52998224725');
     await page.keyboard.press('Escape');
@@ -416,6 +432,34 @@ async function main(): Promise<void> {
     await page.locator('.done-sale-nota.pronta').waitFor({ timeout: 8000 });
     t.check('Não: passa direto e a nota sai sem CPF', vendas() === antes + 2 && !focus.envios.at(-1)!.body.cpf_destinatario);
     await page.keyboard.press('Escape');
+
+    // Enter apressado, com a nota ainda em andamento: imprime a nota, não o cupom comum.
+    for (const [modo, papel] of [['ok', '/app/fiscal/notas/'], ['rejeita', '/app/store/vendas/']] as const) {
+      await ateAPergunta();
+      await page.evaluate(() => {
+        const w = window as unknown as { abertos: string[]; open: (u: string) => null };
+        w.abertos = [];
+        w.open = (u) => { w.abertos.push(u); return null; };
+      });
+      const abertos = () => page.evaluate(() => (window as unknown as { abertos: string[] }).abertos);
+      focus.modo = modo;
+      focus.demoraMs = 1500;
+      await page.keyboard.press('s');
+      await page.waitForTimeout(200);
+      await page.keyboard.type('52998224725');
+      await page.keyboard.press('Enter');
+      await concluida.waitFor({ timeout: 8000 });
+      await page.waitForTimeout(200);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(300);
+      const cedo = (await abertos()).length;
+      await page.waitForFunction(() => (window as unknown as { abertos: string[] }).abertos.length > 0, undefined, { timeout: 8000 }).catch(() => undefined);
+      const fim = await abertos();
+      t.check(modo === 'ok' ? 'Enter antes da autorização espera e imprime a nota' : 'nota recusada: sai o cupom comum',
+        cedo === 0 && fim.length === 1 && fim[0].startsWith(papel), JSON.stringify({ cedo, fim }));
+      focus.modo = 'ok';
+      focus.demoraMs = 0;
+    }
 
     const comCliente = async () => {
       const id = await sale(3000, [['Boné', 1, 3000]]);

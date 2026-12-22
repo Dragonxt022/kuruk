@@ -680,14 +680,16 @@
     <!-- ─── MODAL: CPF na nota ─── -->
     <dialog x-ref="cpfDlg" class="cpf-dlg" aria-labelledby="cpf-dlg-titulo" @cancel.prevent @keydown="cpfKeydown($event)" @close="fimCpf()">
       <h1 id="cpf-dlg-titulo" x-text="cpfDlg.passo === 'pergunta' ? 'CPF na nota?' : 'Digite o CPF'"></h1>
-      <div x-show="cpfDlg.passo === 'pergunta'">
+      <%# `hidden` e não x-show: o x-show mostra com atraso, e o foco no campo ainda
+          escondido se perdia, deixando o teclado mudo. %>
+      <div :hidden="cpfDlg.passo !== 'pergunta'">
         <div class="cpf-dlg-acoes">
           <button type="button" class="btn secondary" x-ref="cpfNao" @click="responderCpf('')">Não<span class="kbd-hint">(N)</span></button>
           <button type="button" class="btn" x-ref="cpfSim" @click="pedirNumeroCpf()">Sim<span class="kbd-hint">(S)</span></button>
         </div>
         <p class="cpf-dlg-dica">Enter segue sem CPF. Esc volta para a venda.</p>
       </div>
-      <div x-show="cpfDlg.passo === 'numero'" x-cloak>
+      <div :hidden="cpfDlg.passo !== 'numero'" hidden>
         <input type="text" class="input cpf-dlg-campo" x-ref="cpfCampo" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" aria-label="CPF"
                :value="cpfDlg.valor" @input="cpfDlg.valor = cpfMask($event.target.value); $event.target.value = cpfDlg.valor; cpfDlg.erro = ''" />
         <p class="error" x-show="cpfDlg.erro" x-text="cpfDlg.erro" role="alert"></p>
@@ -1345,7 +1347,7 @@
                   x-show="doneSale.printMode !== 'none' || nota.estado === 'pronta'"
                   @click="imprimirVenda(); if (doneSale.printMode === 'ask') $refs.doneSale.close()">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span x-text="nota.estado === 'pronta' ? 'Imprimir nota' : (doneSale.printMode === 'printed' ? 'Reimprimir' : 'Imprimir cupom')"></span>
+            <span x-text="['pronta', 'enviando'].includes(nota.estado) ? 'Imprimir nota' : (doneSale.printMode === 'printed' ? 'Reimprimir' : 'Imprimir cupom')"></span>
             <kbd x-text="doneSale.printMode === 'ask' ? 'Enter' : (nota.estado === 'pronta' ? 'F8' : 'F11')"></kbd>
           </button>
         </div>
@@ -2081,7 +2083,20 @@
         },
         // Nota autorizada substitui o cupom: o cliente leva um papel só.
         imprimirVenda() {
-          if (this.nota.estado === 'pronta') this.imprimirNota(); else this.printLast();
+          const nota = this.nota;
+          if (nota.estado === 'pronta') { this.imprimirNota(); return; }
+          if (nota.estado !== 'enviando') { this.printLast(); return; }
+          // Ainda autorizando: o papel sai assim que houver resposta. Se demorar demais ou a
+          // nota não sair, vai o cupom comum, para o cliente não ficar sem nada.
+          if (nota.aoTerminar) return;
+          const sair = () => {
+            if (!nota.aoTerminar) return;
+            nota.aoTerminar = null;
+            clearTimeout(limite);
+            if (nota.estado === 'pronta') this.imprimirNota(nota.docId); else this.printLast(nota.saleId);
+          };
+          const limite = setTimeout(sair, 15000);
+          nota.aoTerminar = sair;
         },
         // ─── Nota fiscal (NFC-e) ───
         cpfMask(v) {
@@ -2205,11 +2220,12 @@
             nota.erro = 'Sem resposta do Kuruk. Confira em Notas Fiscais antes de tentar de novo.';
             aviso = [nota.erro, 'error'];
           }
+          nota.aoTerminar?.();
           // Com a janela aberta na mesma venda, o próprio quadro já mostra o resultado.
           if (this.nota !== nota || !this.$refs.doneSale.open) showToast(aviso[0], aviso[1]);
         },
-        imprimirNota() {
-          if (this.nota.docId) window.open('/app/fiscal/notas/' + this.nota.docId + '/cupom?print=1', '_blank', 'width=380,height=700');
+        imprimirNota(docId = this.nota.docId) {
+          if (docId) window.open('/app/fiscal/notas/' + docId + '/cupom?print=1', '_blank', 'width=380,height=700');
         },
         doneSaleKeydown(e) {
           // O fechamento é animado (nav.ejs): a janela segue aberta ~150 ms e as próximas
@@ -2882,8 +2898,8 @@
         },
 
         // ─── Impressão ───
-        printLast() {
-          if (this.lastSaleId) window.open(`/app/store/vendas/${this.lastSaleId}/cupom`, '_blank', 'width=380,height=600');
+        printLast(saleId = this.lastSaleId) {
+          if (saleId) window.open(`/app/store/vendas/${saleId}/cupom`, '_blank', 'width=380,height=600');
         },
         printCarne() {
           if (this.lastSaleId) window.open(`/app/store/vendas/${this.lastSaleId}/carne`, '_blank', 'width=380,height=700');
@@ -3879,7 +3895,8 @@
             };
             this.nota = { saleId: this.lastSaleId, estado: 'nenhuma', docId: null, erro: '', cpf: this.notaCpf };
             this.notaCpf = null;
-            if (PDV_FISCAL?.emitirAuto) this.emitirNota();
+            // Quem informa o CPF quer a nota: ela sai sem depender de o caixa lembrar do F8.
+            if (PDV_FISCAL?.emitirAuto || this.nota.cpf) this.emitirNota();
             this.$refs.pay.close();
             this.beep(true);
             this.cart = []; this.payments = []; this.discountCents = 0; this.surchargeCents = 0; this.discountReason = ''; this.customerId = ''; this.customerName = ''; this.customerBalances = {};
@@ -3898,7 +3915,7 @@
             this.persistSlots();
             const exibir = this.appSettings?.find(s => s.key === 'vendas.exibir_cupom_fiscal')?.value;
             const autoPrint = this.appSettings?.find(s => s.key === 'pdv.imprimir_automatico')?.value === '1';
-            if (exibir !== '0' && autoPrint) this.printLast();
+            if (exibir !== '0' && autoPrint) this.imprimirVenda();
             this.doneSale.printMode = exibir === '0' ? 'none' : (autoPrint ? 'printed' : 'ask');
             this.showDoneSale();
           } else {
