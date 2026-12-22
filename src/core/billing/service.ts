@@ -105,7 +105,7 @@ function cloudBase(): { url: string; headers: Record<string, string> } | null {
  * Chamada autenticada às rotas de cobrança do cloud. Timeout generoso de propósito: gerar
  * Pix/boleto envolve o Mercado Pago responder, e o botão da tela fica esperando.
  */
-async function cloudFetch<T>(path: string, init: RequestInit = {}): Promise<BillingResult<T>> {
+export async function cloudFetch<T>(path: string, init: RequestInit = {}): Promise<BillingResult<T>> {
   const cred = cloudBase();
   if (!cred) {
     return { ok: false, error: 'Esta instalação não está ligada a uma licença da nuvem.' };
@@ -114,7 +114,7 @@ async function cloudFetch<T>(path: string, init: RequestInit = {}): Promise<Bill
     const res = await fetch(`${cred.url}${path}`, {
       ...init,
       headers: { ...cred.headers, ...(init.headers ?? {}) },
-      signal: AbortSignal.timeout(20000),
+      signal: init.signal ?? AbortSignal.timeout(20000),
     });
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
@@ -123,7 +123,7 @@ async function cloudFetch<T>(path: string, init: RequestInit = {}): Promise<Bill
     return { ok: true, data: body as T };
   } catch (e) {
     const msg = (e as Error).name === 'TimeoutError'
-      ? 'A nuvem demorou para responder ao gerar o pagamento.'
+      ? 'A nuvem demorou para responder. Tente de novo.'
       : `Sem resposta da nuvem: ${(e as Error).message}`;
     return { ok: false, error: msg };
   }

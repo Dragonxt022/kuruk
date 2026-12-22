@@ -2950,3 +2950,21 @@ body:has(.pdv) dialog {
   .pdv-footer-bar { flex-direction: row; justify-content: flex-end; padding: 0 0.5rem; }
   .pdv-footer-status { width: auto; }
 }
+
+/* ─── Nota fiscal no PDV ─── */
+.pdv-nota-cpf { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+.pdv-nota-cpf label { flex: none; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+.pdv-nota-cpf input { flex: 1; min-width: 0; margin: 0; }
+.done-sale-nota {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%;
+  padding: 0.6rem 0.8rem; border: 1px solid var(--border-light); border-radius: var(--radius); text-align: left;
+}
+.done-sale-nota-texto { font-size: 0.85rem; font-weight: 600; min-width: 0; }
+.done-sale-nota .btn { flex: none; }
+.done-sale-nota.pronta { background: var(--success-bg); color: var(--success-text); border-color: transparent; }
+.done-sale-nota.espera { background: var(--warning-bg); color: var(--warning-text); border-color: transparent; }
+.done-sale-nota.erro { background: var(--danger-bg); color: var(--danger-text, var(--danger)); border-color: transparent; }
+
+/* ─── Código de barras repetido: lista de escolha ─── */
+.pdv-choice-title { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; margin: 0; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border-light); font-size: 0.88rem; }
+.pdv-choice-title span { color: var(--text-secondary); }

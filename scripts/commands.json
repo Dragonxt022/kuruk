@@ -137,6 +137,10 @@
     "description": "Testes: emissão simulada de NFC-e (certificado, XML, autorização e cancelamento)",
     "run": "node scripts/test-isolated.js src/tests/fiscal-emissao.ts"
   },
+  "test:fiscal-focus": {
+    "description": "Testes: nota fiscal pela Focus NFe de mentira — preço, aceite, conexão, emissão, fila e telas (precisa do MySQL do cloud)",
+    "run": "node scripts/test-isolated.js src/tests/e2e/fiscal-focus.ts"
+  },
   "test:telemetry": {
     "description": "Testes: telemetria anônima (erros + inventário de hardware)",
     "run": "node scripts/test-isolated.js src/tests/telemetry.ts"
@@ -392,6 +396,10 @@
   "test:e2e:pdv": {
     "description": "QA E2E (Playwright): PDV — buscar, carrinho, pagamento e venda",
     "run": "node scripts/test-isolated.js src/tests/e2e/pdv-venda.ts"
+  },
+  "test:e2e:pdv-leitor": {
+    "description": "QA E2E (Playwright): PDV — leitor de código de barras em velocidade real",
+    "run": "node scripts/test-isolated.js src/tests/e2e/pdv-leitor.ts"
   },
   "test:e2e:pdv-mesa": {
     "description": "QA E2E (Playwright): PDV e mesa em sincronia (cancelar, QR, preço, abas)",

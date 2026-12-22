@@ -15,6 +15,10 @@ import {
   setCsc,
   setProviderToken,
   SIMULATED_PROVIDER,
+  FOCUS_PROVIDER,
+  getFocusToken,
+  markFocusStale,
+  setCscTeste,
   type EmpresaFiscal,
   type FiscalConfig,
 } from '../services/config';
@@ -22,6 +26,10 @@ import { currentCertificate, generateTestCertificate, removeCertificate, storeCe
 import { checkReadiness } from '../services/readiness';
 import { listMunicipios } from '../services/municipios';
 import { cancelDocument, emitSaleDocument } from '../services/emission';
+import { cancelFocusDocument, emitFocusSale, emitFocusTest } from '../services/focusEmission';
+import { acceptFocusPrice, connectFocus, focusCloudStatus, unlockFocusProduction } from '../services/focusCloud';
+import { lookupCep } from '../services/cep';
+import { validateCNPJ } from '../../../shared/documents';
 import { dataRoot } from '../services/paths';
 import { fiscalDocumentRepository, fiscalSequenceRepository } from '../repositories/FiscalDocumentRepository';
 
@@ -72,7 +80,7 @@ function documentFilters(req: Request): { whereSql: string; params: unknown[]; f
 
 const DOC_SELECT = `SELECT d.id, d.model, d.serie, d.number, d.environment, d.key, d.status, d.sale_id,
          d.total_cents, d.protocol, d.cstat, d.motive, d.emitted_at, d.authorized_at, d.canceled_at,
-         d.is_test, d.xml_path, d.cancel_protocol, d.cancel_cstat, d.cancel_motive, d.cancel_xml_path`;
+         d.is_test, d.provider, d.xml_path, d.cancel_protocol, d.cancel_cstat, d.cancel_motive, d.cancel_xml_path`;
 
 const ENV_LABEL: Record<number, string> = { 1: 'Produção', 2: 'Homologação' };
 
@@ -109,6 +117,7 @@ export const fiscalController = {
     const before = getEmpresa();
     saveEmpresa((req.body ?? {}) as Partial<EmpresaFiscal>);
     const after = getEmpresa();
+    if (JSON.stringify(before) !== JSON.stringify(after)) markFocusStale();
     audit(req, 'editar', 'fiscal_empresa', 'empresa', before, after);
     res.json({ ok: true, empresa: after, readiness: checkReadiness() });
   },
@@ -116,6 +125,7 @@ export const fiscalController = {
   saveConfig(req: Request, res: Response): void {
     const before = getConfig();
     saveConfig((req.body ?? {}) as Partial<FiscalConfig>);
+    if (before.crt !== getConfig().crt || before.serie !== getConfig().serie) markFocusStale();
     const after = getConfig();
     audit(req, 'editar', 'fiscal_config', 'config', before, after);
     res.json({ ok: true, config: after, readiness: checkReadiness() });
@@ -143,12 +153,22 @@ export const fiscalController = {
     const result = storeCertificate(buf, String(senha));
     if (!result.ok) return fail(res, result.error);
 
+    // Dentro do certificado já vêm o CNPJ e a razão social: aproveita e poupa a digitação.
+    const empresa = getEmpresa();
+    const doCertificado: Partial<EmpresaFiscal> = {};
+    if (!empresa.razaoSocial) doCertificado.razaoSocial = result.info.titular;
+    if (!empresa.cnpj && result.info.cnpj && validateCNPJ(result.info.cnpj)) {
+      doCertificado.cnpj = result.info.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    }
+    if (Object.keys(doCertificado).length) saveEmpresa(doCertificado);
+    markFocusStale();
+
     // Nunca logar senha nem conteúdo — só o titular e a validade, que já são exibidos na tela.
     audit(req, 'editar', 'fiscal_certificado', result.info.titular, null, {
       titular: result.info.titular,
       validoAte: result.info.validoAte,
     });
-    res.json({ ok: true, certificado: result.info, readiness: checkReadiness() });
+    res.json({ ok: true, certificado: result.info, empresa: getEmpresa(), config: getConfig(), readiness: checkReadiness() });
   },
 
   removeCertificate(req: Request, res: Response): void {
@@ -196,6 +216,9 @@ export const fiscalController = {
   configureTestEnvironment(req: Request, res: Response): void {
     if (getConfig().ambiente === 1) {
       return fail(res, 'Volte para homologação antes de preencher o ambiente de teste.');
+    }
+    if (getConfig().focusConectadoEm) {
+      return fail(res, 'Esta loja já está conectada à Focus NFe. Os dados de teste apagariam os dados reais da empresa.');
     }
 
     const empresaAntes = getEmpresa();
@@ -248,17 +271,19 @@ export const fiscalController = {
 
   /** Grava CSC e token. Recebe e descarta — nada disso volta em nenhuma resposta. */
   saveCredentials(req: Request, res: Response): void {
-    const { csc, idCsc, provider, token } = (req.body ?? {}) as Record<string, string | undefined>;
+    const { csc, idCsc, provider, token, cscTeste, idCscTeste } = (req.body ?? {}) as Record<string, string | undefined>;
     if (csc != null) setCsc(String(csc));
     if (token != null) setProviderToken(String(token));
-    if (idCsc != null || provider != null) saveConfig({ idCsc, provider });
+    if (cscTeste != null) setCscTeste(String(cscTeste));
+    if (idCsc != null || provider != null || idCscTeste != null) saveConfig({ idCsc, provider, idCscTeste });
+    if (csc != null || idCsc != null || cscTeste != null || idCscTeste != null) markFocusStale();
     audit(req, 'editar', 'fiscal_credenciais', 'credenciais', null, {
       idCsc: idCsc ?? getConfig().idCsc,
       provider: provider ?? getConfig().provider,
       cscAtualizado: csc != null,
       tokenAtualizado: token != null,
     });
-    res.json({ ok: true, temCsc: hasCsc(), temToken: hasProviderToken(), readiness: checkReadiness() });
+    res.json({ ok: true, config: getConfig(), temCsc: hasCsc(), temToken: hasProviderToken(), readiness: checkReadiness() });
   },
 
   async listMunicipios(req: Request, res: Response): Promise<void> {
@@ -270,7 +295,7 @@ export const fiscalController = {
   },
 
   /** Trava do beta: só sai de homologação com uma emissão de teste autorizada. */
-  setEnvironment(req: Request, res: Response): void {
+  async setEnvironment(req: Request, res: Response): Promise<void> {
     const { ambiente } = (req.body ?? {}) as { ambiente?: number };
     if (ambiente !== 1 && ambiente !== 2) return fail(res, 'Ambiente inválido.');
 
@@ -281,16 +306,69 @@ export const fiscalController = {
       return;
     }
 
+    if (getConfig().provider === FOCUS_PROVIDER) {
+      const ready = checkReadiness();
+      if (!ready.podeAtivarProducao) {
+        if (!getConfig().testeOkEm) return fail(res, 'Faça o teste primeiro: a nota de teste precisa ser aceita pela SEFAZ.');
+        const faltas = ready.checks.filter((c) => c.status === 'fail' && c.id !== 'ncm').map((c) => c.detail);
+        return fail(res, faltas.join(' ') || 'Falta o código CSC de produção.');
+      }
+      if (!getFocusToken(1)) {
+        const unlocked = await unlockFocusProduction();
+        if (!unlocked.ok) return fail(res, unlocked.error);
+      }
+    }
     const result = promoteToProduction();
     if (!result.ok) return fail(res, result.error);
     audit(req, 'editar', 'fiscal_ambiente', 'ambiente', { ambiente: 2 }, { ambiente: 1 });
     res.json({ ok: true, config: getConfig(), readiness: checkReadiness() });
   },
 
-  /** Emite a NFC-e de uma venda pelo emissor simulado (homologação). */
-  emitDocument(req: Request, res: Response): void {
-    const { saleId, simularRejeicao } = (req.body ?? {}) as { saleId?: number; simularRejeicao?: boolean };
-    const result = emitSaleDocument(Number(saleId), { forceReject: simularRejeicao === true });
+  async lookupCep(req: Request, res: Response): Promise<void> {
+    const address = await lookupCep(String(req.params.cep ?? ''));
+    if (!address) return fail(res, 'CEP não encontrado. Preencha o endereço à mão.', 404);
+    res.json(address);
+  },
+
+  async focusStatus(_req: Request, res: Response): Promise<void> {
+    const status = await focusCloudStatus();
+    if (!status.ok) return fail(res, status.error, 502);
+    res.json(status.data);
+  },
+
+  /** O cliente viu o cartão e aceitou o valor a mais na mensalidade. */
+  async acceptPrice(req: Request, res: Response): Promise<void> {
+    const { precoCents } = req.body as { precoCents: number };
+    const result = await acceptFocusPrice(precoCents);
+    if (!result.ok) return fail(res, result.error);
+    audit(req, 'criar', 'fiscal_aceite_preco', 'focus', null, { precoCents });
+    res.status(201).json({ ok: true });
+  },
+
+  /** Cadastra a loja na Focus pela nuvem do Kuruk e guarda o token dela no cofre. */
+  async connectFocus(req: Request, res: Response): Promise<void> {
+    const result = await connectFocus((req.body as { autorizado?: boolean }).autorizado === true);
+    if (!result.ok) return fail(res, result.error);
+    audit(req, 'editar', 'fiscal_conexao', 'focus', null, { certificadoEnviadoComAutorizacao: true });
+    res.json({ ok: true, config: getConfig(), readiness: checkReadiness() });
+  },
+
+  async emitTest(req: Request, res: Response): Promise<void> {
+    if (getConfig().provider !== FOCUS_PROVIDER) return fail(res, 'Conecte a loja antes de fazer o teste.');
+    const result = await emitFocusTest();
+    const doc = result.document;
+    if (doc) audit(req, 'emitir', 'fiscal_document', doc.id, null, { teste: true, status: doc.status });
+    if (!result.ok) return fail(res, result.error, result.status ?? 400);
+    res.status(201).json({ ok: true, documento: doc, config: getConfig(), readiness: checkReadiness() });
+  },
+
+  /** Emite a NFC-e de uma venda pelo emissor configurado. */
+  async emitDocument(req: Request, res: Response): Promise<void> {
+    const { saleId, simularRejeicao, cpf } = (req.body ?? {}) as { saleId?: number; simularRejeicao?: boolean; cpf?: string };
+    const focus = getConfig().provider === FOCUS_PROVIDER;
+    const result = focus
+      ? await emitFocusSale(Number(saleId), { cpf })
+      : emitSaleDocument(Number(saleId), { forceReject: simularRejeicao === true });
 
     if (!result.ok) {
       if (result.document) {
@@ -306,18 +384,21 @@ export const fiscalController = {
       saleId,
       key: result.document.key,
       status: result.document.status,
-      simulado: true,
+      simulado: !focus,
     });
     res.status(201).json({ ok: true, documento: result.document });
   },
 
   /** Cancela uma nota autorizada, com evento assinado e XML próprio. */
-  cancelDocument(req: Request, res: Response): void {
+  async cancelDocument(req: Request, res: Response): Promise<void> {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return fail(res, 'Documento inválido.');
     const { motivo } = (req.body ?? {}) as { motivo?: string };
 
-    const result = cancelDocument(id, String(motivo ?? ''));
+    const doc = fiscalDocumentRepository.findById(id);
+    const result = doc?.provider === FOCUS_PROVIDER
+      ? await cancelFocusDocument(doc, String(motivo ?? ''))
+      : cancelDocument(id, String(motivo ?? ''));
     if (!result.ok) {
       res.status(result.status ?? 400).json({ error: result.error });
       return;
@@ -347,6 +428,8 @@ export const fiscalController = {
           AND NOT EXISTS (
             SELECT 1 FROM fiscal_documents d
              WHERE d.sale_id = s.id AND d.deleted_at IS NULL
+               -- Nota de teste não ocupa a venda quando a loja passa a emitir de verdade.
+               AND d.environment = ${getConfig().ambiente}
                AND d.status IN ('pendente', 'enviando', 'autorizada', 'contingencia')
           )
         ORDER BY s.id DESC
@@ -393,7 +476,7 @@ export const fiscalController = {
       ['Número', 'Série', 'Modelo', 'Ambiente', 'Chave de acesso', 'Status', 'Emitida em',
         'Autorizada em', 'Cancelada em', 'Venda', 'Total (R$)', 'Protocolo', 'cStat', 'Motivo'],
       ...rows.map((r) => [
-        r.number != null ? String(r.number) : '', r.serie != null ? String(r.serie) : '',
+        Number(r.number) > 0 ? String(r.number) : '', r.serie != null ? String(r.serie) : '',
         r.model != null ? String(r.model) : '', ENV_LABEL[Number(r.environment)] ?? String(r.environment ?? ''),
         r.key ? String(r.key) : '', String(r.status ?? ''), String(r.emitted_at ?? ''),
         r.authorized_at ? String(r.authorized_at) : '', r.canceled_at ? String(r.canceled_at) : '',

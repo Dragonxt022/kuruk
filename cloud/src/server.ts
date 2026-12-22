@@ -7,6 +7,7 @@ import { getPool } from './db';
 import syncRoutes from './routes/sync';
 import licenseRoutes from './routes/license';
 import backupRoutes from './routes/backup';
+import fiscalRoutes from './routes/fiscal';
 import billingRoutes from './routes/billing';
 import catalogRoutes from './routes/catalog';
 import { router as menuPublishRoutes } from './routes/menuPublish';
@@ -155,6 +156,7 @@ export function createCloudServer() {
   app.use('/api/license', licenseRoutes);
   app.use('/api/backup', backupRoutes);
   app.use('/api/billing', billingRoutes);
+  app.use('/api/fiscal', fiscalRoutes);
   app.use('/api/catalog', catalogRoutes);
   // Pedido pela mesa via QR: o app local publica o menu/tokens (trial + Diamante) e o
   // celular do cliente usa a página pública + API sem login (token da mesa).

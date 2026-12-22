@@ -79,25 +79,63 @@
       white-space:nowrap; }
     .fiscal-count.ok { background:var(--success-bg); color:var(--success-text); }
     .fiscal-count.warn { background:var(--warning-bg); color:var(--warning-text); }
+    .fiscal-wizard .wizard-step { transition:none; }
+    .fiscal-step-count { margin:.9rem 1.75rem 0; font-size:.8rem; font-weight:600; color:var(--text-muted); }
+    .check-mark { font-size:.8rem; font-weight:700; line-height:1; }
+    .fiscal-aviso { padding:.75rem .9rem; border-radius:var(--radius); background:var(--warning-bg);
+      color:var(--warning-text); font-size:.86rem; line-height:1.5; margin-bottom:1rem; }
+    .fiscal-aviso a { color:inherit; font-weight:600; text-decoration:underline; }
+    .fiscal-autorizo, .fiscal-opcao { display:flex; align-items:flex-start; gap:.65rem; line-height:1.5; font-size:.9rem; }
+    .fiscal-autorizo { padding:.85rem 1rem; border:1px solid var(--border-light); border-radius:var(--radius); margin-bottom:1rem; }
+    .fiscal-opcao { padding:.75rem 0; border-bottom:1px solid var(--border-light); }
+    .fiscal-autorizo input, .fiscal-opcao input { margin-top:.25rem; flex:none; }
+    .fiscal-etapas { list-style:none; margin:1.1rem 0 0; padding:0; display:flex; flex-direction:column; gap:.6rem; }
+    .fiscal-etapas li { display:flex; gap:.65rem; align-items:flex-start; line-height:1.5; font-size:.92rem; }
+    .fiscal-final { margin-top:1.1rem; padding:1rem; border:1px solid var(--border-light); border-radius:var(--radius); }
+    .fiscal-tecnico { margin-top:1.1rem; }
+    .fiscal-tecnico summary { cursor:pointer; color:var(--text-secondary); font-size:.86rem; margin-bottom:.6rem; }
+    /* Cartão do valor: o preço é o maior elemento da tela, e o cupom "sai da impressora". */
+    .nf-preco { display:grid; grid-template-columns:92px minmax(0, 1fr); gap:1.4rem; align-items:center;
+      padding:1.25rem 1.4rem; margin-bottom:1.25rem; border-radius:var(--radius-lg);
+      border:1px solid color-mix(in srgb, var(--primary) 35%, var(--border-light)); background:var(--primary-bg);
+      animation:nf-surge .45s cubic-bezier(.22,.9,.3,1) both; }
+    .nf-preco-corpo p { margin:.15rem 0; font-size:.9rem; line-height:1.5; color:var(--text-secondary); }
+    .nf-preco-selo { font-size:.8rem; font-weight:600; color:var(--text-secondary); }
+    .nf-preco h3 { margin:.1rem 0 .35rem; font-size:2.3rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+    .nf-preco h3 small { font-size:1rem; font-weight:600; margin:0 .2rem; }
+    .nf-preco-aceite { display:flex; gap:.6rem; align-items:flex-start; margin-top:.8rem; font-size:.92rem; line-height:1.45; }
+    .nf-preco-aceite input { margin-top:.2rem; flex:none; }
+    .nf-preco-papel { overflow:hidden; border-top:4px solid var(--text-secondary); }
+    .nf-preco-nota { display:flex; flex-direction:column; gap:7px; padding:14px 12px 20px; background:#fff; color:#1c1c1c;
+      clip-path:polygon(0 0,100% 0,100% 94%,90% 100%,80% 94%,70% 100%,60% 94%,50% 100%,40% 94%,30% 100%,20% 94%,10% 100%,0 94%);
+      animation:nf-imprime .8s .25s steps(9) both; }
+    .nf-preco-nota i { height:4px; background:#d5d5d5; }
+    .nf-preco-nota i:nth-child(2) { width:70%; }
+    .nf-preco-nota b { margin-top:14px; font-size:.78rem; text-align:center; }
+    @keyframes nf-surge { from { opacity:0; transform:translateY(12px); } }
+    @keyframes nf-imprime { from { transform:translateY(-100%); } }
+    @media (max-width:560px) { .nf-preco { grid-template-columns:1fr; } .nf-preco-papel { display:none; } .nf-preco h3 { font-size:1.9rem; } }
+    @media (prefers-reduced-motion:reduce) { .nf-preco, .nf-preco-nota { animation:none; } }
     .fiscal-side { display:flex; flex-direction:column; gap:1rem; }
     .fiscal-side .panel { margin-bottom:0; padding:1rem 1.15rem; }
     .fiscal-side .panel h2 { margin-bottom:.45rem; }
-    .fiscal-side .hint { margin-top:0; font-size:.82rem; }
+    .fiscal-side .hint { margin:0 0 .8rem; font-size:.82rem; }
+    .fiscal-side .panel > .btn { display:inline-flex; }
+    .fiscal-final .hint { margin:.15rem 0 .8rem; }
   </style>
 </head>
 <body>
   <%- include('partials/nav', { user, page: 'fiscal' }) %>
   <main x-data="fiscalConfigPage()" x-init="load()">
     <h1><%- svgIcon('file-text', 20, 20) %>Nota fiscal</h1>
-    <p class="page-subtitle">Dados da empresa, certificado e emissor usados para emitir a nota.</p>
+    <p class="page-subtitle">Ligue a NFC-e da loja em cinco passos curtos.</p>
 
     <div class="beta-banner">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
       <div>
         <strong>Recurso em beta.</strong>
-        A emissão de nota fiscal do Kuruk ainda está em avaliação. Confira cada nota emitida e
-        mantenha o seu processo atual até ter certeza de que está tudo certo. Enquanto o teste
-        em homologação não passar, o Kuruk não deixa emitir nada com valor fiscal.
+        Mantenha o seu emissor atual até a nota de teste passar. Antes disso, o Kuruk não emite
+        nada com valor fiscal.
       </div>
     </div>
 
@@ -109,30 +147,18 @@
         <div class="fiscal-env" :class="config.ambiente === 1 ? 'producao' : 'homolog'">
           <span class="fiscal-env-dot"></span>
           <div>
-            <strong x-text="config.ambiente === 1 ? 'Emissão em produção' : 'Emissão em homologação'"></strong>
+            <strong x-text="config.ambiente === 1 ? 'Emitindo com valor fiscal' : 'Modo de teste'"></strong>
             <span x-text="config.ambiente === 1
-              ? 'As notas têm valor fiscal. Confira cada emissão.'
-              : 'Notas de teste, sem valor fiscal, até você ativar a produção.'"></span>
+              ? 'As notas vão para a SEFAZ e valem de verdade.'
+              : 'As notas saem sem valor fiscal até você ativar a emissão de verdade.'"></span>
           </div>
         </div>
         <div class="fiscal-topbar-actions">
-          <button class="btn secondary small" x-show="config.ambiente === 1" @click="voltarHomologacao()">
-            Voltar para teste
-          </button>
-          <button class="btn secondary small" x-show="config.ambiente === 2" x-cloak :disabled="saving"
-                  @click="configurarTeste()" title="Preenche empresa, emissor simulado e certificado de teste">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
-            Preencher para teste
-          </button>
-          <button class="btn small" x-show="config.ambiente === 2" :disabled="!readiness.podeAtivarProducao || saving"
-                  @click="ativarProducao()"
-                  :title="readiness.podeAtivarProducao ? '' : 'Emita uma nota de teste aprovada antes de ativar a produção.'">
-            Ativar produção
-          </button>
-          <span class="fiscal-topbar-sep"></span>
-          <button class="btn secondary small" @click="mode = 'wizard'; step = 0">Revisar configuração</button>
+          <button class="btn secondary small" x-show="config.ambiente === 1" @click="voltarHomologacao()">Voltar para teste</button>
+          <button class="btn secondary small" @click="abrirPasso(0)">Revisar passo a passo</button>
           <a class="btn secondary small" href="/app/fiscal/notas">Ver notas emitidas</a>
-          <a class="btn small" href="/app/fiscal/notas">Emitir nota de teste</a>
+          <button class="btn small" x-show="config.ambiente === 2 && readiness.podeAtivarProducao && !readiness.simulado"
+                  :disabled="saving" @click="ativarProducao()">Ativar emissão de verdade</button>
         </div>
       </div>
 
@@ -141,24 +167,15 @@
           <div class="fiscal-section-head">
             <div>
               <h2>O que falta para emitir</h2>
-              <p class="hint mt-0" style="margin-bottom:.5rem">Resolva os itens em vermelho — sem eles a SEFAZ recusa a nota.</p>
+              <p class="hint mt-0" style="margin-bottom:.5rem">Resolva os itens em vermelho. O botão ao lado leva direto ao lugar certo.</p>
             </div>
             <span class="fiscal-count" :class="readiness.ready ? 'ok' : 'warn'"
                   x-text="readiness.ready ? 'Tudo pronto' : readinessPendencias + ' pendência(s)'"></span>
           </div>
           <template x-for="c in readiness.checks" :key="c.id">
             <div class="check-row">
-              <span class="check-mark" :class="c.status">
-                <template x-if="c.status === 'ok'">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                </template>
-                <template x-if="c.status === 'warn'">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 17h.01"/></svg>
-                </template>
-                <template x-if="c.status === 'fail'">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 9-6 6M9 9l6 6"/></svg>
-                </template>
-              </span>
+              <span class="check-mark" :class="c.status" aria-hidden="true"
+                    x-text="c.status === 'ok' ? '✓' : (c.status === 'warn' ? '!' : '×')"></span>
               <div class="check-body">
                 <div class="check-label" x-text="c.label"></div>
                 <div class="check-detail" x-text="c.detail"></div>
@@ -174,379 +191,331 @@
         <aside class="fiscal-side">
           <section class="panel">
             <h2>Produtos na nota</h2>
-            <p class="hint">Cada item precisa de NCM. Dá para revisar e preencher vários produtos de uma vez.</p>
-            <a class="btn secondary small" href="/app/fiscal/produtos">Dados fiscais dos produtos</a>
+            <p class="hint">Cada produto precisa do NCM, o código que diz o que ele é. Dá para preencher vários de uma vez.</p>
+            <a class="btn secondary small" href="/app/fiscal/produtos">Preencher NCM dos produtos</a>
           </section>
-
-          <section class="panel">
-            <h2>Emissão de teste</h2>
+          <section class="panel" x-show="readiness.simulado">
+            <h2>Modo treino ligado</h2>
             <p class="hint">
-              O emissor <strong>simulado</strong> assina a nota com o certificado instalado e devolve um
-              protocolo de homologação. Nada é enviado à SEFAZ.
+              O emissor <strong>simulado</strong> imita a nota para você conhecer as telas. Nada é enviado à SEFAZ.
             </p>
-            <a class="btn small" href="/app/fiscal/notas">Emitir nota de teste</a>
+            <button class="btn small" @click="abrirPasso(1)">Configurar de verdade</button>
           </section>
         </aside>
       </div>
     </div>
 
-    <!-- ═════════ ASSISTENTE ═════════ -->
+    <!-- ═════════ PASSO A PASSO ═════════ -->
     <div x-show="!loading && mode === 'wizard'" x-cloak class="fiscal-wizard">
-      <div class="wizard-progress">
+      <div class="wizard-progress" aria-hidden="true">
         <template x-for="i in totalSteps" :key="i">
           <div class="dot" :class="(i - 1) < step ? 'done' : ((i - 1) === step ? 'active' : '')"></div>
         </template>
       </div>
+      <p class="fiscal-step-count" x-show="step > 0" x-text="'Passo ' + step + ' de ' + (totalSteps - 1)"></p>
 
       <div class="wizard-viewport">
         <div class="wizard-track" :style="'transform: translateX(-' + (step * 100) + '%)'">
 
-          <!-- 0 · Boas-vindas -->
-          <div class="wizard-step wizard-step-intro">
-            <div class="wizard-icon">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8M16 17H8M10 9H8"/></svg>
+          <!-- 0 · O que vai precisar -->
+          <div class="wizard-step wizard-step-intro" :inert="step !== 0">
+            <h2 class="wizard-title">Vamos ligar a sua nota fiscal</h2>
+            <p class="wizard-subtitle">Você vai precisar das três coisas abaixo. Se faltar alguma, peça ao seu contador e volte depois: nada se perde.</p>
+            <%# O valor vem antes de qualquer campo: ninguém preenche cinco passos para só
+                então descobrir que a mensalidade aumenta. %>
+            <template x-if="focus && focus.plano.precoCents && !focus.plano.aceitoEm">
+              <section class="nf-preco" aria-labelledby="nf-preco-titulo">
+                <div class="nf-preco-papel" aria-hidden="true">
+                  <div class="nf-preco-nota"><i></i><i></i><i></i><b>NFC-e</b></div>
+                </div>
+                <div class="nf-preco-corpo">
+                  <span class="nf-preco-selo">Adicional na mensalidade</span>
+                  <h3 id="nf-preco-titulo" :aria-label="'Nota fiscal: mais ' + brl(focus.plano.precoCents) + ' por mês'">
+                    <span aria-hidden="true"><small>+</small><span x-text="brl(precoAnimado)"></span><small>/mês</small></span>
+                  </h3>
+                  <p x-show="focus.plano.mensalidadeCents">
+                    Sua mensalidade passa de <span x-text="brl(focus.plano.mensalidadeCents)"></span>
+                    para <strong x-text="brl(focus.plano.mensalidadeCents + focus.plano.precoCents)"></strong>.
+                  </p>
+                  <p x-show="!focus.plano.mensalidadeCents">Esse valor é somado à mensalidade que você já paga.</p>
+                  <p x-show="focus.plano.notasIncluidas" x-text="'Inclui até ' + focus.plano.notasIncluidas + ' notas por mês.'"></p>
+                  <label class="label-checkbox nf-preco-aceite">
+                    <input type="checkbox" x-model="cienteDoPreco" />
+                    <span>Estou ciente e aceito o valor a mais na mensalidade.</span>
+                  </label>
+                </div>
+              </section>
+            </template>
+            <p class="hint" x-show="focus && focus.plano.aceitoEm" x-text="'Valor aceito: + ' + brl(focus?.plano.precoCents) + ' por mês.'"></p>
+            <div class="fiscal-aviso" x-show="focus && !focus.plano.precoCents" x-cloak>
+              O valor da nota fiscal ainda será informado pelo Kuruk. Você já pode preencher os dados: nada é ativado nem cobrado antes do seu aceite.
             </div>
-            <h2 class="wizard-title">Vamos configurar a sua nota fiscal</h2>
-            <p class="wizard-subtitle">
-              São cinco passos. Você vai precisar do seu <strong>certificado digital A1</strong>
-              (arquivo .pfx com senha) e do <strong>CSC</strong> gerado no portal da SEFAZ do seu estado.
-              Se não tiver algum agora, tudo bem — dá para parar e voltar depois; nada se perde.
-            </p>
+            <div class="fiscal-aviso" x-show="step === 0 && focusErro" x-text="focusErro" x-cloak></div>
             <div class="wizard-summary-list">
-              <div class="wizard-summary-item"><span class="wizard-summary-check">1</span><span>Dados fiscais da empresa</span></div>
-              <div class="wizard-summary-item"><span class="wizard-summary-check">2</span><span>Certificado digital A1</span></div>
-              <div class="wizard-summary-item"><span class="wizard-summary-check">3</span><span>CSC e emissor</span></div>
-              <div class="wizard-summary-item"><span class="wizard-summary-check">4</span><span>Como a nota deve sair</span></div>
-              <div class="wizard-summary-item"><span class="wizard-summary-check">5</span><span>Conferência e teste</span></div>
+              <div class="wizard-summary-item"><span class="wizard-summary-check">1</span><span><strong>Certificado digital A1</strong>: um arquivo .pfx e a senha dele</span></div>
+              <div class="wizard-summary-item"><span class="wizard-summary-check">2</span><span><strong>Inscrição estadual</strong> e endereço da loja</span></div>
+              <div class="wizard-summary-item"><span class="wizard-summary-check">3</span><span><strong>Código CSC</strong>, gerado no site da SEFAZ do seu estado</span></div>
             </div>
-            <div class="toolbar" style="margin-top:1.1rem" x-show="config.ambiente !== 1">
-              <button type="button" class="btn secondary" :disabled="saving" @click="configurarTeste()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
-                <span x-text="saving ? 'Preenchendo…' : 'Preencher tudo com dados de teste'"></span>
-              </button>
-            </div>
-            <p class="hint" x-show="config.ambiente !== 1">
-              Preenche empresa, endereço, emissor simulado e certificado A1 de teste de uma vez.
-              Depois é só emitir uma nota de teste em Homologação.
-            </p>
+            <p class="hint" style="margin-top:1rem">No fim, o Kuruk emite uma nota de teste de R$ 1,00, sem valor fiscal, para provar que está tudo certo.</p>
           </div>
 
-          <!-- 1 · Empresa -->
-          <div class="wizard-step">
-            <h2 class="wizard-title">Dados fiscais da empresa</h2>
-            <p class="wizard-subtitle">
-              É o que vai no campo do emitente da nota. Precisa bater exatamente com o cadastro na SEFAZ.
-            </p>
-
-            <div class="field">
-              <label>Razão social</label>
-              <input class="input" type="text" x-model="empresa.razaoSocial" placeholder="Nome jurídico completo">
-            </div>
-            <div class="field-grid">
-              <div class="field">
-                <label>CNPJ</label>
-                <input class="input" type="text" :value="empresa.cnpj" @input="empresa.cnpj = maskDoc($event.target.value)" placeholder="00.000.000/0000-00">
-                <p class="hint" x-show="empresa.cnpj && !cnpjValido" style="color:var(--danger)">CNPJ inválido.</p>
-              </div>
-              <div class="field">
-                <label>Inscrição estadual</label>
-                <input class="input" type="text" x-model="empresa.ie" placeholder="Só números">
-              </div>
-            </div>
-
-            <p class="hint">Regime tributário</p>
-            <div class="choice-grid" style="margin-bottom:1rem">
-              <button type="button" class="choice-card" :class="config.crt === 1 ? 'selected' : ''" @click="config.crt = 1">
-                <span class="choice-label">Simples Nacional</span>
-                <span class="choice-desc">Usa CSOSN</span>
-              </button>
-              <button type="button" class="choice-card" :class="config.crt === 2 ? 'selected' : ''" @click="config.crt = 2">
-                <span class="choice-label">Simples — excesso de sublimite</span>
-                <span class="choice-desc">Usa CSOSN</span>
-              </button>
-              <button type="button" class="choice-card" :class="config.crt === 3 ? 'selected' : ''" @click="config.crt = 3">
-                <span class="choice-label">Regime Normal</span>
-                <span class="choice-desc">Usa CST</span>
-              </button>
-            </div>
-            <p class="hint" style="margin-top:-.5rem">Na dúvida, confirme com o seu contador — isso muda o cálculo do imposto em toda nota.</p>
-
-            <div class="field-grid">
-              <div class="field">
-                <label>CEP</label>
-                <input class="input" type="text" :value="empresa.cep" @input="empresa.cep = maskCEP($event.target.value)" placeholder="00000-000">
-              </div>
-              <div class="field">
-                <label>Número</label>
-                <input class="input" type="text" x-model="empresa.numero" placeholder="123">
-              </div>
-            </div>
-            <div class="field">
-              <label>Rua / logradouro</label>
-              <input class="input" type="text" x-model="empresa.rua">
-            </div>
-            <div class="field-grid">
-              <div class="field">
-                <label>Complemento</label>
-                <input class="input" type="text" x-model="empresa.complemento" placeholder="Sala, andar…">
-              </div>
-              <div class="field">
-                <label>Bairro</label>
-                <input class="input" type="text" x-model="empresa.bairro">
-              </div>
-            </div>
-            <div class="field-grid">
-              <div class="field">
-                <label>UF</label>
-                <select class="select" x-model="empresa.uf" @change="carregarMunicipios()">
-                  <option value="">Selecione…</option>
-                  <template x-for="uf in UFS" :key="uf"><option :value="uf" x-text="uf"></option></template>
-                </select>
-              </div>
-              <div class="field">
-                <label>Telefone</label>
-                <input class="input" type="text" :value="empresa.telefone" @input="empresa.telefone = maskPhone($event.target.value)" placeholder="(00) 00000-0000">
-              </div>
-            </div>
-            <div class="field">
-              <label>Município</label>
-              <select class="select" data-search data-placeholder="Buscar município…" x-model="empresa.municipioIbge" :disabled="!municipios.length || municipiosCarregando">
-                <option value="" x-text="municipiosCarregando ? 'Buscando municípios…' : (empresa.uf ? 'Selecione o município…' : 'Selecione a UF primeiro…')"></option>
-                <template x-for="m in municipios" :key="m.code">
-                  <option :value="m.code" x-text="m.name"></option>
-                </template>
-              </select>
-              <p class="hint" x-show="municipiosErro" x-text="municipiosErro" style="color:var(--danger)"></p>
-              <div class="field" x-show="municipiosErro">
-                <label>Código IBGE do município (7 dígitos)</label>
-                <input class="input input-narrow" type="text" x-model="empresa.municipioIbge" placeholder="3550308">
-              </div>
-              <p class="hint" x-show="!municipiosErro">
-                A nota exige o código IBGE do município, não só o nome. A lista vem do próprio IBGE.
-              </p>
-            </div>
-          </div>
-
-          <!-- 2 · Certificado -->
-          <div class="wizard-step">
-            <h2 class="wizard-title">Certificado digital A1</h2>
-            <p class="wizard-subtitle">
-              É o arquivo <strong>.pfx</strong> (ou .p12) que o seu contador ou a autoridade
-              certificadora entregou, junto da senha. Ele fica guardado nesta máquina —
-              não vai para a nuvem nem entra no backup.
-            </p>
+          <!-- 1 · Certificado -->
+          <div class="wizard-step" :inert="step !== 1">
+            <h2 class="wizard-title">Certificado digital</h2>
+            <p class="wizard-subtitle">É a assinatura da sua empresa. Escolha o arquivo .pfx (ou .p12) e digite a senha.</p>
 
             <template x-if="certificado">
-              <div class="cert-card" style="margin-bottom:1rem">
+              <div class="cert-card">
                 <span class="cert-icon">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                 </span>
                 <div style="flex:1;min-width:0">
                   <div class="cert-name" x-text="certificado.titular"></div>
                   <div class="cert-meta">
-                    <span x-show="certificado.cnpj" x-text="'CNPJ ' + certificado.cnpj"></span>
-                    <span x-show="certificado.cnpj"> · </span>
+                    <span x-show="certificado.cnpj" x-text="'CNPJ ' + certificado.cnpj + ' · '"></span>
                     <span x-text="'válido até ' + certificado.validoAte"></span>
                     <span :style="certificado.diasRestantes <= 30 ? 'color:var(--danger);font-weight:600' : ''"
                           x-text="' (' + certificado.diasRestantes + ' dia(s))'"></span>
                   </div>
                 </div>
-                <button class="btn secondary small" @click="removerCertificado()">Trocar</button>
+                <button type="button" class="btn secondary small" @click="removerCertificado()">Trocar</button>
               </div>
             </template>
 
             <template x-if="!certificado">
               <div>
                 <div class="field">
-                  <label>Arquivo do certificado</label>
-                  <input type="file" class="input" accept=".pfx,.p12" @change="pegarArquivo($event)">
-                  <p class="hint" x-show="certArquivoNome" x-text="'Selecionado: ' + certArquivoNome"></p>
+                  <label for="nf-cert">Arquivo do certificado</label>
+                  <input id="nf-cert" type="file" class="input" accept=".pfx,.p12" @change="pegarArquivo($event)">
                 </div>
                 <div class="field">
-                  <label>Senha do certificado</label>
-                  <input class="input" type="password" x-model="certSenha" autocomplete="off" placeholder="A senha que veio junto do arquivo">
+                  <label for="nf-senha">Senha do certificado</label>
+                  <input id="nf-senha" class="input" type="password" x-model="certSenha" autocomplete="off" placeholder="A senha que veio com o arquivo" @keydown.enter.prevent="avancar()">
                 </div>
-                <div class="toolbar">
-                  <button class="btn" :disabled="!certBase64 || !certSenha || saving" @click="enviarCertificado()">
-                    <span x-text="saving ? 'Verificando…' : 'Enviar e verificar'"></span>
-                  </button>
-                  <button class="btn secondary" :disabled="saving || gerandoCert" @click="gerarCertificadoTeste()">
-                    <span x-text="gerandoCert ? 'Gerando…' : 'Gerar certificado de teste'"></span>
-                  </button>
-                </div>
-                <p class="hint">
-                  O certificado de teste é autoassinado e só vale para homologação simulada.
-                  Para emitir de verdade, use o A1 da sua empresa.
-                </p>
-                <p class="error" x-text="certErro"></p>
+                <p class="hint">O arquivo fica guardado neste computador. Mais à frente, com a sua autorização, ele é enviado à Focus NFe, que assina as notas.</p>
               </div>
             </template>
           </div>
 
-          <!-- 3 · Credenciais -->
-          <div class="wizard-step">
-            <h2 class="wizard-title">CSC e emissor</h2>
-            <p class="wizard-subtitle">
-              O CSC é o código que gera o QR Code da nota; o emissor é quem transmite para a SEFAZ.
-            </p>
-
-            <div class="field-grid">
-              <div class="field">
-                <label>ID do CSC</label>
-                <input class="input" type="text" x-model="idCsc" placeholder="Ex.: 000001">
-              </div>
-              <div class="field">
-                <label>CSC (código)</label>
-                <input class="input" type="password" x-model="csc" autocomplete="off"
-                       :placeholder="temCsc ? 'Já configurado — preencha só para trocar' : 'Cole o código gerado na SEFAZ'">
-              </div>
-            </div>
-            <button type="button" class="help-toggle" @click="ajudaCsc = !ajudaCsc"
-                    x-text="ajudaCsc ? 'Fechar ajuda' : 'Como consigo o CSC?'"></button>
-            <div class="help-box" x-show="ajudaCsc" x-cloak>
-              O CSC (Código de Segurança do Contribuinte) é gerado por você mesmo, no portal
-              da SEFAZ do seu estado, na área de NFC-e:
-              <ol>
-                <li>Entre no portal da SEFAZ do seu estado com o certificado digital.</li>
-                <li>Procure por “NFC-e” → “CSC” ou “Código de Segurança do Contribuinte”.</li>
-                <li>Gere um código para o ambiente que vai usar (comece pelo de homologação).</li>
-                <li>Guarde o <strong>ID</strong> (a sequência curta) e o <strong>código</strong> (a longa) — os dois vão aqui.</li>
-              </ol>
-              O procedimento muda um pouco de estado para estado. Se não achar, seu contador consegue gerar.
-            </div>
-
-            <hr class="hr-sep" />
+          <!-- 2 · Empresa -->
+          <div class="wizard-step" :inert="step !== 2">
+            <h2 class="wizard-title">Dados da empresa</h2>
+            <p class="wizard-subtitle">Confira com o cartão do CNPJ. O que já sabemos foi preenchido.</p>
 
             <div class="field">
-              <label>Emissor</label>
-              <input class="input" type="text" x-model="provider" placeholder="simulado">
-              <p class="hint">
-                Para testar o fluxo sem SEFAZ, use <strong>simulado</strong>.
-                <button type="button" class="help-toggle" @click="provider = 'simulado'">Usar simulado</button>
-              </p>
+              <label for="nf-razao">Razão social</label>
+              <input id="nf-razao" class="input" type="text" x-model="empresa.razaoSocial">
             </div>
-            <div class="field">
-              <label>Token de acesso do emissor</label>
-              <input class="input" type="password" x-model="token" autocomplete="off"
-                     :placeholder="temToken ? 'Já configurado — preencha só para trocar' : 'Não é necessário no emissor simulado'">
-            </div>
-            <div class="toolbar">
-              <button class="btn" :disabled="saving" @click="salvarCredenciais()">
-                <span x-text="saving ? 'Salvando…' : 'Salvar credenciais'"></span>
-              </button>
-              <span class="muted" x-show="credOk">Salvo.</span>
-            </div>
-          </div>
-
-          <!-- 4 · Comportamento -->
-          <div class="wizard-step">
-            <h2 class="wizard-title">Como a nota deve sair</h2>
-            <p class="wizard-subtitle">Dá para mudar tudo isso depois, a qualquer momento.</p>
-
             <div class="field-grid">
               <div class="field">
-                <label>Série</label>
-                <input class="input input-narrow" type="number" min="1" max="899" x-model.number="config.serie">
-                <p class="hint">Deixe 1 se você não usa mais de um ponto de emissão.</p>
+                <label for="nf-cnpj">CNPJ</label>
+                <input id="nf-cnpj" class="input" type="text" inputmode="numeric" :value="empresa.cnpj" @input="empresa.cnpj = maskDoc($event.target.value)" placeholder="00.000.000/0000-00">
               </div>
               <div class="field">
-                <label>CFOP padrão</label>
-                <input class="input input-narrow" type="text" x-model="config.cfop" placeholder="5102">
-                <p class="hint">5102 é venda de mercadoria dentro do estado.</p>
+                <label for="nf-ie">Inscrição estadual</label>
+                <input id="nf-ie" class="input" type="text" inputmode="numeric" x-model="empresa.ie" placeholder="Só números">
               </div>
             </div>
-
             <div class="field-grid">
-              <div class="field" x-show="config.crt !== 3">
-                <label>CSOSN padrão</label>
-                <input class="input input-narrow" type="text" x-model="config.csosnPadrao" placeholder="102">
-              </div>
-              <div class="field" x-show="config.crt === 3">
-                <label>CST padrão</label>
-                <input class="input input-narrow" type="text" x-model="config.cstPadrao" placeholder="00">
+              <div class="field">
+                <label for="nf-fantasia">Nome da loja</label>
+                <input id="nf-fantasia" class="input" type="text" x-model="empresa.nomeFantasia">
               </div>
               <div class="field">
-                <label>Origem padrão da mercadoria</label>
-                <select class="select" x-model.number="config.origemPadrao">
-                  <option :value="0">0 — Nacional</option>
-                  <option :value="1">1 — Estrangeira, importação direta</option>
-                  <option :value="2">2 — Estrangeira, adquirida no mercado interno</option>
+                <label for="nf-crt">Regime da empresa</label>
+                <select id="nf-crt" class="select" x-model.number="config.crt">
+                  <option :value="1">Simples Nacional</option>
+                  <option :value="2">Simples, acima do sublimite</option>
+                  <option :value="3">Regime Normal</option>
                 </select>
               </div>
             </div>
-            <p class="hint" style="margin-top:-.25rem">
-              Valem para produtos que não tiverem valor próprio cadastrado.
-            </p>
+            <p class="error" x-show="config.crt !== 1">Por enquanto o Kuruk emite nota apenas para o Simples Nacional. Confirme o regime com o contador.</p>
 
-            <hr class="hr-sep" />
-
-            <div class="field">
-              <label class="label-checkbox">
-                <input type="checkbox" x-model="config.pedirCpf" />
-                Perguntar “CPF na nota?” ao finalizar a venda
-              </label>
+            <div class="field-grid">
+              <div class="field">
+                <label for="nf-cep">CEP</label>
+                <input id="nf-cep" class="input" type="text" inputmode="numeric" :value="empresa.cep" @input="empresa.cep = maskCEP($event.target.value); buscarCep()" placeholder="Digite e o endereço aparece">
+                <p class="hint" x-show="cepMsg" x-text="cepMsg"></p>
+              </div>
+              <div class="field">
+                <label for="nf-numero">Número</label>
+                <input id="nf-numero" class="input" type="text" x-model="empresa.numero">
+              </div>
             </div>
-            <div class="field">
-              <label class="label-checkbox">
-                <input type="checkbox" x-model="config.emitirAuto" />
-                Emitir a nota automaticamente ao finalizar a venda
-              </label>
-              <p class="hint">
-                Comece desligado: emita nota a nota pela tela de vendas, confira o resultado,
-                e só ligue o automático quando estiver confiante.
-              </p>
+            <div class="field-grid">
+              <div class="field"><label for="nf-rua">Rua</label><input id="nf-rua" class="input" type="text" x-model="empresa.rua"></div>
+              <div class="field"><label for="nf-bairro">Bairro</label><input id="nf-bairro" class="input" type="text" x-model="empresa.bairro"></div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="nf-uf">Estado</label>
+                <select id="nf-uf" class="select" x-model="empresa.uf" @change="empresa.municipioIbge = ''; carregarMunicipios()">
+                  <option value="">Selecione…</option>
+                  <template x-for="uf in UFS" :key="uf"><option :value="uf" x-text="uf"></option></template>
+                </select>
+              </div>
+              <div class="field">
+                <label for="nf-municipio">Cidade</label>
+                <select id="nf-municipio" class="select" data-search data-placeholder="Buscar cidade…" x-model="empresa.municipioIbge" :disabled="!municipios.length || municipiosCarregando">
+                  <option value="" x-text="municipiosCarregando ? 'Buscando cidades…' : (empresa.uf ? 'Selecione a cidade…' : 'Selecione o estado primeiro…')"></option>
+                  <template x-for="m in municipios" :key="m.code"><option :value="m.code" x-text="m.name"></option></template>
+                </select>
+              </div>
+            </div>
+            <div class="field" x-show="municipiosErro">
+              <p class="error" x-text="municipiosErro"></p>
+              <label for="nf-ibge">Código IBGE da cidade (7 dígitos)</label>
+              <input id="nf-ibge" class="input input-narrow" type="text" x-model="empresa.municipioIbge" placeholder="3550308">
+            </div>
+            <div class="field-grid">
+              <div class="field"><label for="nf-compl">Complemento (opcional)</label><input id="nf-compl" class="input" type="text" x-model="empresa.complemento"></div>
+              <div class="field"><label for="nf-tel">Telefone (opcional)</label><input id="nf-tel" class="input" type="text" :value="empresa.telefone" @input="empresa.telefone = maskPhone($event.target.value)"></div>
             </div>
           </div>
 
-          <!-- 5 · Conferência -->
-          <div class="wizard-step">
-            <h2 class="wizard-title">Conferência</h2>
-            <p class="wizard-subtitle">Situação de tudo que a SEFAZ vai exigir.</p>
+          <!-- 3 · CSC -->
+          <div class="wizard-step" :inert="step !== 3">
+            <h2 class="wizard-title">Código da SEFAZ (CSC)</h2>
+            <p class="wizard-subtitle">São dois valores que a SEFAZ entrega juntos: um número curto e um código longo. Eles formam o QR Code da nota.</p>
+            <div class="field-grid">
+              <div class="field">
+                <label for="nf-idcsc">Número (ID do CSC)</label>
+                <input id="nf-idcsc" class="input" type="text" x-model="idCsc" placeholder="Ex.: 000001">
+              </div>
+              <div class="field">
+                <label for="nf-csc">Código (CSC)</label>
+                <input id="nf-csc" class="input" type="password" x-model="csc" autocomplete="off"
+                       :placeholder="temCsc ? 'Já salvo. Preencha só para trocar' : 'Cole o código aqui'">
+              </div>
+            </div>
+            <div class="help-box">
+              <strong>Onde encontro?</strong>
+              <ol>
+                <li>Entre no site da SEFAZ do seu estado com o certificado digital.</li>
+                <li>Procure por “NFC-e” e depois “CSC”.</li>
+                <li>Gere o código de <strong>produção</strong> e copie os dois valores.</li>
+              </ol>
+              Prefere não mexer nisso? Peça ao contador: “preciso do CSC de produção da NFC-e e do ID dele”.
+            </div>
+            <p class="hint" x-show="['PR', 'SC'].includes(empresa.uf)">
+              No seu estado também é preciso autorizar a Focus NFe como emissora no site da SEFAZ. O contador sabe fazer.
+            </p>
+            <details class="fiscal-tecnico">
+              <summary>Tenho também um CSC de homologação (teste)</summary>
+              <div class="field-grid">
+                <div class="field"><label for="nf-idcsct">ID de teste</label><input id="nf-idcsct" class="input" type="text" x-model="idCscTeste"></div>
+                <div class="field"><label for="nf-csct">CSC de teste</label><input id="nf-csct" class="input" type="password" x-model="cscTeste" autocomplete="off"></div>
+              </div>
+            </details>
+          </div>
 
-            <template x-for="c in readiness.checks" :key="c.id">
-              <div class="check-row">
-                <span class="check-mark" :class="c.status">
-                  <template x-if="c.status === 'ok'">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                  </template>
-                  <template x-if="c.status === 'warn'">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 17h.01"/></svg>
-                  </template>
-                  <template x-if="c.status === 'fail'">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 9-6 6M9 9l6 6"/></svg>
-                  </template>
-                </span>
-                <div class="check-body">
-                  <div class="check-label" x-text="c.label"></div>
-                  <div class="check-detail" x-text="c.detail"></div>
-                </div>
-                <template x-if="c.actionLabel">
-                  <a class="btn secondary small" :href="c.actionHref || '#'"
-                     @click="if (!c.actionHref) { $event.preventDefault(); step = c.step; }" x-text="c.actionLabel"></a>
-                </template>
+          <!-- 4 · Conectar e testar -->
+          <div class="wizard-step" :inert="step !== 4">
+            <h2 class="wizard-title">Conectar e fazer o teste</h2>
+            <p class="wizard-subtitle">Um clique faz tudo: cadastra a loja e emite uma nota de teste de R$ 1,00, sem valor fiscal.</p>
+
+            <div class="fiscal-aviso" x-show="precisaAceitar" x-cloak>
+              Falta conferir o valor na mensalidade.
+              <a href="#" @click.prevent="irPara(0)">Ver o valor e aceitar</a>
+            </div>
+            <div class="fiscal-aviso" x-show="focus && !focus.disponivel" x-cloak>
+              A emissão ainda não foi ativada pelo Kuruk. Seus dados ficaram salvos: volte aqui quando o suporte avisar.
+            </div>
+            <div class="fiscal-aviso" x-show="focusErro" x-text="focusErro" x-cloak></div>
+
+            <label class="label-checkbox fiscal-autorizo" x-show="precisaConectar">
+              <input type="checkbox" x-model="autorizado" :disabled="testando" />
+              <span>Autorizo enviar o certificado digital, a senha dele e o CSC para a <strong>Focus NFe</strong>, empresa que assina e transmite as notas para a SEFAZ.</span>
+            </label>
+
+            <button type="button" class="btn" @click="conectarETestar()"
+                    :disabled="testando || precisaAceitar || (precisaConectar && !autorizado) || (focus && !focus.disponivel)"
+                    x-text="testando ? 'Aguarde…' : (testeOk ? 'Testar de novo' : 'Conectar e testar')"></button>
+
+            <ul class="fiscal-etapas" role="status" x-show="etapas.length" x-cloak>
+              <template x-for="e in etapas" :key="e.id">
+                <li :class="e.estado">
+                  <span class="check-mark" :class="{ ok: 'ok', erro: 'fail', espera: 'warn' }[e.estado] || ''" aria-hidden="true"
+                        x-text="{ ok: '✓', erro: '×', espera: '!' }[e.estado] || '…'"></span>
+                  <span x-text="e.texto"></span>
+                </li>
+              </template>
+            </ul>
+            <p class="hint" x-show="testeOk && !etapas.length">Teste já aprovado pela SEFAZ. Pode continuar.</p>
+          </div>
+
+          <!-- 5 · Como usar -->
+          <div class="wizard-step" :inert="step !== 5">
+            <h2 class="wizard-title">Como você quer usar</h2>
+            <p class="wizard-subtitle">Dá para mudar quando quiser.</p>
+
+            <label class="label-checkbox fiscal-opcao">
+              <input type="checkbox" x-model="config.pedirCpf" />
+              <span><strong>Perguntar o CPF na nota</strong><br>Aparece um campo opcional no caixa, antes de finalizar.</span>
+            </label>
+            <label class="label-checkbox fiscal-opcao">
+              <input type="checkbox" x-model="config.emitirAuto" />
+              <span><strong>Emitir a nota em toda venda, sozinho</strong><br>Desligado, o caixa emite com um botão (F8) no fim da venda. Comece desligado.</span>
+            </label>
+
+            <div class="fiscal-aviso" x-show="readiness.produtosSemNcm > 0">
+              <span x-text="readiness.produtosSemNcm + ' produto(s) ainda sem NCM. Eles não saem na nota até você preencher.'"></span>
+              <a href="/app/fiscal/produtos">Preencher agora</a>
+            </div>
+
+            <template x-if="config.ambiente === 2">
+              <div class="fiscal-final">
+                <strong>Emitir com valor fiscal</strong>
+                <p class="hint" x-text="motivoProducao()"></p>
+                <button type="button" class="btn" :disabled="!readiness.podeAtivarProducao || readiness.simulado || saving" @click="ativarProducao()">Ativar emissão de verdade</button>
               </div>
             </template>
 
-            <p class="hint" style="margin-top:1rem" x-show="readiness.ready">
-              Tudo pronto. O próximo passo é emitir uma nota de teste em homologação — é ela
-              que libera a emissão com valor fiscal.
-            </p>
+            <details class="fiscal-tecnico">
+              <summary>Opções para técnico ou contador</summary>
+              <p class="hint">Valem para os produtos sem valor próprio. Na dúvida, não mexa.</p>
+              <div class="field-grid">
+                <div class="field"><label for="nf-serie">Série</label><input id="nf-serie" class="input" type="number" min="1" max="899" x-model.number="config.serie"></div>
+                <div class="field" x-show="!config.focusConectadoEm">
+                  <label for="nf-prox">Primeiro número da nota</label>
+                  <input id="nf-prox" class="input" type="number" min="1" x-model.number="config.proximoNumero">
+                  <p class="hint">Só para quem já emitia em outro sistema com a mesma série. Defina antes de conectar.</p>
+                </div>
+                <div class="field"><label for="nf-cfop">CFOP</label><input id="nf-cfop" class="input" type="text" x-model="config.cfop" placeholder="5102"></div>
+                <div class="field"><label for="nf-csosn">CSOSN</label><input id="nf-csosn" class="input" type="text" x-model="config.csosnPadrao" placeholder="102"></div>
+                <div class="field">
+                  <label for="nf-origem">Origem da mercadoria</label>
+                  <select id="nf-origem" class="select" x-model.number="config.origemPadrao">
+                    <option :value="0">0 · Nacional</option>
+                    <option :value="1">1 · Importação direta</option>
+                    <option :value="2">2 · Estrangeira comprada no Brasil</option>
+                  </select>
+                </div>
+              </div>
+              <div x-show="config.ambiente === 2 && !config.focusConectadoEm">
+                <hr class="hr-sep" />
+                <p class="hint"><strong>Modo treino.</strong> Imita a emissão neste computador, sem certificado real e sem enviar nada à SEFAZ.</p>
+                <div class="toolbar">
+                  <button type="button" class="btn secondary small" :disabled="saving" @click="configurarTeste()">Preencher com dados fictícios</button>
+                  <button type="button" class="btn secondary small" x-show="!certificado" :disabled="saving || gerandoCert" @click="gerarCertificadoTeste()">Gerar certificado de teste</button>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
       </div>
 
       <div class="wizard-footer">
-        <button type="button" class="btn secondary" @click="voltar()" x-show="step > 0">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-          Voltar
-        </button>
-        <button type="button" class="btn secondary" @click="mode = 'painel'" x-show="step === 0">Fechar</button>
+        <button type="button" class="btn secondary" @click="voltar()" x-show="step > 0" :disabled="testando">Voltar</button>
+        <button type="button" class="btn secondary" @click="sair()" x-show="step === 0">Agora não</button>
         <div class="spacer"></div>
-        <span class="error" x-text="erro"></span>
-        <button type="button" class="btn" @click="avancar()" :disabled="saving" x-show="step < totalSteps - 1">
-          <span x-text="saving ? 'Salvando…' : (step === 0 ? 'Começar' : 'Continuar')"></span>
+        <span class="error" role="alert" x-text="erro"></span>
+        <button type="button" class="btn secondary" @click="pular()" x-show="podePular()" :disabled="saving || testando">Não tenho agora</button>
+        <button type="button" class="btn" @click="avancar()" :disabled="saving || testando || (step === 0 && precisaAceitar && !cienteDoPreco)" x-show="step < totalSteps - 1">
+          <span x-text="saving ? 'Verificando…' : (step === 0 ? (precisaAceitar ? 'Aceitar e começar' : 'Começar') : 'Continuar')"></span>
         </button>
-        <button type="button" class="btn" @click="mode = 'painel'" x-show="step === totalSteps - 1">Concluir</button>
+        <button type="button" class="btn" @click="concluir()" x-show="step === totalSteps - 1" :disabled="saving">Concluir</button>
       </div>
     </div>
   </main>
@@ -574,19 +543,32 @@
         municipios: [],
         municipiosErro: '',
         municipiosCarregando: false,
-        ajudaCsc: false,
+        cepMsg: '',
+        cepBuscado: '',
 
         certBase64: '',
         certArquivoNome: '',
         certSenha: '',
-        certErro: '',
         gerandoCert: false,
 
         csc: '',
         idCsc: '',
-        provider: '',
-        token: '',
-        credOk: false,
+        cscTeste: '',
+        idCscTeste: '',
+
+        focus: null,
+        cienteDoPreco: false,
+        precoAnimado: 0,
+        focusErro: '',
+        autorizado: false,
+        testando: false,
+        etapas: [],
+
+        get precisaAceitar() { return !!this.focus?.plano.precoCents && !this.focus.plano.aceitoEm; },
+        get testeOk() { return this.config.provider === 'focus' && !!this.config.testeOkEm; },
+        get precisaConectar() {
+          return this.config.provider !== 'focus' || !this.config.focusConectadoEm || this.config.focusDesatualizado;
+        },
 
         get cnpjValido() {
           const d = String(this.empresa.cnpj || '').replace(/\D/g, '');
@@ -608,11 +590,12 @@
           }
           this.aplicar(await r.json());
           this.idCsc = this.config.idCsc || '';
-          this.provider = this.config.provider || '';
+          this.idCscTeste = this.config.idCscTeste || '';
           // Nada configurado ainda: abre direto no assistente em vez de num painel vazio.
-          if (!this.certificado && !this.temCsc && !this.temToken) this.mode = 'wizard';
+          if (!this.certificado && !this.temCsc && !this.config.provider) this.mode = 'wizard';
           if (this.empresa.uf) this.carregarMunicipios();
           this.loading = false;
+          if (this.mode === 'wizard') this.verFocus();
         },
 
         aplicar(payload) {
@@ -640,6 +623,13 @@
             if (!r.ok) { this.municipiosErro = body.error || 'Não foi possível carregar os municípios.'; return; }
             const data = body.data ?? body;
             this.municipios = Array.isArray(data) ? data : [];
+            // As opções chegam depois do valor: reaplica para o campo mostrar a cidade salva.
+            const atual = this.empresa.municipioIbge;
+            if (atual) {
+              this.empresa.municipioIbge = '';
+              await this.$nextTick();
+              this.empresa.municipioIbge = atual;
+            }
           } catch {
             this.municipiosErro = 'Não foi possível carregar os municípios. Informe o código IBGE manualmente.';
           } finally {
@@ -647,26 +637,163 @@
           }
         },
 
-        abrirPasso(step) {
+        async abrirPasso(step) {
           this.mode = 'wizard';
-          this.step = step || 1;
+          this.irPara(step || 0);
         },
-
-        voltar() { if (this.step > 0) this.step--; },
+        irPara(step) {
+          this.erro = '';
+          this.step = step;
+          if (step === 0 || step === 4) this.verFocus();
+        },
+        voltar() { if (this.step > 0) this.irPara(this.step - 1); },
+        async sair() { await this.recarregarReadiness(); this.mode = 'painel'; },
+        podePular() {
+          return (this.step === 1 && !this.certificado) || (this.step === 3 && !this.temCsc);
+        },
+        pular() { this.irPara(this.step + 1); },
 
         // Cada passo salva o que é dele antes de avançar: quem fecha a tela no meio não
         // perde o que já preencheu.
         async avancar() {
+          if (this.saving || this.testando) return;
           this.erro = '';
-          if (this.step === 1 && !(await this.salvarEmpresa())) return;
-          if (this.step === 3) await this.salvarCredenciais();
-          if (this.step === 4 && !(await this.salvarComportamento())) return;
+          if (this.step === 0 && this.precisaAceitar && !(await this.aceitarPreco())) return;
+          if (this.step === 1 && !this.certificado && !(await this.enviarCertificado())) return;
+          if (this.step === 2 && !(await this.salvarEmpresa())) return;
+          if (this.step === 3 && !(await this.salvarCredenciais())) return;
           if (this.step === 4) await this.recarregarReadiness();
-          if (this.step < this.totalSteps - 1) this.step++;
+          this.irPara(this.step + 1);
+        },
+        async concluir() {
+          this.erro = '';
+          if (!(await this.salvarComportamento())) return;
+          this.mode = 'painel';
+          window.scrollTo(0, 0);
+        },
+
+        async verFocus() {
+          this.focusErro = '';
+          const r = await fetch('/api/fiscal/focus').catch(() => null);
+          const body = r ? await r.json().catch(() => ({})) : {};
+          if (r?.ok) {
+            const primeira = !this.focus;
+            this.focus = body.data ?? body;
+            if (primeira) this.animarPreco();
+          }
+          else this.focusErro = body.error || 'Não foi possível falar com a nuvem do Kuruk. Confira a internet.';
+        },
+
+        brl(c) { return window.brl(c || 0); },
+
+        /** O valor sobe até o preço. Sem animação para quem pediu menos movimento. */
+        animarPreco() {
+          const alvo = this.focus.plano.precoCents || 0;
+          if (!alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) { this.precoAnimado = alvo; return; }
+          const inicio = performance.now();
+          const passo = (agora) => {
+            const t = Math.min(1, Math.max(0, (agora - inicio) / 700));
+            this.precoAnimado = Math.round(alvo * (1 - (1 - t) ** 3));
+            if (t < 1) requestAnimationFrame(passo);
+          };
+          requestAnimationFrame(passo);
+          // Janela em segundo plano não desenha quadros: o preço certo aparece mesmo assim.
+          setTimeout(() => { this.precoAnimado = alvo; }, 1000);
+        },
+
+        async aceitarPreco() {
+          this.saving = true;
+          const r = await fetch('/api/fiscal/focus/aceite', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ precoCents: this.focus.plano.precoCents }),
+          }).catch(() => null);
+          const body = r ? await r.json().catch(() => ({})) : {};
+          this.saving = false;
+          if (!r?.ok) {
+            this.cienteDoPreco = false;
+            await this.verFocus();
+            this.precoAnimado = this.focus?.plano.precoCents || 0;
+            this.erro = body.error || 'Não foi possível registrar o aceite.';
+            return false;
+          }
+          this.focus.plano.aceitoEm = new Date().toISOString();
+          return true;
+        },
+
+        etapa(id, texto, estado) {
+          const atual = this.etapas.find((e) => e.id === id);
+          if (atual) Object.assign(atual, { texto, estado });
+          else this.etapas.push({ id, texto, estado });
+        },
+
+        /** Um clique: cadastra a loja (se preciso) e emite a nota de teste. */
+        async conectarETestar() {
+          if (this.testando) return;
+          this.testando = true;
+          this.erro = '';
+          this.focusErro = '';
+          this.etapas = [];
+          let atual = 'conectar';
+          try {
+            if (this.precisaConectar) {
+              this.etapa('conectar', 'Cadastrando a loja…', 'andando');
+              const r = await fetch('/api/fiscal/focus/conectar', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ autorizado: this.autorizado }),
+              });
+              const body = await r.json().catch(() => ({}));
+              if (!r.ok) { this.etapa('conectar', body.error || 'Não foi possível cadastrar a loja.', 'erro'); return; }
+              this.aplicar(body);
+              this.etapa('conectar', 'Loja cadastrada na Focus NFe.', 'ok');
+            }
+            atual = 'nota';
+            this.etapa('nota', 'Enviando a nota de teste para a SEFAZ. Pode levar até um minuto…', 'andando');
+            const r = await fetch('/api/fiscal/focus/teste', { method: 'POST' });
+            const body = await r.json().catch(() => ({}));
+            if (!r.ok) {
+              this.etapa('nota', 'A nota de teste não passou: ' + (body.error || 'tente de novo.'), 'erro');
+              return;
+            }
+            this.aplicar(body);
+            const doc = (body.data ?? body).documento;
+            if (doc?.status === 'autorizada') this.etapa('nota', 'Nota de teste aceita pela SEFAZ. Está tudo certo!', 'ok');
+            else this.etapa('nota', 'A nota ficou na fila: ' + (doc?.motive || 'sem resposta ainda.') + ' O Kuruk tenta de novo sozinho.', 'espera');
+          } catch {
+            this.etapa(atual, 'Sem resposta do Kuruk. Tente de novo.', 'erro');
+          } finally {
+            this.testando = false;
+          }
+        },
+
+        motivoProducao() {
+          if (this.readiness.simulado || this.config.provider !== 'focus') return 'Conecte a loja no passo 4 primeiro.';
+          if (!this.testeOk) return 'Falta a nota de teste ser aceita pela SEFAZ (passo 4).';
+          if (!this.temCsc || !this.config.idCsc) return 'Falta o código CSC de produção (passo 3).';
+          if (!this.readiness.podeAtivarProducao) return 'Ainda há pendências. Conclua e veja a lista no painel.';
+          return 'O teste passou. Combine com o seu contador e ative quando quiser.';
+        },
+
+        async buscarCep() {
+          const d = String(this.empresa.cep || '').replace(/\D/g, '');
+          if (d.length !== 8 || d === this.cepBuscado) return;
+          this.cepBuscado = d;
+          this.cepMsg = 'Buscando o endereço…';
+          const r = await fetch('/api/fiscal/cep/' + d).catch(() => null);
+          const body = r ? await r.json().catch(() => ({})) : {};
+          if (d !== this.cepBuscado) return;
+          if (!r?.ok) { this.cepMsg = body.error || 'Preencha o endereço à mão.'; return; }
+          const e = body.data ?? body;
+          this.empresa.rua = e.rua || this.empresa.rua;
+          this.empresa.bairro = e.bairro || this.empresa.bairro;
+          this.empresa.uf = e.uf;
+          this.empresa.municipioIbge = e.municipioIbge;
+          this.cepMsg = '';
+          await this.carregarMunicipios();
         },
 
         async salvarEmpresa() {
           if (this.empresa.cnpj && !this.cnpjValido) { this.erro = 'Confira o CNPJ.'; return false; }
+          const cidade = this.municipios.find((m) => String(m.code) === String(this.empresa.municipioIbge));
+          if (cidade) this.empresa.cidade = cidade.name;
           this.saving = true;
           const r = await fetch('/api/fiscal/empresa', {
             method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.empresa),
@@ -675,9 +802,13 @@
           if (!r.ok) { this.erro = 'Não foi possível salvar os dados da empresa.'; return false; }
           this.aplicar(await r.json());
           // O regime tributário fica no passo da empresa, mas pertence à config fiscal.
-          await fetch('/api/fiscal/config', {
+          const rc = await fetch('/api/fiscal/config', {
             method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ crt: this.config.crt }),
           });
+          if (!rc.ok) { this.erro = 'Não foi possível salvar o regime da empresa.'; return false; }
+          this.aplicar(await rc.json());
+          const falta = this.readiness.checks.find((c) => c.id === 'empresa' && c.status === 'fail');
+          if (falta) { this.erro = falta.detail; return false; }
           return true;
         },
 
@@ -687,6 +818,7 @@
             method: 'PUT', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               serie: Number(this.config.serie) || 1,
+              proximoNumero: Number(this.config.proximoNumero) || 1,
               cfop: this.config.cfop,
               csosnPadrao: this.config.csosnPadrao,
               cstPadrao: this.config.cstPadrao,
@@ -702,18 +834,19 @@
         },
 
         pegarArquivo(ev) {
-          this.certErro = '';
+          this.erro = '';
           const file = ev.target.files && ev.target.files[0];
           if (!file) { this.certBase64 = ''; this.certArquivoNome = ''; return; }
           this.certArquivoNome = file.name;
           const reader = new FileReader();
           reader.onload = () => { this.certBase64 = String(reader.result).split(',')[1] || ''; };
-          reader.onerror = () => { this.certErro = 'Não foi possível ler o arquivo.'; };
+          reader.onerror = () => { this.erro = 'Não foi possível ler o arquivo.'; };
           reader.readAsDataURL(file);
         },
 
         async enviarCertificado() {
-          this.certErro = '';
+          if (!this.certBase64) { this.erro = 'Escolha o arquivo do certificado.'; return false; }
+          if (!this.certSenha) { this.erro = 'Digite a senha do certificado.'; return false; }
           this.saving = true;
           const r = await fetch('/api/fiscal/certificado', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -721,13 +854,14 @@
           });
           this.saving = false;
           const body = await r.json().catch(() => ({}));
-          if (!r.ok) { this.certErro = body.error || 'Não foi possível enviar o certificado.'; return; }
+          if (!r.ok) { this.erro = body.error || 'Não foi possível enviar o certificado.'; return false; }
           this.aplicar(body);
           // A senha só existe em memória até aqui; daqui pra frente vive no cofre.
           this.certSenha = '';
           this.certBase64 = '';
           this.certArquivoNome = '';
           window.showToast('Certificado verificado e salvo.', 'success');
+          return true;
         },
 
         async removerCertificado() {
@@ -748,12 +882,12 @@
             'Ele não tem validade fiscal e substitui a necessidade do certificado da empresa enquanto você testa.'
           );
           if (!ok) return;
-          this.certErro = '';
+          this.erro = '';
           this.gerandoCert = true;
           const r = await fetch('/api/fiscal/certificado/teste', { method: 'POST' });
           const body = await r.json().catch(() => ({}));
           this.gerandoCert = false;
-          if (!r.ok) { this.certErro = body.error || 'Não foi possível gerar o certificado de teste.'; return; }
+          if (!r.ok) { this.erro = body.error || 'Não foi possível gerar o certificado de teste.'; return; }
           this.aplicar(body);
           window.showToast('Certificado de teste instalado.', 'success');
         },
@@ -786,7 +920,6 @@
             const data = body.data ?? body;
             this.aplicar(data);
             this.idCsc = this.config.idCsc || '';
-            this.provider = this.config.provider || '';
             this.certSenha = '';
             this.certBase64 = '';
             this.certArquivoNome = '';
@@ -810,20 +943,23 @@
         },
 
         async salvarCredenciais() {
+          if (!this.idCsc.trim() || (!this.csc.trim() && !this.temCsc)) {
+            this.erro = 'Preencha os dois campos ou use “Não tenho agora”.';
+            return false;
+          }
           this.saving = true;
-          this.credOk = false;
-          const payload = { idCsc: this.idCsc, provider: this.provider };
-          if (this.csc) payload.csc = this.csc;
-          if (this.token) payload.token = this.token;
+          const payload = { idCsc: this.idCsc.trim() };
+          if (this.csc.trim()) payload.csc = this.csc.trim();
+          if (this.cscTeste.trim()) payload.cscTeste = this.cscTeste.trim();
+          if (this.idCscTeste.trim()) payload.idCscTeste = this.idCscTeste.trim();
           const r = await fetch('/api/fiscal/credenciais', {
             method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
           });
           this.saving = false;
-          if (!r.ok) { this.erro = 'Não foi possível salvar as credenciais.'; return false; }
+          if (!r.ok) { this.erro = 'Não foi possível salvar o código.'; return false; }
           this.aplicar(await r.json());
           this.csc = '';
-          this.token = '';
-          this.credOk = true;
+          this.cscTeste = '';
           return true;
         },
 
@@ -836,9 +972,13 @@
         },
 
         async ativarProducao() {
+          if (!this.focus) await this.verFocus();
+          // No assistente as preferências ainda não foram salvas: o recarregar abaixo as perderia.
+          if (this.mode === 'wizard' && !(await this.salvarComportamento())) return;
           const ok = await window.confirmDlg(
             'A partir de agora as notas emitidas terão VALOR FISCAL e serão enviadas de verdade à SEFAZ. ' +
-            'Confirme com o seu contador antes de continuar. Ativar produção?'
+            (this.focus?.plano.precoCents ? 'O adicional combinado é de ' + this.brl(this.focus.plano.precoCents) + ' por mês. ' : '') +
+            'Confirme com o seu contador antes de continuar. Ativar agora?'
           );
           if (!ok) return;
           this.saving = true;
@@ -849,7 +989,8 @@
           const body = await r.json().catch(() => ({}));
           if (!r.ok) { window.showToast(body.error || 'Não foi possível ativar a produção.', 'error'); return; }
           this.aplicar(body);
-          window.showToast('Produção ativada.', 'success');
+          this.mode = 'painel';
+          window.showToast('Pronto! As próximas notas têm valor fiscal.', 'success');
         },
 
         async voltarHomologacao() {

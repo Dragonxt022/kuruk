@@ -7,7 +7,7 @@
  */
 import { getSqlite } from '../../../core/database/connection';
 import { validateCNPJ } from '../../../shared/documents';
-import { getConfig, getEmpresa, hasCsc, SIMULATED_PROVIDER } from './config';
+import { FOCUS_PROVIDER, getConfig, getEmpresa, getFocusToken, hasCsc, SIMULATED_PROVIDER } from './config';
 import { currentCertificate } from './certificate';
 
 /** Abaixo disso, avisar que o certificado está perto de vencer. */
@@ -97,7 +97,7 @@ export function checkReadiness(): Readiness {
     status: faltaEmpresa.length ? 'fail' : 'ok',
     detail: faltaEmpresa.length ? `Falta preencher: ${faltaEmpresa.join(', ')}.` : 'Completos.',
     actionLabel: faltaEmpresa.length ? 'Preencher' : undefined,
-    step: 1,
+    step: 2,
   });
 
   // 2. Certificado
@@ -108,7 +108,7 @@ export function checkReadiness(): Readiness {
       status: 'fail',
       detail: 'Nenhum certificado enviado. É o arquivo .pfx que o seu contador ou a autoridade certificadora forneceu.',
       actionLabel: 'Enviar',
-      step: 2,
+      step: 1,
     });
   } else if (cert.expirado) {
     checks.push({
@@ -117,7 +117,7 @@ export function checkReadiness(): Readiness {
       status: 'fail',
       detail: `Venceu em ${cert.validoAte}. Emita um novo antes de continuar.`,
       actionLabel: 'Trocar',
-      step: 2,
+      step: 1,
     });
   } else {
     const perto = cert.diasRestantes <= CERT_WARN_DAYS;
@@ -129,38 +129,59 @@ export function checkReadiness(): Readiness {
         ? `${cert.titular} — vence em ${cert.diasRestantes} dia(s), em ${cert.validoAte}. Providencie a renovação.`
         : `${cert.titular} — válido até ${cert.validoAte}.`,
       actionLabel: perto ? 'Trocar' : undefined,
-      step: 2,
+      step: 1,
     });
   }
 
   // 3. Credenciais
   const simulado = cfg.provider === SIMULATED_PROVIDER;
+  const focus = cfg.provider === FOCUS_PROVIDER;
   const semCsc = !hasCsc() || !cfg.idCsc;
+  // Na Focus o CSC só é exigido na nota com valor fiscal; o teste pode sair antes dele.
+  const cscOpcional = simulado || (focus && cfg.ambiente === 2);
   checks.push({
     id: 'csc',
     label: 'CSC (código de segurança do contribuinte)',
-    status: semCsc && !simulado ? 'fail' : semCsc ? 'warn' : 'ok',
+    status: semCsc && !cscOpcional ? 'fail' : semCsc ? 'warn' : 'ok',
     detail: semCsc
       ? simulado
         ? 'Emissor simulado: o QR Code usa um CSC de teste. Nada é transmitido à SEFAZ.'
+        : cscOpcional
+          ? 'Falta o CSC de produção. Dá para testar sem ele, mas não para emitir com valor fiscal.'
         : 'Falta o CSC e/ou o ID do CSC. São gerados no portal da SEFAZ do seu estado e servem para montar o QR Code da nota.'
       : `Configurado (ID ${cfg.idCsc}).`,
     actionLabel: semCsc && !simulado ? 'Configurar' : undefined,
     step: 3,
   });
 
-  const semEmissor = !cfg.provider || !simulado;
-  checks.push({
+  if (focus) {
+    const conectado = !!getFocusToken(cfg.ambiente);
+    checks.push({
+      id: 'emissor',
+      label: 'Conexão com a SEFAZ',
+      status: !conectado ? 'fail' : cfg.focusDesatualizado ? 'warn' : 'ok',
+      detail: !conectado
+        ? 'A loja ainda não foi conectada à Focus NFe, que envia as notas à SEFAZ.'
+        : cfg.focusDesatualizado
+          ? 'Você mudou dados da empresa, do certificado ou do CSC. Conecte de novo para valer nas notas.'
+          : 'Loja conectada pela Focus NFe.',
+      actionLabel: !conectado || cfg.focusDesatualizado ? 'Conectar' : undefined,
+      step: 4,
+    });
+  }
+
+  const semEmissor = !simulado;
+  if (!focus) checks.push({
     id: 'emissor',
     label: 'Emissor',
     status: semEmissor ? 'fail' : 'warn',
     detail: semEmissor
       ? cfg.provider
-        ? `O emissor "${cfg.provider}" ainda não está integrado. Use o emissor simulado para testar o fluxo nesta versão.`
-        : 'Falta escolher o emissor. Para testar o fluxo, use o emissor simulado.'
+        ? `O emissor "${cfg.provider}" não é reconhecido. Conecte a loja de novo.`
+        : 'Falta conectar a loja para enviar as notas à SEFAZ.'
       : 'Emissor simulado — nenhuma nota é transmitida à SEFAZ. Use apenas em homologação.',
-    actionLabel: semEmissor ? 'Configurar' : undefined,
-    step: 3,
+    actionLabel: semEmissor ? 'Conectar' : undefined,
+    step: 4,
   });
 
   // 4. Produtos
@@ -192,7 +213,11 @@ export function checkReadiness(): Readiness {
     ready,
     ambiente: cfg.ambiente,
     simulado,
-    podeAtivarProducao: ready && !!cfg.testeOkEm,
+    // Na emissão real o NCM é cobrado venda a venda: um produto parado sem NCM não pode
+    // impedir a loja inteira de emitir.
+    podeAtivarProducao:
+      !!cfg.testeOkEm &&
+      (focus ? !semCsc && checks.every((c) => c.status !== 'fail' || c.id === 'ncm') : ready),
     checks,
     produtosSemNcm: missing,
     produtosTotal: total,

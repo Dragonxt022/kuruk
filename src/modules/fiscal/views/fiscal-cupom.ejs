@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Nota <%= doc.serie %>/<%= doc.number %></title>
+  <%
+    const reais = (c) => 'R$ ' + (Number(c || 0) / 100).toFixed(2).replace('.', ',');
+    const qtd = (q) => Number(q || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+    const semValor = doc.environment !== 1;
+  %>
+  <style>
+    * { margin: 0; box-sizing: border-box; }
+    body { font-family: 'Courier New', monospace; font-size: 12px; color: #000; background: #fff; width: 80mm; margin: 0 auto; padding: 4mm; }
+    .center { text-align: center; } .right { text-align: right; }
+    h1 { font-size: 14px; text-transform: uppercase; }
+    hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; } td { padding: 1px 0; vertical-align: top; }
+    .total { font-size: 14px; font-weight: bold; } .muted { font-size: 10px; }
+    .faixa { border: 1px solid #000; padding: 3px; margin: 6px 0; font-weight: bold; text-align: center; }
+    .chave { font-size: 10px; word-break: break-word; }
+    .qr { width: 42mm; height: 42mm; margin: 6px auto; display: block; image-rendering: pixelated; }
+    .no-print { text-align: center; margin-top: 10px; } .no-print button { padding: 8px 16px; font-size: 13px; cursor: pointer; }
+    @media print { body { width: auto; } .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <h1><%= empresa.nomeFantasia || empresa.razaoSocial %></h1>
+    <p class="muted"><%= empresa.razaoSocial %></p>
+    <p class="muted">CNPJ <%= empresa.cnpj %> · IE <%= empresa.ie %></p>
+    <p class="muted"><%= endereco %></p>
+  </div>
+  <hr />
+  <p class="center muted">Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica</p>
+  <% if (semValor) { %><p class="faixa">EMITIDA EM HOMOLOGAÇÃO<br>SEM VALOR FISCAL</p><% } %>
+  <% if (doc.status === 'cancelada') { %><p class="faixa">NOTA CANCELADA</p><% } %>
+  <% if (doc.tp_emis === 9) { %><p class="faixa">EMITIDA EM CONTINGÊNCIA</p><% } %>
+  <hr />
+  <table>
+    <% if (!items.length) { %><tr><td>Nota de teste</td><td class="right"><%= reais(doc.total_cents) %></td></tr><% } %>
+    <% items.forEach(function (i) { %>
+      <tr><td colspan="2"><%= i.sku || i.product_id %> <%= i.name %></td></tr>
+      <tr><td class="muted"><%= qtd(i.qty) %> <%= i.unit || 'un' %> × <%= reais(i.unitPriceCents) %></td><td class="right"><%= reais(i.totalCents) %></td></tr>
+    <% }) %>
+  </table>
+  <hr />
+  <table>
+    <% if (sale) { %>
+      <tr><td>Subtotal</td><td class="right"><%= reais(sale.subtotal_cents) %></td></tr>
+      <% if (sale.discount_cents > 0) { %><tr><td>Desconto</td><td class="right">-<%= reais(sale.discount_cents) %></td></tr><% } %>
+      <% if (sale.surcharge_cents > 0) { %><tr><td>Acréscimo</td><td class="right">+<%= reais(sale.surcharge_cents) %></td></tr><% } %>
+    <% } %>
+    <tr class="total"><td>TOTAL</td><td class="right"><%= reais(doc.total_cents) %></td></tr>
+    <% payments.forEach(function (p) { %>
+      <tr><td><%= p.name %></td><td class="right"><%= reais(p.amountCents) %></td></tr>
+      <% if (p.changeCents > 0) { %><tr><td class="muted">Troco</td><td class="right muted"><%= reais(p.changeCents) %></td></tr><% } %>
+    <% }) %>
+  </table>
+  <hr />
+  <div class="center">
+    <p><strong>NFC-e nº <%= doc.number %> · Série <%= doc.serie %></strong></p>
+    <p class="muted">Emissão <%= authorizedAtBr %></p>
+    <p class="muted"><%= doc.cpf_dest ? 'CPF do consumidor: ' + doc.cpf_dest : 'Consumidor não identificado' %></p>
+    <% if (qrImage) { %><img class="qr" src="<%= qrImage %>" alt="QR Code da nota" /><% } %>
+    <p class="muted">Consulte pela chave de acesso no site da SEFAZ</p>
+    <p class="chave"><%= keyGroups %></p>
+    <% if (doc.protocol) { %><p class="muted">Protocolo <%= doc.protocol %></p><% } %>
+  </div>
+  <div class="no-print"><button type="button" id="btn-print">Imprimir</button></div>
+  <script nonce="<%= cspNonce %>">
+    document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
+    <% if (autoPrint) { %>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 150); });<% } %>
+  </script>
+</body>
+</html>

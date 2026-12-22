@@ -108,7 +108,7 @@
                    @keydown.enter.prevent="quickAdd()"
                    @keydown.down.prevent="highlightNext()"
                    @keydown.up.prevent="highlightPrev()"
-                   @keydown.escape="results = []"
+                   @keydown.escape="results = []; choiceCode = ''"
                    placeholder="Buscar produto ou código…" autofocus />
             <button type="button" class="pdv-search-scan-btn" @click="openBrowse()" title="Adicionar produtos do catálogo">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -118,6 +118,10 @@
           </div>
 
           <div class="pdv-results" x-show="results.length" x-cloak>
+            <p class="pdv-choice-title" x-show="choiceCode" role="status">
+              <strong x-text="'Este código serve para ' + results.length + ' opções. Qual é?'"></strong>
+              <span>Clique ou use ↑ ↓ e Enter. Esc cancela.</span>
+            </p>
             <template x-for="(p, idx) in results" :key="p.id">
               <div class="pdv-result" :class="{ 'highlight': idx === highlightIdx }"
                    @click="add(p)" @mouseenter="highlightIdx = idx">
@@ -383,6 +387,14 @@
           <%# Com pagamento lançado, o CTA vira "Editar" + "Finalizar venda". A
               configuração das formas acontece na modal; a confirmação fica aqui,
               ao lado do resumo que o operador está vendo. %>
+          <% if (fiscal && fiscal.pedirCpf) { %>
+          <div class="pdv-nota-cpf" x-show="payments.length" x-cloak>
+            <label for="pdv-nota-cpf">CPF na nota</label>
+            <input id="pdv-nota-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="Opcional"
+                   :value="notaCpf" @input="notaCpf = cpfMask($event.target.value); $event.target.value = notaCpf"
+                   @keydown.enter.prevent.stop="focusSearch()" />
+          </div>
+          <% } %>
           <div class="pdv-checkout-actions" id="tour-pdv-finalizar">
             <button type="button" class="btn-edit-payment" x-show="payments.length" x-cloak
                     @click="openPay()" title="Editar formas de pagamento">
@@ -1293,6 +1305,20 @@
           Imprimir carnê
         </button>
 
+        <% if (fiscal) { %>
+        <%# A nota corre por fora: o operador pode fechar a janela e vender de novo que o
+            envio continua, e o resultado aparece num aviso. %>
+        <div class="done-sale-nota" :class="nota.estado" role="status">
+          <span class="done-sale-nota-texto" x-text="notaTexto()"></span>
+          <button type="button" class="btn small" x-show="nota.estado === 'nenhuma' || nota.estado === 'erro'" @click="emitirNota()">
+            <span x-text="nota.estado === 'erro' ? 'Tentar de novo' : 'Emitir nota fiscal'"></span><span class="kbd-hint">(F8)</span>
+          </button>
+          <button type="button" class="btn small" x-show="nota.estado === 'pronta'" x-cloak @click="imprimirNota()">
+            Imprimir nota<span class="kbd-hint">(F8)</span>
+          </button>
+        </div>
+        <% } %>
+
         <%# Perguntando: Enter imprime o cupom e já abre a nova venda (mesmo padrão da
             modal antiga, que vinha com "Imprimir" em foco). %>
         <div class="done-sale-actions" x-show="doneSale.printMode === 'ask'">
@@ -1326,6 +1352,7 @@
   <script nonce="<%= cspNonce %>" src="/js/datetime.js"></script>
   <script nonce="<%= cspNonce %>" src="/js/payment-methods.js"></script>
   <script nonce="<%= cspNonce %>">
+    const PDV_FISCAL = <%- JSON.stringify(fiscal || null) %>;
     const PDV_CAN_DISCOUNT = <%= user.permissions.has('store.sales.discount') %>;
     function pdvPage() {
       return {
@@ -1335,6 +1362,11 @@
         // navegar pra outra tela e voltar, ou recarregar a página sem querer).
         slots: [{ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null }],
         justClosedComandaId: null,
+        // Nota fiscal da última venda: nenhuma | enviando | pronta | espera | erro
+        // Código bipado que serve para mais de uma variação, com a lista de escolha aberta.
+        choiceCode: '',
+        nota: { saleId: null, estado: 'nenhuma', docId: null, erro: '', cpf: '' },
+        notaCpf: '',
         activeSlot: 0,
         q: '', results: [], customers: [], methods: [],
         // A lista completa de clientes só é baixada quando alguém realmente abre o
@@ -1491,7 +1523,9 @@
           return i.kitchenSent === false ? 'Cozinha · a enviar' : 'Cozinha';
         },
         cents(s) { const n = parseFloat(String(s || '0').replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : Math.round(n * 100); },
-        focusSearch() { this.$nextTick(() => { this.$refs.search?.focus(); }); },
+        // Pelo id, não por $refs: chamado do clique num resultado, `this` é o elemento que
+        // acabou de sair da lista, $refs volta vazio e o próximo bipe não caía em lugar nenhum.
+        focusSearch() { this.$nextTick(() => { document.querySelector('#tour-pdv-busca input')?.focus(); }); },
         methodIcon: paymentMethodIcon,
         // Sinal sonoro do PDV (Web Audio, sem arquivo): curto e distinto para sucesso/erro.
         pdvSomEnabled() { return this.appSettings?.find((s) => s.key === 'pdv.som')?.value !== '0'; },
@@ -1577,7 +1611,7 @@
         switchSlot(idx) {
           if (idx === this.activeSlot) return;
           this.activeSlot = idx;
-          this.q = ''; this.results = []; this.highlightIdx = -1;
+          this.choiceCode = ''; this.q = ''; this.results = []; this.highlightIdx = -1;
           this.persistSlots();
           this.focusSearch();
           this.syncComanda();
@@ -1692,12 +1726,16 @@
               const onSearch = e.target === searchEl || e.target === document.body;
               const searchEmpty = !String(this.q || '').trim();
               if (onSearch && searchEmpty && !this.slots[this.activeSlot].comandaId) {
+                // Enter de um bipe (alguns leitores mandam dois) nunca finaliza a venda.
+                const scanning = this._scansPending > 0 || Date.now() - (this._lastScanAt || 0) < 500;
+                if (e.key === 'Enter' && this.choiceCode && this.results.length) { e.preventDefault(); return; }
+                if (e.key === 'Enter' && scanning) { e.preventDefault(); return; }
                 if (e.key === 'Enter' && !e.repeat && this.canConfirm()) { e.preventDefault(); this.finish(); return; }
                 if (e.key === 'Delete' && this.cart.length) { e.preventDefault(); this.removeItem(this.cart.length - 1); return; }
                 if (e.key === '*' && this.cart.length) { e.preventDefault(); this.openQtyDlg(this.cart.length - 1); return; }
               }
               switch (e.key) {
-                case 'F1': e.preventDefault(); this.q = ''; this.results = []; this.focusSearch(); return;
+                case 'F1': e.preventDefault(); this.q = ''; this.results = []; this.choiceCode = ''; this.focusSearch(); return;
                 // F2 faz a próxima coisa que falta: sem pagamento abre a tela de pagamento;
                 // já paga por inteiro, finaliza — sem precisar do mouse no "Finalizar venda".
                 case 'F2': e.preventDefault(); if (this.canConfirm()) this.finish(); else if (this.cart.length) this.openPay(); return;
@@ -2028,6 +2066,65 @@
             (this.doneSale.printMode === 'ask' ? this.$refs.doneSalePrint : this.$refs.doneSaleNext)?.focus();
           });
         },
+        // ─── Nota fiscal (NFC-e) ───
+        cpfMask(v) {
+          return String(v || '').replace(/\D/g, '').slice(0, 11)
+            .replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        },
+        cpfOk(v) {
+          const d = String(v || '').replace(/\D/g, '');
+          if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+          const dv = (n) => { let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i); return ((s * 10) % 11) % 10; };
+          return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+        },
+        notaTexto() {
+          const teste = PDV_FISCAL?.teste ? ' (teste)' : '';
+          return {
+            nenhuma: 'Nota fiscal' + teste,
+            enviando: 'Emitindo a nota…',
+            pronta: 'Nota autorizada' + teste,
+            espera: 'Nota na fila: o Kuruk envia sozinho',
+            erro: this.nota.erro,
+          }[this.nota.estado];
+        },
+        async emitirNota() {
+          if (!PDV_FISCAL || !this.nota.saleId || this.nota.estado === 'enviando') return;
+          // `nota` é trocada a cada venda: a resposta desta vai para esta, não para a próxima.
+          this.nota.estado = 'enviando';
+          const nota = this.nota;
+          let aviso = null;
+          try {
+            const r = await fetch('/api/fiscal/documentos/emitir', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ saleId: nota.saleId, cpf: nota.cpf || undefined }),
+            });
+            const body = await r.json().catch(() => ({}));
+            // Resposta de um campo só chega desembrulhada: já é a própria nota.
+            const data = body.data ?? body;
+            const doc = data.documento ?? data;
+            if (!r.ok) {
+              nota.estado = 'erro';
+              nota.erro = body.error || 'Não foi possível emitir a nota.';
+              aviso = ['Venda #' + nota.saleId + ' sem nota: ' + nota.erro, 'error'];
+            } else if (['autorizada', 'contingencia'].includes(doc?.status)) {
+              nota.estado = 'pronta';
+              nota.docId = doc.id;
+              aviso = ['Nota da venda #' + nota.saleId + ' autorizada.', 'success'];
+            } else {
+              nota.estado = 'espera';
+              aviso = ['Nota da venda #' + nota.saleId + ' na fila. O Kuruk envia sozinho quando a conexão voltar.', 'warning'];
+            }
+          } catch {
+            nota.estado = 'erro';
+            nota.erro = 'Sem resposta do Kuruk. Confira em Notas Fiscais antes de tentar de novo.';
+            aviso = [nota.erro, 'error'];
+          }
+          // Com a janela aberta na mesma venda, o próprio quadro já mostra o resultado.
+          if (this.nota !== nota || !this.$refs.doneSale.open) showToast(aviso[0], aviso[1]);
+        },
+        imprimirNota() {
+          if (this.nota.docId) window.open('/app/fiscal/notas/' + this.nota.docId + '/cupom?print=1', '_blank', 'width=380,height=700');
+        },
         doneSaleKeydown(e) {
           // O fechamento é animado (nav.ejs): a janela segue aberta ~150 ms e as próximas
           // teclas do leitor ainda chegam aqui. Guarda tudo e entrega à busca no fim.
@@ -2046,6 +2143,11 @@
             return;
           }
           if (e.key === 'F11') { e.preventDefault(); this.printLast(); return; }
+          if (e.key === 'F8' && PDV_FISCAL) {
+            e.preventDefault();
+            if (this.nota.estado === 'pronta') this.imprimirNota(); else if (this.nota.estado !== 'espera') this.emitirNota();
+            return;
+          }
           // Bipou/digitou o próximo produto: o texto começa a ir para a busca já nesta tecla.
           if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
@@ -2093,7 +2195,12 @@
         // ─── Busca ───
         async search() {
           const term = this.cleanQuery();
-          if (!term) { this.results = []; this.highlightIdx = -1; return; }
+          if (!term) {
+            // A lista de escolha de um código repetido fica aberta com o campo vazio.
+            if (!this.choiceCode) { this.results = []; this.highlightIdx = -1; }
+            return;
+          }
+          this.choiceCode = '';
           this.searching = true;
           this.highlightIdx = -1;
           // Cancela a busca anterior: sem isso, digitar rápido deixa respostas fora de
@@ -2102,18 +2209,28 @@
           this._searchAbort = new AbortController();
           const signal = this._searchAbort.signal;
           try {
-            // Código de barras/SKU exato primeiro (bipe), depois busca textual limitada.
-            if (!/\s/.test(term)) {
-              const b = await fetch('/api/commercial/products/by-barcode/' + encodeURIComponent(term), { signal });
-              if (b.ok) { this.results = [await b.json()]; return; }
-            }
-            const r = await fetch('/api/commercial/products?limit=20&q=' + encodeURIComponent(term), { signal });
-            if (r.ok) this.results = await r.json();
+            const { list, byCode } = await this.findProducts(term, signal);
+            this.results = list;
+            this._resultsTerm = term;
+            this._resultsByCode = byCode;
+            this.choiceCode = byCode && list.length > 1 ? term : '';
+            this._choiceQty = this.parseQtyPrefix();
           } catch (e) {
             if (e?.name !== 'AbortError') this.results = [];
           } finally {
             this.searching = false;
           }
+        },
+        // Código de barras exato primeiro (bipe), depois busca textual limitada.
+        async findProducts(term, signal) {
+          if (!/\s/.test(term)) {
+            const b = await fetch('/api/commercial/products/by-barcode/' + encodeURIComponent(term) + '?all=1', { signal });
+            const list = b.ok ? await b.json() : [];
+            if (list.length) return { list, byCode: true };
+          }
+          const r = await fetch('/api/commercial/products?limit=20&q=' + encodeURIComponent(term), { signal });
+          if (!r.ok) throw new Error('busca falhou');
+          return { list: await r.json(), byCode: false };
         },
         // ─── Consultar produtos (modal separado, sem afetar o carrinho) ───
         async openBrowse() {
@@ -2155,20 +2272,68 @@
           const el = document.querySelector('.pdv-result.highlight');
           if (el) el.scrollIntoView({ block: 'nearest' });
         },
-        async quickAdd() {
-          const qty = this.parseQtyPrefix();
+        // Enter na busca. O leitor manda código e Enter em poucos milésimos, antes de a busca
+        // com atraso rodar: o campo é esvaziado na hora (o próximo bipe não gruda neste) e o
+        // código entra numa fila que faz a própria busca, um de cada vez.
+        quickAdd() {
+          const raw = this.q;
           const term = this.cleanQuery();
-          if (this.results.length === 1) { await this.add(this.results[0], qty); }
-          else if (this.results.length > 1) {
-            if (this.highlightIdx >= 0) {
-              await this.add(this.results[this.highlightIdx], qty);
+          if (!term) {
+            // Lista de um código repetido aberta: Enter confirma a opção marcada. O segundo
+            // Enter que alguns leitores mandam não pode escolher o tamanho sozinho.
+            const pick = this.choiceCode && this.results[this.highlightIdx];
+            if (!pick || Date.now() - (this._lastScanAt || 0) < 500) return Promise.resolve();
+            this._lastScanAt = Date.now(); // este Enter escolheu; não pode também finalizar
+            return this.add(pick);
+          }
+          const qty = this.parseQtyPrefix();
+          // A lista na tela só vale se for a deste texto; senão entraria o produto errado.
+          const list = this._resultsTerm === term && this.results.length
+            ? { list: [...this.results], byCode: this._resultsByCode } : null;
+          const chosen = list && this.highlightIdx >= 0 ? list.list[this.highlightIdx] : null;
+          if (this._searchAbort) this._searchAbort.abort();
+          this._lastScanAt = Date.now();
+          this._scansPending = (this._scansPending || 0) + 1;
+          this.q = ''; this.results = []; this.highlightIdx = -1; this.choiceCode = '';
+          this._scanQueue = (this._scanQueue || Promise.resolve())
+            .then(() => this.addByTerm(raw, term, qty, list, chosen))
+            .finally(() => { this._scansPending--; });
+          return this._scanQueue;
+        },
+        async addByTerm(raw, term, qty, list, chosen) {
+          try {
+            const { list: found, byCode } = list || await this.findProducts(term);
+            const product = chosen
+              || (found.length === 1 ? found[0] : (byCode ? null : found.find((p) => p.sku === term)));
+            if (product) { await this.add(product, qty, true); return; }
+            this.beep(false);
+            if (byCode) {
+              // Mesmo código em P, M e G: abre a lista. Se o operador já seguiu bipando, avisa
+              // em vez de cobrir o que ele está fazendo.
+              if (this.q || this._scansPending > 1) {
+                showToast('“' + term + '” serve para ' + found.length + ' opções. Bipe de novo para escolher.', 'warning');
+                return;
+              }
+              this.results = found; this.highlightIdx = 0;
+              this._resultsTerm = ''; this.choiceCode = term; this._choiceQty = qty;
+              this.focusSearch();
               return;
             }
-            const exact = this.results.find((p) => p.barcode === term || p.sku === term);
-            if (exact) await this.add(exact, qty);
+            if (!found.length) showToast('Nenhum produto com “' + term + '”. Confira o código no cadastro.', 'warning');
+            // Vários parecidos: devolve o texto e mostra a lista para escolher, a não ser que
+            // o operador já tenha bipado ou digitado outra coisa.
+            else if (!this.q) { this.q = raw; this.results = found; this._resultsTerm = term; }
+          } catch {
+            this.beep(false);
+            showToast('Não foi possível buscar “' + term + '”. Passe o produto de novo.', 'error');
           }
         },
-        async add(p, qty = 1) {
+        // `fromScan`: o campo já foi esvaziado e pode conter o próximo bipe; não mexer nele.
+        async add(p, qty = 1, fromScan = false) {
+          // Escolha feita na lista de um código repetido (clique ou Enter): vale a quantidade
+          // digitada antes do bipe ("3*código").
+          if (!fromScan && this.choiceCode) { qty = this._choiceQty || 1; }
+          if (!fromScan) this.choiceCode = '';
           // Item vendido por peso/volume (kg, g, L, ml) NUNCA soma na linha existente: cada
           // pesagem é uma venda própria (0,222 kg + 0,256 kg são duas linhas). Somar mistura
           // pesagens de clientes diferentes e, com preço por faixa de quantidade, a primeira
@@ -2176,7 +2341,14 @@
           const existing = this.isFractionalUnit(p.unit) || this.slots[this.activeSlot].comandaId
             ? null
             : this.cart.find((i) => i.productId === p.id && !i.lineGroupUuid);
-          if (existing) { existing.qty += qty; this.persistSlots(); this.repriceCart(); this.beep(true); return; }
+          if (existing) {
+            existing.qty += qty;
+            // Sem limpar, o próximo código gruda neste e não é encontrado.
+            if (!fromScan) { this.q = ''; this.results = []; this.highlightIdx = -1; }
+            this.focusSearch();
+            this.persistSlots(); this.repriceCart(); this.beep(true);
+            return;
+          }
           // Checar se produto tem complementos
           const r = await fetch(`/api/commercial/products/${p.id}/complement-groups`);
           const groups = r.ok ? await r.json() : [];
@@ -2184,9 +2356,9 @@
             this.openComplementDlg(p, groups);
             return;
           }
-          await this.addToCart(p, qty, null, null);
+          await this.addToCart(p, qty, null, null, false, fromScan);
         },
-        addToCart(p, qty, lineGroupUuid, notes, priceLocked = false) {
+        addToCart(p, qty, lineGroupUuid, notes, priceLocked = false, fromScan = false) {
           if (this.slots[this.activeSlot].comandaId) {
             this.q = ''; this.results = []; this.highlightIdx = -1;
             return this.addToComanda({
@@ -2202,7 +2374,7 @@
             kitchenSent: null,
             kitchenStatus: null,
           });
-          this.q = ''; this.results = []; this.highlightIdx = -1;
+          if (!fromScan) { this.q = ''; this.results = []; this.highlightIdx = -1; }
           this.focusSearch();
           this.persistSlots();
           this.repriceCart();
@@ -3614,6 +3786,9 @@
               })),
               customer: (this.customerName || '').trim(),
             };
+            this.nota = { saleId: this.lastSaleId, estado: 'nenhuma', docId: null, erro: '', cpf: this.notaCpf };
+            this.notaCpf = '';
+            if (PDV_FISCAL?.emitirAuto) this.emitirNota();
             this.$refs.pay.close();
             this.beep(true);
             this.cart = []; this.payments = []; this.discountCents = 0; this.surchargeCents = 0; this.discountReason = ''; this.customerId = ''; this.customerName = ''; this.customerBalances = {};

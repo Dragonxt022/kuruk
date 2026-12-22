@@ -36,6 +36,15 @@
         <% if (typeof ok !== 'undefined' && ok) { %><p class="success-banner"><%= ok %></p><% } %>
         <% if (typeof error !== 'undefined' && error) { %><p class="error-banner"><%= error %></p><% } %>
 
+        <% if (typeof fiscal !== 'undefined' && fiscal) { %>
+          <p class="success-banner">
+            Nota fiscal aceita pelo cliente em <%= new Date(fiscal.accepted_at).toLocaleDateString('pt-BR') %>:
+            <strong>+ R$ <%= (Number(fiscal.price_cents) / 100).toFixed(2).replace('.', ',') %> por mês</strong>.
+            <%= fiscal.production_at ? 'Já emite com valor fiscal.' : (fiscal.test_ok_at ? 'Teste aprovado, ainda não emite com valor fiscal.' : 'Ainda não concluiu o teste.') %>
+            O valor não entra sozinho na cobrança: ajuste a assinatura ou o contrato.
+          </p>
+        <% } %>
+
         <% if (typeof revealError !== 'undefined' && revealError) { %>
           <p class="error-banner"><%= revealError %></p>
         <% } %>

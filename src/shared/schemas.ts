@@ -693,6 +693,7 @@ export const saveFiscalConfigSchema = z.object({
   pedirCpf: z.boolean().optional(),
   provider: z.string().max(60).optional(),
   idCsc: z.string().max(20).optional(),
+  proximoNumero: z.number().int().min(1).max(999_999_999).optional(),
 });
 
 // `csc` e `token` são segredos: vão para o cofre, nunca para `settings` nem para a
@@ -700,8 +701,17 @@ export const saveFiscalConfigSchema = z.object({
 export const saveFiscalCredentialsSchema = z.object({
   csc: z.string().max(200).optional(),
   idCsc: z.string().max(20).optional(),
+  cscTeste: z.string().max(200).optional(),
+  idCscTeste: z.string().max(20).optional(),
   provider: z.string().max(60).optional(),
   token: z.string().max(500).optional(),
+});
+
+export const acceptFiscalPriceSchema = z.object({ precoCents: z.number().int().positive() });
+
+/** Envio do certificado à Focus NFe: exige o aceite explícito do lojista. */
+export const connectFocusSchema = z.object({
+  autorizado: z.literal(true, { error: 'Marque a autorização para enviar o certificado.' }),
 });
 
 export const uploadCertificateSchema = z.object({
@@ -714,6 +724,7 @@ export const emitFiscalDocumentSchema = z.object({
   saleId: z.number().int().positive('Informe a venda que vai receber a nota.'),
   // Gancho exclusivo do emissor simulado: força a rejeição para testar a tela de erro.
   simularRejeicao: z.boolean().optional(),
+  cpf: z.string().max(20).optional(),
 });
 
 /** Cancelamento: a SEFAZ exige justificativa de 15 a 255 caracteres. */

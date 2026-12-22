@@ -32,7 +32,7 @@ import {
   type FiscalDocumentRow,
 } from '../repositories/FiscalDocumentRepository';
 
-interface SaleRow {
+export interface SaleRow {
   id: number;
   status: string;
   subtotal_cents: number;
@@ -45,7 +45,8 @@ interface SaleRow {
   customer_document: string | null;
 }
 
-interface SaleItemFiscalRow {
+export interface SaleItemFiscalRow {
+  product_type: string | null;
   product_id: number;
   product_name: string;
   qty: number;
@@ -61,6 +62,9 @@ interface SaleItemFiscalRow {
   sku: string | null;
 }
 
+/** Prazo da SEFAZ para cancelar uma NFC-e. */
+export const CANCEL_WINDOW_MS = 30 * 60_000;
+
 export type EmissionResult =
   | { ok: true; document: FiscalDocumentRow }
   | { ok: false; error: string; status?: number; document?: FiscalDocumentRow };
@@ -69,7 +73,7 @@ export type CancellationResult =
   { ok: true; document: FiscalDocumentRow } | { ok: false; error: string; status?: number };
 
 /** Venda e itens que a nota lê. A venda congela nome/preço; o fiscal vem do produto. */
-function loadSale(saleId: number): SaleRow | undefined {
+export function loadSale(saleId: number): SaleRow | undefined {
   return fiscalDocumentRepository.rawOne(
     `SELECT s.id, s.status, s.subtotal_cents, s.discount_cents, s.surcharge_cents, s.total_cents,
             s.payment_method, s.customer_id,
@@ -82,10 +86,10 @@ function loadSale(saleId: number): SaleRow | undefined {
   ) as SaleRow | undefined;
 }
 
-function loadItems(saleId: number): SaleItemFiscalRow[] {
+export function loadItems(saleId: number): SaleItemFiscalRow[] {
   return fiscalDocumentRepository.raw(
     `SELECT si.product_id, si.product_name, si.qty, si.total_cents,
-            p.ncm, p.cest, p.csosn, p.cst, p.origem, p.unit_fiscal, p.unit, p.barcode, p.sku
+            p.ncm, p.cest, p.csosn, p.cst, p.origem, p.unit_fiscal, p.unit, p.barcode, p.sku, p.product_type
        FROM sale_items si
        JOIN products p ON p.id = si.product_id
       WHERE si.sale_id = ?
@@ -106,11 +110,11 @@ function paymentCode(method: string): string {
   return map[method] ?? '99';
 }
 
-function sqlUtc(date: Date): string {
+export function sqlUtc(date: Date): string {
   return date.toISOString().slice(0, 19).replace('T', ' ');
 }
 
-function parseSqlUtc(value: string | null): Date | null {
+export function parseSqlUtc(value: string | null): Date | null {
   if (!value) return null;
   const iso = value.includes('T') ? value : value.replace(' ', 'T');
   const date = new Date(iso.endsWith('Z') ? iso : `${iso}Z`);
@@ -169,7 +173,7 @@ export function emitSaleDocument(
     return {
       ok: false,
       error: cfg.provider
-        ? `O emissor "${cfg.provider}" ainda não está integrado. Use o emissor simulado para testar o fluxo nesta versão.`
+        ? `O emissor "${cfg.provider}" não é reconhecido. Refaça a configuração da nota fiscal.`
         : 'Escolha um emissor na configuração fiscal. Para testar o fluxo, use o emissor simulado.',
     };
   }
@@ -418,9 +422,8 @@ export function emitSaleDocument(
 /**
  * Cancela uma nota autorizada pelo simulado.
  *
- * A janela de 24 horas é deliberadamente maior que os 30 minutos da SEFAZ: é um ambiente
- * de teste, e travar o cancelamento no mesmo dia em que a nota foi emitida só atrapalharia
- * quem está montando o fluxo. A nota continua sendo somente de homologação.
+ * Vale a mesma janela de 30 minutos da SEFAZ, para quem treina no simulador não aprender
+ * um prazo que não existe na nota de verdade.
  */
 export function cancelDocument(documentId: number, reason: string): CancellationResult {
   const doc = fiscalDocumentRepository.findById(documentId) as FiscalDocumentRow | undefined;
@@ -443,11 +446,11 @@ export function cancelDocument(documentId: number, reason: string): Cancellation
   if (!doc.key) return { ok: false, error: 'A nota não possui chave de acesso.' };
 
   const authorizedAt = parseSqlUtc(doc.authorized_at);
-  if (authorizedAt && Date.now() - authorizedAt.getTime() > 24 * 3600 * 1000) {
+  if (authorizedAt && Date.now() - authorizedAt.getTime() > CANCEL_WINDOW_MS) {
     return {
       ok: false,
       error:
-        'A nota foi autorizada há mais de 24 horas. O cancelamento simulado só vale no mesmo dia.',
+        'Já passaram 30 minutos da autorização, e a SEFAZ não aceita mais o cancelamento. Fale com o seu contador.',
     };
   }
 

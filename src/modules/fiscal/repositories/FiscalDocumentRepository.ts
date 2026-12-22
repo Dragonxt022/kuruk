@@ -24,6 +24,7 @@ export interface FiscalDocumentRow extends Row {
   provider: string | null;
   provider_ref: string | null;
   attempts: number;
+  next_attempt_at: string | null;
   emitted_at: string;
   authorized_at: string | null;
   canceled_at: string | null;
@@ -38,12 +39,13 @@ export class FiscalDocumentRepository extends BaseRepository<FiscalDocumentRow> 
     super('fiscal_documents');
   }
 
-  findBySale(saleId: number): FiscalDocumentRow | undefined {
+  findBySale(saleId: number, environment?: number): FiscalDocumentRow | undefined {
     return this.rawOne(
       `SELECT * FROM fiscal_documents
        WHERE sale_id = ? AND deleted_at IS NULL AND status <> 'cancelada'
+         AND (? IS NULL OR environment = ?)
        ORDER BY id DESC LIMIT 1`,
-      saleId,
+      saleId, environment ?? null, environment ?? null,
     ) as FiscalDocumentRow | undefined;
   }
 
@@ -54,21 +56,50 @@ export class FiscalDocumentRepository extends BaseRepository<FiscalDocumentRow> 
       `SELECT 1 AS x FROM fiscal_documents
        WHERE sale_id = ? AND deleted_at IS NULL
          AND status IN ('pendente', 'enviando', 'autorizada', 'contingencia')
+         -- Nota de homologação da Focus não tem valor fiscal, e a SEFAZ só deixa cancelar em
+         -- 30 minutos: travar a venda por causa dela não teria saída.
+         AND NOT (is_test = 1 AND COALESCE(provider, '') = 'focus')
        LIMIT 1`,
       saleId,
     ) as { x: number } | undefined;
     return !!row;
   }
 
-  /** Fila: pendentes cuja hora de retentativa já chegou. */
-  dueForRetry(limit = 20): FiscalDocumentRow[] {
+  /**
+   * Fila de um emissor: pendentes cuja hora já chegou, envios interrompidos (o programa
+   * fechou no meio), contingências por confirmar e autorizadas cujo XML ainda não baixou.
+   */
+  dueForRetry(provider: string, limit = 20): FiscalDocumentRow[] {
     return this.raw(
       `SELECT * FROM fiscal_documents
-       WHERE deleted_at IS NULL AND status = 'pendente'
+       WHERE deleted_at IS NULL AND provider = ?
          AND (next_attempt_at IS NULL OR next_attempt_at <= datetime('now'))
+         AND (status IN ('pendente', 'contingencia')
+              OR (status = 'enviando' AND updated_at <= datetime('now', '-2 minutes'))
+              OR (status = 'autorizada' AND xml_path IS NULL))
        ORDER BY id ASC LIMIT ?`,
+      provider,
       limit,
     ) as FiscalDocumentRow[];
+  }
+
+  /** Última tentativa recusada da venda: é reaproveitada, com a mesma referência na Focus. */
+  findRejected(saleId: number, provider: string, environment: number): FiscalDocumentRow | undefined {
+    return this.rawOne(
+      `SELECT * FROM fiscal_documents
+       WHERE sale_id = ? AND provider = ? AND environment = ? AND status = 'rejeitada'
+         AND deleted_at IS NULL ORDER BY id DESC LIMIT 1`,
+      saleId, provider, environment,
+    ) as FiscalDocumentRow | undefined;
+  }
+
+  /**
+   * Número provisório (negativo) para a nota que ainda não foi numerada: na Focus quem
+   * numera é ela, na resposta, e a coluna não aceita vazio.
+   */
+  nextPlaceholderNumber(): number {
+    const row = this.rawOne('SELECT MIN(0, MIN(number)) - 1 AS n FROM fiscal_documents') as unknown as { n: number | null };
+    return row.n ?? -1;
   }
 }
 

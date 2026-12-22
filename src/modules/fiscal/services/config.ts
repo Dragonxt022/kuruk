@@ -11,6 +11,10 @@ import { getSecret, hasSecret, setSecret } from '../../../core/secrets/service';
 export const SECRET_CSC = 'fiscal.csc';
 export const SECRET_CERT_PASSWORD = 'fiscal.cert_senha';
 export const SECRET_PROVIDER_TOKEN = 'fiscal.provider_token';
+export const SECRET_CSC_TESTE = 'fiscal.csc_teste';
+/** Tokens DESTA loja na Focus NFe. O token master nunca chega ao computador do lojista. */
+export const SECRET_FOCUS_HOMOLOGACAO = 'fiscal.focus_token_homologacao';
+export const SECRET_FOCUS_PRODUCAO = 'fiscal.focus_token_producao';
 
 /**
  * Emissor de mentira, usado para montar e testar o fluxo inteiro sem SEFAZ.
@@ -20,6 +24,8 @@ export const SECRET_PROVIDER_TOKEN = 'fiscal.provider_token';
  * mesma palavra e o lojista fique com "simulado" na tela e "Simulado" no emissor.
  */
 export const SIMULATED_PROVIDER = 'simulado';
+/** Emissor real: Focus NFe, que assina e transmite para a SEFAZ. */
+export const FOCUS_PROVIDER = 'focus';
 
 /** 1 = Simples Nacional, 2 = Simples excesso de sublimite, 3 = Regime Normal. */
 export type Crt = 1 | 2 | 3;
@@ -39,6 +45,13 @@ export interface FiscalConfig {
   pedirCpf: boolean;
   provider: string;
   idCsc: string;
+  idCscTeste: string;
+  /** Primeiro número a usar em produção, para quem já emitia em outro sistema. */
+  proximoNumero: number;
+  /** ISO de quando a loja foi ligada à Focus NFe; vazio = ainda não. */
+  focusConectadoEm: string;
+  /** Empresa, certificado ou CSC mudaram depois da última conexão com a Focus. */
+  focusDesatualizado: boolean;
   /** Preenchido pela leitura do .pfx — só para exibir, nunca é fonte de verdade. */
   certTitular: string;
   certValidade: string;
@@ -89,10 +102,18 @@ export function getConfig(): FiscalConfig {
     pedirCpf: settingsRepository.getBool('fiscal.pedir_cpf', true),
     provider: str('fiscal.provider'),
     idCsc: str('fiscal.id_csc'),
+    idCscTeste: str('fiscal.id_csc_teste'),
+    proximoNumero: num('fiscal.proximo_numero', 1),
+    focusConectadoEm: str('fiscal.focus_conectado_em'),
+    focusDesatualizado: settingsRepository.getBool('fiscal.focus_desatualizado', false),
     certTitular: str('fiscal.cert_titular'),
     certValidade: str('fiscal.cert_validade'),
     certArquivo: str('fiscal.cert_arquivo'),
-    testeOkEm: str('fiscal.teste_ok_em'),
+    // Cada emissor tem a sua prova: passar no simulador não diz nada sobre a SEFAZ.
+    testeOkEm:
+      str('fiscal.provider') === FOCUS_PROVIDER
+        ? str('fiscal.focus_teste_ok_em')
+        : str('fiscal.teste_ok_em'),
   };
 }
 
@@ -113,6 +134,8 @@ export function saveConfig(patch: Partial<Omit<FiscalConfig, 'ambiente' | 'model
     'fiscal.pedir_cpf': patch.pedirCpf != null ? (patch.pedirCpf ? '1' : '0') : undefined,
     'fiscal.provider': patch.provider,
     'fiscal.id_csc': patch.idCsc,
+    'fiscal.id_csc_teste': patch.idCscTeste,
+    'fiscal.proximo_numero': patch.proximoNumero != null ? String(patch.proximoNumero) : undefined,
   };
   for (const [key, value] of Object.entries(map)) {
     if (value !== undefined) settingsRepository.set(key, value);
@@ -182,6 +205,44 @@ export function hasCsc(): boolean {
   return hasSecret(SECRET_CSC);
 }
 
+export function getCscTeste(): string | null {
+  return getSecret(SECRET_CSC_TESTE);
+}
+
+export function setCscTeste(csc: string): void {
+  setSecret(SECRET_CSC_TESTE, csc.trim());
+}
+
+export function getFocusToken(ambiente: Environment): string | null {
+  return getSecret(ambiente === 1 ? SECRET_FOCUS_PRODUCAO : SECRET_FOCUS_HOMOLOGACAO);
+}
+
+export function setFocusToken(ambiente: Environment, token: string): void {
+  setSecret(ambiente === 1 ? SECRET_FOCUS_PRODUCAO : SECRET_FOCUS_HOMOLOGACAO, token.trim());
+}
+
+/** A loja foi cadastrada (ou atualizada) na Focus com os dados atuais. */
+export function markFocusConnected(): void {
+  settingsRepository.set('fiscal.provider', FOCUS_PROVIDER);
+  settingsRepository.set('fiscal.focus_conectado_em', new Date().toISOString());
+  settingsRepository.set('fiscal.focus_desatualizado', '0');
+}
+
+/** Os dados locais mudaram: a Focus precisa receber a versão nova. */
+export function markFocusStale(): void {
+  if (str('fiscal.focus_conectado_em')) settingsRepository.set('fiscal.focus_desatualizado', '1');
+}
+
+/** Nota de teste autorizada pela SEFAZ (homologação). O `ref` é a prova que a nuvem confere. */
+export function markFocusTestPassed(ref: string): void {
+  settingsRepository.set('fiscal.focus_teste_ok_em', new Date().toISOString());
+  settingsRepository.set('fiscal.focus_teste_ref', ref);
+}
+
+export function focusTestRef(): string {
+  return str('fiscal.focus_teste_ref');
+}
+
 export function getProviderToken(): string | null {
   return getSecret(SECRET_PROVIDER_TOKEN);
 }
@@ -205,6 +266,10 @@ export function promoteToProduction(): { ok: true } | { ok: false; error: string
       ok: false,
       error: 'Emita uma nota de teste em homologação e obtenha autorização antes de ativar a produção.',
     };
+  }
+  const provider = getConfig().provider;
+  if (provider === FOCUS_PROVIDER && !getFocusToken(1)) {
+    return { ok: false, error: 'O acesso de produção desta loja ainda não foi liberado.' };
   }
   settingsRepository.set('fiscal.ambiente', '1');
   return { ok: true };

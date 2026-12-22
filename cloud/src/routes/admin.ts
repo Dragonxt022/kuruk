@@ -150,7 +150,16 @@ async function loadCompanyDetail(companyUuid: string) {
     'SELECT id, name, city, discount_pct, commission_pct, active FROM affiliates ORDER BY active DESC, name',
   );
 
-  return { company, syncStats, backups, charges, contratos, devices, errors: errorRows, inventory, affiliates };
+  // Nota fiscal: o cliente aceita o valor no app; quem ajusta a mensalidade é o admin.
+  const [fiscalRows] = await pool.query(
+    `SELECT a.price_cents, a.included_notes, a.accepted_at, f.cnpj, f.test_ok_at, f.production_at
+       FROM fiscal_acceptances a LEFT JOIN fiscal_companies f ON f.company_uuid = a.company_uuid
+      WHERE a.company_uuid = ? ORDER BY a.id DESC LIMIT 1`,
+    [companyUuid],
+  );
+  const fiscal = (fiscalRows as Record<string, unknown>[])[0] ?? null;
+
+  return { company, syncStats, backups, charges, contratos, devices, errors: errorRows, inventory, affiliates, fiscal };
 }
 
 // --- Autenticação ---

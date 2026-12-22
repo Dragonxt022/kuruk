@@ -80,10 +80,9 @@
     <section class="panel nf-emit" x-show="!loading" x-cloak>
       <div>
         <h2>Emitir nota de uma venda</h2>
-        <p class="hint">
-          O emissor simulado assina o XML com o certificado instalado e devolve um protocolo
-          de homologação. Nada é transmitido à SEFAZ.
-        </p>
+        <p class="hint" x-text="simulado
+          ? 'Modo treino: a nota é imitada neste computador e nada vai para a SEFAZ.'
+          : 'Escolha a venda e o Kuruk envia a nota para a SEFAZ.'"></p>
       </div>
       <div class="nf-emit-actions">
         <select class="input-search" x-model.number="saleId">
@@ -94,7 +93,7 @@
         </select>
         <button class="btn secondary small" @click="carregarVendas()" :disabled="carregandoVendas"
                 x-text="carregandoVendas ? 'Carregando…' : 'Atualizar vendas'"></button>
-        <button class="btn small" @click="emitir()" :disabled="emitindo || !saleId"
+        <button class="btn small" @click="emitir(saleId)" :disabled="emitindo || !saleId"
                 x-text="emitindo ? 'Emitindo…' : 'Emitir nota'"></button>
       </div>
       <span class="error" x-show="emitMsg" x-text="emitMsg" style="flex-basis:100%"></span>
@@ -106,7 +105,7 @@
     <section class="panel" x-show="cancelTarget" x-cloak>
       <h2>Cancelar nota <span x-text="cancelTarget ? (cancelTarget.serie + '/' + cancelTarget.number) : ''"></span></h2>
       <p class="hint mt-0">
-        O cancelamento gera um evento assinado e mantém o XML da autorização arquivado.
+        A SEFAZ só aceita cancelar em até 30 minutos depois da autorização.
       </p>
       <label>Motivo do cancelamento (mín. 15 caracteres)</label>
       <input class="input" x-model="cancelMotivo" maxlength="255" placeholder="Ex.: Erro de digitação na venda" />
@@ -172,7 +171,7 @@
           <template x-for="d in docs" :key="d.id">
             <tr>
               <td>
-                <strong class="doc-num" x-text="d.serie + '/' + d.number"></strong>
+                <strong class="doc-num" x-text="d.number > 0 ? d.serie + '/' + d.number : 'Sem número'"></strong>
                 <div class="doc-key" x-show="d.key" :title="d.key" x-text="d.key"></div>
               </td>
               <td x-text="formatDateTime(d.emitted_at)"></td>
@@ -185,11 +184,15 @@
               <td class="text-right" x-text="brl(d.total_cents)"></td>
               <td class="doc-status-cell">
                 <span class="doc-status" :class="d.status" :title="d.cstat ? 'cStat ' + d.cstat : ''" x-text="rotulo(d)"></span>
-                <div class="doc-motive" x-show="d.motive && d.status !== 'autorizada'" :title="d.motive" x-text="d.motive"></div>
+                <div class="doc-motive" x-show="d.motive && !['autorizada', 'cancelada'].includes(d.status)" :title="d.motive" x-text="d.motive"></div>
               </td>
               <td class="doc-actions-cell">
                 <div class="doc-actions">
-                  <a class="btn small" :href="'/app/fiscal/notas/' + d.id + '/danfe?print=1'" target="_blank" rel="noopener"
+                  <button class="btn small" x-show="d.provider === 'focus' && d.sale_id && ['pendente', 'rejeitada'].includes(d.status) && !temOutraNota(d)"
+                          :disabled="emitindo" @click="emitir(d.sale_id)">Tentar de novo</button>
+                  <a class="btn small" x-show="temImpressao(d)" :href="'/app/fiscal/notas/' + d.id + '/cupom?print=1'" target="_blank" rel="noopener"
+                     title="Imprimir na bobina de 80 mm">Cupom</a>
+                  <a class="btn secondary small" x-show="temImpressao(d)" :href="'/app/fiscal/notas/' + d.id + '/danfe?print=1'" target="_blank" rel="noopener"
                      title="Abrir o DANFE para imprimir ou salvar em PDF">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     PDF
@@ -199,7 +202,7 @@
                   <a class="btn secondary small" x-show="d.cancel_xml_path"
                      :href="'/api/fiscal/documentos/' + d.id + '/xml?tipo=cancelamento'"
                      title="Baixar o XML do evento de cancelamento">XML cancel.</a>
-                  <button class="btn secondary small" x-show="d.status === 'autorizada'"
+                  <button class="btn secondary small" x-show="podeCancelar(d)"
                           @click="abrirCancelamento(d)" title="Cancelar esta nota">Cancelar</button>
                 </div>
               </td>
@@ -217,6 +220,8 @@
         loading: true,
         docs: [],
         ambiente: 2,
+        simulado: false,
+        recarga: null,
         from: '', to: '', status: '',
         summary: null,
 
@@ -266,10 +271,27 @@
           }
           if (cfgRes.ok) {
             const cfgBody = await cfgRes.json();
-            this.ambiente = (cfgBody.data ?? cfgBody).config?.ambiente ?? 2;
+            const cfg = (cfgBody.data ?? cfgBody).config;
+            this.ambiente = cfg?.ambiente ?? 2;
+            this.simulado = cfg?.provider !== 'focus';
           }
           this.loading = false;
           this.carregarVendas();
+          // Nota na fila é resolvida em segundo plano: a tela acompanha sozinha.
+          clearTimeout(this.recarga);
+          if (this.docs.some((d) => ['pendente', 'enviando', 'contingencia'].includes(d.status))) {
+            this.recarga = setTimeout(() => { if (!this.cancelTarget && !this.emitindo) this.load(); }, 30000);
+          }
+        },
+
+        temImpressao(d) { return d.number > 0 && ['autorizada', 'contingencia', 'cancelada'].includes(d.status); },
+        temOutraNota(d) {
+          return this.docs.some((o) => o.id !== d.id && o.sale_id === d.sale_id && ['autorizada', 'contingencia'].includes(o.status));
+        },
+        podeCancelar(d) {
+          if (d.status !== 'autorizada') return false;
+          const quando = new Date(String(d.authorized_at || '').replace(' ', 'T') + 'Z').getTime();
+          return Number.isNaN(quando) || Date.now() - quando < 30 * 60000;
         },
 
         async carregarVendas() {
@@ -290,23 +312,32 @@
           return '#' + s.id + ' — ' + (s.customer || 'Consumidor') + ' — ' + this.brl(s.total_cents);
         },
 
-        async emitir() {
-          if (!this.saleId) return;
+        async emitir(venda) {
+          const saleId = Number(venda || this.saleId);
+          if (!saleId || this.emitindo) return;
           this.emitindo = true;
           this.emitMsg = '';
           try {
             const r = await fetch('/api/fiscal/documentos/emitir', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ saleId: Number(this.saleId) }),
+              body: JSON.stringify({ saleId }),
             });
             const body = await r.json().catch(() => ({}));
             if (!r.ok) {
               this.emitMsg = body.error || 'Não foi possível emitir a nota.';
+              await this.load();
               return;
             }
             this.saleId = '';
-            window.showToast('Nota emitida e autorizada no simulador.', 'success');
+            // Resposta de um campo só chega desembrulhada: já é a própria nota.
+            const data = body.data ?? body;
+            const doc = data.documento ?? data;
+            if (['autorizada', 'contingencia'].includes(doc?.status)) {
+              window.showToast(this.simulado ? 'Nota de treino emitida no simulador.' : 'Nota autorizada pela SEFAZ.', 'success');
+            } else {
+              window.showToast('A nota ficou na fila. O Kuruk envia sozinho quando a conexão voltar.', 'warning');
+            }
             await this.load();
           } finally {
             this.emitindo = false;

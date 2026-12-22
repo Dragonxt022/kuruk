@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { getService } from '../../core/services/registry';
+import { getService, hasService } from '../../core/services/registry';
 import { assertAuth } from '../../shared/auth';
 import { settingsRepository } from '../../core/repositories/SettingsRepository';
 import type { FinanceReceivablesService } from '../finance/setup';
@@ -31,8 +31,13 @@ router.get('/pdv', (req, res) => {
   // O caixa/vendedor não tem `settings.view` (e /api/settings responde 403): o valor
   // efetivo do envio automático de cozinha precisa vir junto com a página, senão o
   // operador nunca dispara o fluxo de rascunho mesmo com a opção ligada.
+  // O PDV não importa o módulo fiscal: pergunta pelo serviço, e segue normal sem ele.
+  const fiscal = hasService('fiscal.documents') && req.user.permissions.has('fiscal.emit')
+    ? getService<{ pdvOptions(): unknown }>('fiscal.documents').pdvOptions()
+    : null;
   res.render('store-pdv', {
     user: req.user,
+    fiscal,
     kitchenAutoSend: settingsRepository.getBool('pdv.cozinha_envio_automatico', false),
   });
 });

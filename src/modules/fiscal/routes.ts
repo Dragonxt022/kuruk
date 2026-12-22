@@ -9,6 +9,8 @@ import {
   uploadCertificateSchema,
   emitFiscalDocumentSchema,
   cancelFiscalDocumentSchema,
+  connectFocusSchema,
+  acceptFiscalPriceSchema,
 } from '../../shared/schemas';
 import { fiscalController } from './controllers/FiscalController';
 
@@ -34,6 +36,12 @@ router.put('/ambiente', requirePermission('fiscal.config.edit'), fiscalControlle
 router.post('/certificado', requirePermission('fiscal.config.edit'), validateBody(uploadCertificateSchema), fiscalController.uploadCertificate);
 router.post('/certificado/teste', requirePermission('fiscal.config.edit'), fiscalController.generateTestCertificate);
 router.delete('/certificado', requirePermission('fiscal.config.edit'), fiscalController.removeCertificate);
+router.get('/cep/:cep', requirePermission('fiscal.config.view'), fiscalController.lookupCep);
+// Focus NFe: conexão da loja (pela nuvem) e nota de teste de R$ 1,00.
+router.get('/focus', requirePermission('fiscal.config.view'), fiscalController.focusStatus);
+router.post('/focus/aceite', requirePermission('fiscal.config.edit'), validateBody(acceptFiscalPriceSchema), fiscalController.acceptPrice);
+router.post('/focus/conectar', requirePermission('fiscal.config.edit'), validateBody(connectFocusSchema), fiscalController.connectFocus);
+router.post('/focus/teste', requirePermission('fiscal.config.edit'), fiscalController.emitTest);
 // Atalho de demonstração: preenche emitente, credenciais e certificado de teste de uma vez.
 router.post('/configuracao-teste', requirePermission('fiscal.config.edit'), fiscalController.configureTestEnvironment);
 
