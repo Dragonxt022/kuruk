@@ -700,7 +700,7 @@
         return [...cats].sort();
       },
       get filteredProducts() {
-        let list = this.products.filter(p => p.active && p.parent_product_id === null);
+        let list = this.products.filter(p => p.active);
         if (this.searchQuery) {
           const q = this.searchQuery.toLowerCase();
           list = list.filter(p => p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.barcode || '').toLowerCase() === q);
@@ -776,7 +776,10 @@
         this.loaded = false;
         try {
           const [prods, supps, hist, paym] = await Promise.all([
-            fetch('/api/commercial/products').then(r => r.json()),
+            // scope=sellable inclui as variações (tamanho, cor…), que são os itens que têm
+            // estoque. A lista padrão só traz produtos de topo e deixava as variações de fora:
+            // não havia como comprar "Camiseta - M", só a mãe, que não tem saldo.
+            fetch('/api/commercial/products?scope=sellable').then(r => r.json()),
             fetch('/api/commercial/suppliers').then(r => r.json()),
             fetch('/api/commercial/purchases').then(r => r.json()),
             fetch('/api/finance/payment-methods/active').then(r => r.json()).catch(() => []),
@@ -966,9 +969,9 @@
       historySearchProducts() {
         const q = (this.historyItem.q || '').trim().toLowerCase();
         if (!q) { this.historyComboResults = []; this.historyComboIdx = -1; return; }
-        this.historyComboResults = (this.products.length ? this.products : []).filter(p =>
+        this.historyComboResults = (this.products.length ? this.products : []).filter(p => p.active && (
           p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.barcode || '').toLowerCase() === q
-        ).slice(0, 8);
+        )).slice(0, 8);
         this.historyComboIdx = this.historyComboResults.length ? 0 : -1;
       },
       historyPickProduct(p) {

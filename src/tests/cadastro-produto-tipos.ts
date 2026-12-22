@@ -23,6 +23,7 @@ import { createServer } from '../core/server';
 import { closeDb, getSqlite } from '../core/database/connection';
 import { activateTestLicense } from './resetTestDb';
 import { unwrap } from './testUtils';
+import { productImagesDir } from '../core/catalog/submissionQueue';
 
 const PORT = Number(process.env.KURUK_PORT ?? 3791);
 const base = `http://localhost:${PORT}`;
@@ -353,7 +354,127 @@ async function main() {
       check('importação: produto simples recebe o estoque inicial', bySku('IMP-OK')?.stock_qty === 4, JSON.stringify(bySku('IMP-OK')));
     }
 
-    // ── 12. A tela de produtos continua renderizando ─────────────────────────────────
+    // ── 12. Edição: apagar código de barras, SKU, descrição e categoria ─────────────
+    {
+      const cat = await unwrap<{ id: number }>(await api('/api/commercial/categories', { method: 'POST', body: JSON.stringify({ name: `Cat ${seq}` }) }, admin!));
+      const p = await unwrap<{ id: number }>(await post({ name: nome('Apagar campos'), barcode: '7891234567895', sku: `SKU-AP-${seq}`, description: 'texto', categoryId: cat.id }));
+      const row = () => db.prepare('SELECT barcode, sku, description, category_id, name FROM products WHERE id = ?').get(p.id) as Record<string, unknown>;
+      // Corpo do jeito que a tela manda com os campos esvaziados.
+      const r = await put(p.id, { name: 'Apagar campos (ok)', barcode: null, sku: null, description: null, categoryId: null });
+      const a = row();
+      check('edição: apagar código de barras, SKU, descrição e categoria funciona',
+        r.status === 200 && a.barcode === null && a.sku === null && a.description === null && a.category_id === null, `${r.status} ${JSON.stringify(a)}`);
+      await put(p.id, { barcode: '7891234567895', sku: `SKU-AP-${seq}`, description: 'volta', categoryId: cat.id });
+      const r2 = await put(p.id, { priceCents: 990 });
+      const b = row();
+      check('edição: corpo sem esses campos (ex.: só o preço) não apaga nada',
+        r2.status === 200 && b.barcode === '7891234567895' && b.description === 'volta' && b.category_id === cat.id, JSON.stringify(b));
+      const r3 = await put(p.id, { description: '   ', sku: '' });
+      check('edição: descrição só com espaços e SKU vazio viram vazio', r3.status === 200 && row().description === null && row().sku === null, JSON.stringify(row()));
+    }
+
+    // ── 13. Quantidade em kit e ficha técnica ────────────────────────────────────────
+    {
+      const comp = await unwrap<{ id: number }>(await post({ name: nome('Comp qtd'), initialStock: 5 }));
+      const kit = await unwrap<{ id: number }>(await post({ name: nome('Kit qtd'), productType: 'kit' }));
+      const add = (qty: unknown) => api(`/api/commercial/products/${kit.id}/kit-items`, { method: 'POST', body: JSON.stringify({ componentProductId: comp.id, qty }) }, admin!);
+      const r0 = await add(0), rn = await add(-2), rt = await add('abc');
+      check('kit: quantidade zero, negativa ou texto é recusada com 400', r0.status === 400 && rn.status === 400 && rt.status === 400, `${r0.status}/${rn.status}/${rt.status}`);
+      const ok = await add(1.5);
+      check('kit: quantidade decimal válida é aceita', ok.status === 201, String(ok.status));
+      const item = await unwrap<{ id: number }>(ok);
+      const e0 = await api(`/api/commercial/kit-items/${item.id}`, { method: 'PUT', body: JSON.stringify({ qty: 0 }) }, admin!);
+      check('kit: editar para quantidade zero é recusado', e0.status === 400, String(e0.status));
+      const pr = await unwrap<{ id: number }>(await post({ name: nome('Prod qtd'), productType: 'produzido' }));
+      const ri = await api(`/api/commercial/products/${pr.id}/recipe-items`, { method: 'POST', body: JSON.stringify({ inputProductId: comp.id, qty: -1 }) }, admin!);
+      check('ficha técnica: quantidade negativa é recusada', ri.status === 400, String(ri.status));
+      const riOk = await unwrap<{ id: number }>(await api(`/api/commercial/products/${pr.id}/recipe-items`, { method: 'POST', body: JSON.stringify({ inputProductId: comp.id, qty: 0.25 }) }, admin!));
+      const re = await api(`/api/commercial/recipe-items/${riOk.id}`, { method: 'PUT', body: JSON.stringify({ qty: 'x' }) }, admin!);
+      check('ficha técnica: editar para texto é recusado', re.status === 400, String(re.status));
+
+      // ── 14. Excluir produto usado em kit/ficha ──
+      const del = await api(`/api/commercial/products/${comp.id}`, { method: 'DELETE' }, admin!);
+      const delBody = await del.text();
+      check('excluir componente de kit/ficha é barrado com aviso', del.status === 409 && delBody.includes('Kit qtd'), `${del.status} ${delBody.slice(0, 200)}`);
+      const bulk = await unwrap<{ deleted: number; warning?: string }>(await api('/api/commercial/products/bulk-delete', { method: 'POST', body: JSON.stringify({ ids: [comp.id] }) }, admin!));
+      check('exclusão em lote pula o componente e avisa', bulk.deleted === 0 && !!bulk.warning, JSON.stringify(bulk));
+      const bulk2 = await unwrap<{ deleted: number }>(await api('/api/commercial/products/bulk-delete', { method: 'POST', body: JSON.stringify({ ids: [comp.id, kit.id, pr.id] }) }, admin!));
+      check('exclusão em lote do componente junto com o kit e a ficha é permitida', bulk2.deleted === 3, JSON.stringify(bulk2));
+
+      // Variante-mãe cuja filha está num kit.
+      const pai = await unwrap<{ id: number }>(await post({ name: nome('Mãe em kit'), productType: 'variante' }));
+      const at = await unwrap<{ id: number }>(await api('/api/commercial/attributes', { method: 'POST', body: JSON.stringify({ name: `Cor ${seq}` }) }, admin!));
+      const val = await unwrap<{ id: number }>(await api(`/api/commercial/attributes/${at.id}/values`, { method: 'POST', body: JSON.stringify({ value: 'Azul' }) }, admin!));
+      const gen = await unwrap<{ created: number[] }>(await api(`/api/commercial/products/${pai.id}/attributes/generate-variants`, { method: 'POST', body: JSON.stringify({ attributeValueIds: [val.id] }) }, admin!));
+      const kit2 = await unwrap<{ id: number }>(await post({ name: nome('Kit com filha'), productType: 'kit' }));
+      await api(`/api/commercial/products/${kit2.id}/kit-items`, { method: 'POST', body: JSON.stringify({ componentProductId: gen.created[0], qty: 1 }) }, admin!);
+      const delPai = await api(`/api/commercial/products/${pai.id}`, { method: 'DELETE' }, admin!);
+      check('excluir variante-mãe com filha usada em kit é barrado', delPai.status === 409, String(delPai.status));
+      const livre = await unwrap<{ id: number }>(await post({ name: nome('Livre') }));
+      const delLivre = await api(`/api/commercial/products/${livre.id}`, { method: 'DELETE' }, admin!);
+      check('excluir produto que não está em kit continua funcionando', delLivre.status === 200, String(delLivre.status));
+    }
+
+    // ── 15. Duplicar produto ─────────────────────────────────────────────────────────
+    {
+      const comp = await unwrap<{ id: number }>(await post({ name: nome('Comp dup'), initialStock: 5 }));
+      const kit = await unwrap<{ id: number }>(await post({
+        name: nome('Kit dup'), productType: 'kit', controlaLote: true, barcode: '7891000100103',
+        ncm: '22021000', cest: '0300700', csosn: '102', origem: 0, unitFiscal: 'UN', initialStock: 3,
+      }));
+      const fotoNome = `teste-dup-${Date.now()}.jpg`;
+      const fotoArq = path.join(productImagesDir(), fotoNome);
+      fs.writeFileSync(fotoArq, 'x');
+      db.prepare('UPDATE products SET image_url = ? WHERE id = ?').run(`/uploads/products/${fotoNome}`, kit.id);
+      await api(`/api/commercial/products/${kit.id}/kit-items`, { method: 'POST', body: JSON.stringify({ componentProductId: comp.id, qty: 2 }) }, admin!);
+      const dup = await api(`/api/commercial/products/${kit.id}/duplicate`, { method: 'POST' }, admin!);
+      check('duplicar → 201', dup.status === 201, String(dup.status));
+      const c = await unwrap<{ id: number }>(dup);
+      const row = db.prepare('SELECT * FROM products WHERE id = ?').get(c.id) as Record<string, unknown>;
+      check('duplicar: leva NCM, CEST, CSOSN, origem e unidade fiscal',
+        row.ncm === '22021000' && row.cest === '0300700' && row.csosn === '102' && row.origem === 0 && row.unit_fiscal === 'UN', JSON.stringify(row));
+      check('duplicar: leva lote e foto; código de barras e saldo não',
+        row.controla_lote === 1 && row.image_url === `/uploads/products/${fotoNome}` && row.barcode === null && row.stock_qty === 0, JSON.stringify(row));
+      const itens = db.prepare('SELECT component_product_id, qty FROM kit_items WHERE kit_product_id = ? AND deleted_at IS NULL').all(c.id) as { component_product_id: number; qty: number }[];
+      check('duplicar: leva os componentes do kit', itens.length === 1 && itens[0].component_product_id === comp.id && itens[0].qty === 2, JSON.stringify(itens));
+      const ins = await unwrap<{ id: number }>(await post({ name: nome('Insumo dup'), initialStock: 1 }));
+      const prd = await unwrap<{ id: number }>(await post({ name: nome('Produzido dup'), productType: 'produzido' }));
+      await api(`/api/commercial/products/${prd.id}/recipe-items`, { method: 'POST', body: JSON.stringify({ inputProductId: ins.id, qty: 0.5 }) }, admin!);
+      const d2 = await unwrap<{ id: number }>(await api(`/api/commercial/products/${prd.id}/duplicate`, { method: 'POST' }, admin!));
+      const ficha = db.prepare('SELECT input_product_id, qty FROM product_recipe_items WHERE produced_product_id = ? AND deleted_at IS NULL').all(d2.id) as { qty: number }[];
+      check('duplicar: leva a ficha técnica', ficha.length === 1 && ficha[0].qty === 0.5, JSON.stringify(ficha));
+      // Trocar a foto da cópia não pode apagar o arquivo que o original ainda usa.
+      const e = await put(c.id, { removeImage: true });
+      const orig = db.prepare('SELECT image_url FROM products WHERE id = ?').get(kit.id) as { image_url: string };
+      check('duplicar: remover a foto da cópia não apaga o arquivo do original',
+        e.status === 200 && orig.image_url === `/uploads/products/${fotoNome}` && fs.existsSync(fotoArq), `${e.status} existe=${fs.existsSync(fotoArq)}`);
+      const e2 = await put(kit.id, { removeImage: true });
+      check('foto sem mais ninguém usando é apagada', e2.status === 200 && !fs.existsSync(fotoArq), `${e2.status} existe=${fs.existsSync(fotoArq)}`);
+      try { fs.unlinkSync(fotoArq); } catch { /* já apagada */ }
+    }
+
+    // ── 16. Compras: variações aparecem e podem ser compradas ───────────────────────
+    {
+      const pai = await unwrap<{ id: number }>(await post({ name: nome('Bermuda'), productType: 'variante' }));
+      const at = await unwrap<{ id: number }>(await api('/api/commercial/attributes', { method: 'POST', body: JSON.stringify({ name: `Tam B ${seq}` }) }, admin!));
+      const val = await unwrap<{ id: number }>(await api(`/api/commercial/attributes/${at.id}/values`, { method: 'POST', body: JSON.stringify({ value: 'G' }) }, admin!));
+      const gen = await unwrap<{ created: number[] }>(await api(`/api/commercial/products/${pai.id}/attributes/generate-variants`, { method: 'POST', body: JSON.stringify({ attributeValueIds: [val.id] }) }, admin!));
+      const filha = gen.created[0];
+      const tela = await (await api('/app/commercial/compras', {}, admin!)).text();
+      const urlLista = tela.match(/fetch\('(\/api\/commercial\/products[^']*)'\)/)?.[1] ?? '';
+      check('compras: a tela carrega a lista que inclui variações', urlLista.includes('scope=sellable'), urlLista);
+      const lista = await unwrap<{ id: number }[]>(await api(urlLista || '/api/commercial/products', {}, admin!));
+      check('compras: a variação aparece na lista, a mãe não',
+        lista.some((x) => x.id === filha) && !lista.some((x) => x.id === pai.id), String(lista.length));
+      const forn = await unwrap<{ id: number }>(await api('/api/commercial/suppliers', { method: 'POST', body: JSON.stringify({ name: `Fornecedor ${seq}` }) }, admin!));
+      const compra = await api('/api/commercial/purchases', { method: 'POST', body: JSON.stringify({
+        supplierId: forn.id, status: 'recebida', items: [{ productId: filha, qty: 6, unitCostCents: 1500 }],
+      }) }, admin!);
+      check('compras: comprar a variação dá entrada no estoque dela',
+        compra.status === 201 && prod(filha).stock_qty === 6, `${compra.status} ${compra.ok ? '' : await compra.text()} saldo=${prod(filha).stock_qty}`);
+    }
+
+    // ── 17. A tela de produtos continua renderizando ─────────────────────────────────
     {
       const r = await api('/app/commercial/produtos', {}, admin!);
       const html = await r.text();

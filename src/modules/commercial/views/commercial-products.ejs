@@ -87,7 +87,7 @@
     <div class="bulk-bar" x-show="selectedIds.length" x-cloak>
       <span class="bulk-count" x-text="selectedIds.length + ' selecionado(s)'"></span>
       <% if (user.permissions.has('commercial.products.delete')) { %>
-      <button class="btn danger small" @click="bulkDelete('/api/commercial/products', { label: 'produto(s)', onDone: () => load() })">
+      <button class="btn danger small" @click="bulkDelete('/api/commercial/products', { label: 'produto(s)', onDone: (d) => { load(); if (d && d.warning) showToast(d.warning, 'error'); }, onError: (m) => showToast(m, 'error') })">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
         Excluir selecionados
       </button>

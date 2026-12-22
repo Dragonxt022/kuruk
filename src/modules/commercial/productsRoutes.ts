@@ -126,10 +126,18 @@ function variantCapabilityError(productType: unknown): string | null {
  * Regra geral para updates parciais no Kuruk: campo ausente é campo NÃO TOCADO. Só mande
  * `null` quando a intenção for realmente apagar o valor da coluna.
  */
+/** Quantidade de componente/insumo: número maior que zero (decimal vale: 0,3 kg). */
+function isValidQty(v: unknown): boolean {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0;
+}
+const QTY_ERROR = 'Quantidade deve ser um número maior que zero.';
+
 function qtyAndOrderPatch(body: unknown): Record<string, unknown> | null {
   const { qty, sortOrder } = (body ?? {}) as { qty?: unknown; sortOrder?: unknown };
   const patch: Record<string, unknown> = {};
   if (qty !== undefined && qty !== null) patch.qty = Number(qty);
+  if (patch.qty !== undefined && !isValidQty(patch.qty)) return { invalidQty: true };
   if (sortOrder !== undefined && sortOrder !== null) patch.sort_order = Math.round(Number(sortOrder));
   return Object.keys(patch).length ? patch : null;
 }
@@ -144,6 +152,12 @@ function friendlyUniqueError(e: unknown): string | null {
 
 function deleteLocalImageIfOwned(imageUrl: string | null | undefined): void {
   if (!imageUrl || !imageUrl.startsWith('/uploads/products/')) return;
+  // A mesma foto pode estar em outro produto (cópia de produto, foto reaproveitada pelo
+  // código de barras): só apaga o arquivo quando ninguém mais usa.
+  const emUso = productRepository.rawOne(
+    'SELECT 1 AS x FROM products WHERE image_url = ? AND deleted_at IS NULL LIMIT 1', imageUrl,
+  );
+  if (emUso) return;
   try {
     fs.unlinkSync(path.join(productImagesDir(), path.basename(imageUrl)));
   } catch {
@@ -801,17 +815,30 @@ router.put('/products/:id', requirePermission('commercial.products.edit'), valid
   const trackStock = semSaldoProprio
     ? 0
     : (b.trackStock != null ? (b.trackStock ? 1 : 0) : null);
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(b, k);
+  const blankToNull = (v: unknown) => (v == null || String(v).trim() === '' ? null : String(v));
   try {
     productRepository.rawRun(
       `UPDATE products SET
-         name = COALESCE(?, name), description = COALESCE(?, description), sku = COALESCE(?, sku),
-         barcode = COALESCE(?, barcode), category_id = COALESCE(?, category_id), unit = COALESCE(?, unit),
+         name = COALESCE(?, name),
+         description = CASE WHEN ? THEN ? ELSE description END,
+         sku = CASE WHEN ? THEN ? ELSE sku END,
+         barcode = CASE WHEN ? THEN ? ELSE barcode END,
+         category_id = CASE WHEN ? THEN ? ELSE category_id END,
+         unit = COALESCE(?, unit),
          price_cents = COALESCE(?, price_cents), cost_cents = COALESCE(?, cost_cents),
          track_stock = COALESCE(?, track_stock), min_stock = COALESCE(?, min_stock),
          controla_lote = COALESCE(?, controla_lote),
          active = COALESCE(?, active), image_url = ?, catalog_image_id = ?, product_type = ?, updated_at = datetime('now')
        WHERE id = ?`,
-      b.name ?? null, b.description ?? null, b.sku ?? null, b.barcode ?? null, b.categoryId ?? null,
+      b.name ?? null,
+      // Campo presente no corpo grava o valor (vazio/null APAGA); ausente fica como está.
+      // Antes era COALESCE, e apagar o código de barras, o SKU, a descrição ou a categoria
+      // no formulário não tinha efeito: o valor antigo voltava ao salvar.
+      has('description') ? 1 : 0, blankToNull(b.description),
+      has('sku') ? 1 : 0, blankToNull(b.sku),
+      has('barcode') ? 1 : 0, blankToNull(b.barcode),
+      has('categoryId') ? 1 : 0, b.categoryId ?? null,
       b.unit ?? null, b.priceCents != null ? Math.round(b.priceCents) : null,
       b.costCents != null ? Math.round(b.costCents) : null,
       trackStock, trackStock === 0 ? null : (b.minStock ?? null),
@@ -854,6 +881,31 @@ router.put('/products/:id', requirePermission('commercial.products.edit'), valid
   res.json(after);
 });
 
+/**
+ * Kits/combos e produtos produzidos (ficha técnica) que usam o produto — ou, no caso de uma
+ * variante-mãe, qualquer variação dela. Excluir um item usado assim deixava o kit apontando
+ * para um produto apagado, sem aviso: a venda do kit baixava estoque de um item fantasma.
+ */
+function produtosQueUsam(id: number | string, ignorar: Set<string> = new Set()): string[] {
+  const rows = productRepository.raw(
+    `SELECT DISTINCT p.id, p.name FROM (
+       SELECT ki.kit_product_id AS uid, ki.component_product_id AS cid FROM kit_items ki WHERE ki.deleted_at IS NULL
+       UNION ALL
+       SELECT ri.produced_product_id, ri.input_product_id FROM product_recipe_items ri WHERE ri.deleted_at IS NULL
+     ) u
+     JOIN products p ON p.id = u.uid AND p.deleted_at IS NULL
+     WHERE u.cid = ? OR u.cid IN (SELECT id FROM products WHERE parent_product_id = ? AND deleted_at IS NULL)
+     ORDER BY p.name`,
+    Number(id), Number(id),
+  ) as { id: number; name: string }[];
+  return rows.filter((r) => !ignorar.has(String(r.id))).map((r) => r.name);
+}
+
+function msgEmUso(nomes: string[]): string {
+  const lista = nomes.slice(0, 3).map((n) => `"${n}"`).join(', ') + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : '');
+  return `Este produto é usado em ${lista} (kit, combo ou ficha técnica). Remova-o de lá antes de excluir.`;
+}
+
 router.delete('/products/:id', requirePermission('commercial.products.delete'), (req, res) => {
   const id = String(req.params.id);
   const before = productRepository.findByIdWithColumns(id, 'product_type, parent_product_id') as
@@ -861,6 +913,11 @@ router.delete('/products/:id', requirePermission('commercial.products.delete'), 
     | undefined;
   if (!before) {
     res.status(404).json({ error: 'Produto não encontrado.' });
+    return;
+  }
+  const usadoEm = produtosQueUsam(id);
+  if (usadoEm.length) {
+    res.status(409).json({ error: msgEmUso(usadoEm) });
     return;
   }
   productRepository.transaction(() => {
@@ -886,13 +943,21 @@ router.post('/products/bulk-delete', requirePermission('commercial.products.dele
   }
   const deletedIds: string[] = [];
   const skipped: string[] = [];
+  const emUso: string[] = [];
+  const idSet = new Set(ids);
   productRepository.transaction(() => {
     for (const id of ids) {
-      const before = productRepository.findByIdWithColumns(id, 'product_type, parent_product_id') as
-        | { product_type: string; parent_product_id: number | null }
+      const before = productRepository.findByIdWithColumns(id, 'name, product_type, parent_product_id') as
+        | { name: string; product_type: string; parent_product_id: number | null }
         | undefined;
       if (!before) {
         skipped.push(id);
+        continue;
+      }
+      // Kit/ficha que também está sendo excluído junto não conta.
+      if (produtosQueUsam(id, idSet).length) {
+        skipped.push(id);
+        emUso.push(before.name);
         continue;
       }
       if (before.product_type === 'variante' && before.parent_product_id == null) {
@@ -907,7 +972,10 @@ router.post('/products/bulk-delete', requirePermission('commercial.products.dele
     }
   });
   scheduleMenuPublish();
-  res.json({ deleted: deletedIds.length, deletedIds, skipped });
+  res.json({
+    deleted: deletedIds.length, deletedIds, skipped,
+    ...(emUso.length ? { warning: `Não excluídos por estarem em kit, combo ou ficha técnica: ${emUso.slice(0, 5).join(', ')}${emUso.length > 5 ? '…' : ''}.` } : {}),
+  });
 });
 
 
@@ -956,24 +1024,64 @@ router.put('/products/:id/cardapio-online', requirePermission('commercial.produc
 
 router.post('/products/:id/duplicate', requirePermission('commercial.products.create'), (req, res) => {
   const id = String(req.params.id);
+  type Source = {
+    name: string; description: string | null; category_id: number | null; unit: string; price_cents: number;
+    cost_cents: number; track_stock: number; min_stock: number; product_type: string; parent_product_id: number | null;
+    controla_lote: number; image_url: string | null; catalog_image_id: number | null; ncm: string | null;
+    cest: string | null; csosn: string | null; cst: string | null; origem: number | null; unit_fiscal: string | null;
+  };
   const source = productRepository.findByIdWithColumns(id,
-    'name, description, category_id, unit, price_cents, cost_cents, track_stock, min_stock, product_type, parent_product_id',
-  ) as
-    | { name: string; description: string | null; category_id: number | null; unit: string; price_cents: number; cost_cents: number; track_stock: number; min_stock: number; product_type: string; parent_product_id: number | null }
-    | undefined;
+    'name, description, category_id, unit, price_cents, cost_cents, track_stock, min_stock, product_type, parent_product_id, '
+    + 'controla_lote, image_url, catalog_image_id, ncm, cest, csosn, cst, origem, unit_fiscal',
+  ) as Source | undefined;
   if (!source) {
     res.status(404).json({ error: 'Produto não encontrado.' });
     return;
   }
-  const info = productRepository.rawRun(
-    `INSERT INTO products (name, description, sku, barcode, category_id, unit, price_cents, cost_cents, track_stock, min_stock, product_type, parent_product_id, uuid)
-     VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    `${source.name} (cópia)`, source.description, source.category_id, source.unit,
-    source.price_cents, source.cost_cents, source.track_stock, source.min_stock,
-    source.product_type ?? 'fisico', source.parent_product_id ?? null, randomUUID(),
-  );
-  const created = productRepository.findDetailed(Number(info.lastInsertRowid));
-  audit(req, 'criar', 'product', Number(info.lastInsertRowid), null, created);
+  /**
+   * A cópia leva tudo que é "do cadastro": dados fiscais (sem eles a cópia não sai em nota),
+   * lote, foto, componentes do kit e ficha técnica. Ficam de fora o que identifica o item
+   * (código de barras, SKU) e o saldo, que nasce zerado. Antes só iam os campos básicos e
+   * a cópia de um kit chegava vazia, sem NCM e sem foto.
+   */
+  let newId = 0;
+  productRepository.transaction(() => {
+    const info = productRepository.rawRun(
+      `INSERT INTO products (name, description, sku, barcode, category_id, unit, price_cents, cost_cents, track_stock, min_stock,
+         product_type, parent_product_id, controla_lote, image_url, catalog_image_id, ncm, cest, csosn, cst, origem, unit_fiscal, uuid)
+       VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `${source.name} (cópia)`, source.description, source.category_id, source.unit,
+      source.price_cents, source.cost_cents, source.track_stock, source.min_stock,
+      source.product_type ?? 'fisico', source.parent_product_id ?? null, source.controla_lote ?? 0,
+      source.image_url, source.catalog_image_id, source.ncm, source.cest, source.csosn, source.cst,
+      source.origem, source.unit_fiscal, randomUUID(),
+    );
+    newId = Number(info.lastInsertRowid);
+    const kitRows = productRepository.raw(
+      'SELECT component_product_id, qty, sort_order FROM kit_items WHERE kit_product_id = ? AND deleted_at IS NULL',
+      Number(id),
+    ) as unknown as { component_product_id: number; qty: number; sort_order: number }[];
+    for (const k of kitRows) {
+      productRepository.rawRun(
+        'INSERT INTO kit_items (kit_product_id, component_product_id, qty, sort_order, uuid) VALUES (?, ?, ?, ?, ?)',
+        newId, k.component_product_id, k.qty, k.sort_order, randomUUID(),
+      );
+    }
+    const recipeRows = productRepository.raw(
+      'SELECT input_product_id, qty, sort_order FROM product_recipe_items WHERE produced_product_id = ? AND deleted_at IS NULL',
+      Number(id),
+    ) as unknown as { input_product_id: number; qty: number; sort_order: number }[];
+    for (const r of recipeRows) {
+      productRepository.rawRun(
+        'INSERT INTO product_recipe_items (produced_product_id, input_product_id, qty, sort_order, uuid) VALUES (?, ?, ?, ?, ?)',
+        newId, r.input_product_id, r.qty, r.sort_order, randomUUID(),
+      );
+    }
+  });
+  if (autoSkuEnabled()) productRepository.generateAutoSku(newId);
+  const created = productRepository.findDetailed(newId);
+  audit(req, 'criar', 'product', newId, null, created);
+  scheduleMenuPublish();
   res.status(201).json(created);
 });
 
@@ -1036,6 +1144,10 @@ router.post('/products/:id/kit-items', requirePermission('commercial.products.ki
     res.status(400).json({ error: 'Campo obrigatório: componentProductId.' });
     return;
   }
+  if (qty != null && !isValidQty(qty)) {
+    res.status(400).json({ error: QTY_ERROR });
+    return;
+  }
   if (Number(componentProductId) === productId) {
     res.status(400).json({ error: 'Um kit não pode ser componente dele mesmo.' });
     return;
@@ -1066,6 +1178,10 @@ router.put('/kit-items/:id', requirePermission('commercial.products.kits.manage'
   const patch = qtyAndOrderPatch(req.body);
   if (!patch) {
     res.status(400).json({ error: 'Informe ao menos qty ou sortOrder.' });
+    return;
+  }
+  if (patch.invalidQty) {
+    res.status(400).json({ error: QTY_ERROR });
     return;
   }
   kitItemRepository.update(id, patch);
@@ -1108,6 +1224,10 @@ router.post('/products/:id/recipe-items', requirePermission('commercial.products
     res.status(400).json({ error: 'Campo obrigatório: inputProductId.' });
     return;
   }
+  if (qty != null && !isValidQty(qty)) {
+    res.status(400).json({ error: QTY_ERROR });
+    return;
+  }
   if (Number(inputProductId) === productId) {
     res.status(400).json({ error: 'Um produto não pode ser insumo dele mesmo.' });
     return;
@@ -1146,6 +1266,10 @@ router.put('/recipe-items/:id', requirePermission('commercial.products.recipe.ma
   const patch = qtyAndOrderPatch(req.body);
   if (!patch) {
     res.status(400).json({ error: 'Informe ao menos qty ou sortOrder.' });
+    return;
+  }
+  if (patch.invalidQty) {
+    res.status(400).json({ error: QTY_ERROR });
     return;
   }
   recipeItemRepository.update(id, patch);
