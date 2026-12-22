@@ -29,9 +29,22 @@
     .nf-page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin-bottom:.35rem; }
     .nf-page-head h1 { margin:0; }
     .nf-head-actions { display:flex; gap:.15rem; }
-    .nf-emit { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; padding:.7rem 1rem; }
-    .nf-emit label { margin:0; font-size:.9rem; font-weight:600; }
-    .nf-emit select { flex:1 1 240px; min-width:0; }
+    .nf-busca { flex:1 1 260px; min-width:0; }
+    .nf-chips { display:inline-flex; gap:.3rem; }
+    .nf-chips button { padding:.4rem .8rem; border:1px solid var(--border-light); border-radius:var(--radius-full); background:transparent;
+      color:var(--text-secondary); font:inherit; font-size:.82rem; cursor:pointer; white-space:nowrap; }
+    .nf-chips button:hover { background:var(--surface-hover); }
+    .nf-chips button.on { border-color:var(--primary); color:var(--primary); font-weight:600; }
+    .nf-chips.apagado { opacity:.6; }
+    .nf-emitir { display:inline-flex; align-items:center; gap:.4rem; padding:.35rem .7rem; border:1px solid var(--border-light); border-radius:var(--radius);
+      background:transparent; color:var(--primary); font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .nf-emitir:hover:not(:disabled) { border-color:var(--primary); background:var(--surface-hover); }
+    .nf-emitir:disabled { opacity:.55; cursor:default; }
+    .nf-resumo { margin:0 0 .6rem; }
+    .nf-vendas-table td { vertical-align:middle; }
+    .nf-cliente { min-width:0; }
+    .nf-itens { max-width:46ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.78rem; color:var(--text-muted); }
+    .nf-erro { margin:.2rem 0 0; font-size:.8rem; white-space:normal; }
     .nf-filters { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; margin-bottom:1rem; }
     .nf-period { display:inline-flex; align-items:center; gap:.4rem; font-size:.82rem; color:var(--text-secondary); }
     .nf-period input[type='date'] { width:9.5rem; }
@@ -49,6 +62,8 @@
     @media (max-width:640px) {
       .doc-actions .dropdown-menu { right:auto; left:0; }
       .nf-period { flex-wrap:wrap; }
+      .nf-cliente { text-align:right; }
+      .nf-itens { max-width:100%; }
       .nf-period input[type='date'] { width:8.5rem; }
     }
     .doc-num { white-space:nowrap; }
@@ -72,7 +87,7 @@
     <div class="nf-page-head">
       <h1><%- svgIcon('file-text', 20, 20) %>Notas fiscais</h1>
       <div class="nf-head-actions">
-        <button type="button" class="icon-btn" @click="load()" title="Atualizar" aria-label="Atualizar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        <button type="button" class="icon-btn" @click="load(); if (aba === 'vendas') carregarVendas(true)" title="Atualizar" aria-label="Atualizar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
         <a class="icon-btn" :href="exportUrl()" title="Exportar CSV" aria-label="Exportar CSV"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></a>
         <a class="icon-btn" href="/app/fiscal/produtos" title="NCM e dados fiscais dos produtos" aria-label="NCM e dados fiscais dos produtos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><path d="M7 7h.01"/></svg></a>
         <a class="icon-btn" href="/app/fiscal/configuracao" title="Configurar nota fiscal" aria-label="Configurar nota fiscal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></a>
@@ -84,19 +99,69 @@
 
     <p class="error" x-show="emitMsg" x-text="emitMsg" x-cloak></p>
 
-    <%# Só aparece quando existe venda sem nota: vazio, era um bloco inteiro para dizer "nada". %>
-    <section class="panel nf-emit" x-show="!loading && vendas.length" x-cloak>
-      <label for="nf-venda" x-text="simulado ? 'Emitir nota de uma venda (treino)' : 'Emitir nota de uma venda'">Emitir nota de uma venda</label>
-      <select id="nf-venda" class="input-search" x-model.number="saleId">
-        <option value="">Escolha a venda…</option>
-        <template x-for="s in vendas" :key="s.id">
-          <option :value="s.id" x-text="textoVenda(s)"></option>
-        </template>
-      </select>
-      <button class="btn small" @click="emitir(saleId)" :disabled="emitindo || !saleId"
-              x-text="emitindo ? 'Emitindo…' : 'Emitir'"></button>
-    </section>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" :class="{ active: aba === 'notas' }" :aria-selected="aba === 'notas'" @click="aba = 'notas'">Notas emitidas</button>
+      <button type="button" role="tab" :class="{ active: aba === 'vendas' }" :aria-selected="aba === 'vendas'" @click="abrirVendas()">Vendas sem nota</button>
+    </div>
 
+    <%# Vendas do dia numa lista: num seletor, achar uma entre dezenas era inviável. %>
+    <div x-show="aba === 'vendas'" x-cloak>
+      <div class="nf-filters">
+        <input type="search" class="input-search nf-busca" x-ref="busca" x-model="vq" @input.debounce.250ms="carregarVendas()"
+               placeholder="Número, valor, cliente ou produto" aria-label="Buscar venda por número, valor, cliente ou produto" />
+        <div class="nf-chips" role="group" aria-label="Período" :class="{ apagado: vq.trim() }">
+          <button type="button" :class="{ on: !vq.trim() && vPeriodo === 'hoje' }" @click="periodoVendas('hoje')">Hoje</button>
+          <button type="button" :class="{ on: !vq.trim() && vPeriodo === 'ontem' }" @click="periodoVendas('ontem')">Ontem</button>
+          <button type="button" :class="{ on: !vq.trim() && vPeriodo === 'semana' }" @click="periodoVendas('semana')">7 dias</button>
+        </div>
+        <label class="nf-period">Outro dia
+          <input type="date" data-picker class="input-search" x-model="vDia" @change="periodoVendas(vDia ? 'dia' : 'hoje')" />
+        </label>
+      </div>
+
+      <p class="muted text-sm nf-resumo" role="status" x-text="resumoVendas()"></p>
+
+      <section class="panel nf-lista" x-show="vendas.length">
+        <div class="nf-table-wrap">
+        <table class="nf-vendas-table">
+          <thead>
+            <tr><th>Venda</th><th>Cliente e itens</th><th>Pagamento</th><th class="text-right">Total</th><th></th></tr>
+          </thead>
+          <tbody>
+            <template x-for="s in vendas" :key="s.id">
+              <tr>
+                <td><strong x-text="'#' + s.id"></strong><div class="muted text-sm doc-num" x-text="quando(s.created_at)"></div></td>
+                <td><div class="nf-cliente">
+                  <span x-text="s.customer || 'Consumidor'"></span>
+                  <div class="nf-itens" :title="s.itens" x-text="s.itens"></div>
+                  <div class="error nf-erro" x-show="s.erro" x-text="s.erro"></div>
+                </div></td>
+                <td x-text="pagamento(s)"></td>
+                <td class="text-right doc-num" x-text="brl(s.total_cents)"></td>
+                <td class="doc-actions-cell">
+                  <div class="doc-actions">
+                    <button type="button" class="nf-emitir" x-show="!s.nota" :disabled="!!emitindo" @click="emitirVenda(s)">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+                      <span x-text="emitindo === s.id ? 'Emitindo…' : (s.erro ? 'Tentar de novo' : 'Emitir nota')"></span>
+                    </button>
+                    <%# A linha fica até a próxima busca: quem emitiu costuma imprimir em seguida. %>
+                    <span class="doc-status" x-show="s.nota" :class="s.nota?.status" x-text="s.nota ? rotulo(s.nota) : ''"></span>
+                    <a class="icon-btn" x-show="s.nota && temImpressao(s.nota)" :href="s.nota ? '/app/fiscal/notas/' + s.nota.id + '/cupom?print=1' : null" target="_blank" rel="noopener"
+                       title="Imprimir nota" aria-label="Imprimir nota"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></a>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        </div>
+      </section>
+      <p class="text-center" x-show="vendas.length < vTotal">
+        <button type="button" class="btn secondary small" @click="vLimite += 50; carregarVendas(true)">Mostrar mais</button>
+      </p>
+    </div>
+
+    <div x-show="aba === 'notas'">
     <section class="panel" x-show="cancelTarget" x-cloak>
       <h2>Cancelar nota <span x-text="cancelTarget ? (cancelTarget.serie + '/' + cancelTarget.number) : ''"></span></h2>
       <p class="hint mt-0">
@@ -181,7 +246,7 @@
               <td class="doc-actions-cell">
                 <div class="doc-actions">
                   <button class="btn small" x-show="d.provider === 'focus' && d.sale_id && ['pendente', 'rejeitada'].includes(d.status) && !temOutraNota(d)"
-                          :disabled="emitindo" @click="emitir(d.sale_id)">Tentar de novo</button>
+                          :disabled="!!emitindo" @click="emitir(d.sale_id)">Tentar de novo</button>
                   <a class="icon-btn" x-show="temImpressao(d)" :href="'/app/fiscal/notas/' + d.id + '/cupom?print=1'" target="_blank" rel="noopener"
                      title="Imprimir cupom" aria-label="Imprimir cupom"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></a>
                   <div class="dropdown" x-show="temImpressao(d) || d.xml_path || d.cancel_xml_path" @click.outside="if (menu === d.id) menu = null">
@@ -202,6 +267,7 @@
       </table>
       </div>
     </section>
+    </div>
   </main>
 
   <script nonce="<%= cspNonce %>">
@@ -215,10 +281,11 @@
         from: '', to: '', status: '',
         summary: null,
 
-        vendas: [],
-        saleId: '',
-        carregandoVendas: true,
-        emitindo: false,
+        aba: 'notas',
+        vendas: [], vTotal: 0, vTotalCents: 0, vLimite: 50, vVez: 0, vCarregando: false, vFalhou: false,
+        vq: '', vPeriodo: 'hoje', vDia: '',
+        /** Id da venda cuja nota está sendo emitida; 0 = nenhuma. */
+        emitindo: 0,
         emitMsg: '',
         menu: null,
         cancelTarget: null,
@@ -267,7 +334,6 @@
             this.simulado = cfg?.provider !== 'focus';
           }
           this.loading = false;
-          this.carregarVendas();
           // Nota na fila é resolvida em segundo plano: a tela acompanha sozinha.
           clearTimeout(this.recarga);
           if (this.docs.some((d) => ['pendente', 'enviando', 'contingencia'].includes(d.status))) {
@@ -285,29 +351,70 @@
           return Number.isNaN(quando) || Date.now() - quando < 30 * 60000;
         },
 
-        async carregarVendas() {
-          this.carregandoVendas = true;
-          try {
-            const r = await fetch('/api/fiscal/documentos/vendas-disponiveis');
-            if (r.ok) {
-              const body = await r.json();
-              const data = body.data ?? body;
-              this.vendas = Array.isArray(data) ? data : [];
-            }
-          } finally {
-            this.carregandoVendas = false;
+        abrirVendas() {
+          this.aba = 'vendas';
+          this.carregarVendas();
+          this.$nextTick(() => this.$refs.busca.focus());
+        },
+        periodoVendas(p) {
+          this.vPeriodo = p;
+          if (p !== 'dia') this.vDia = '';
+          this.vq = '';
+          this.carregarVendas();
+        },
+        diaLocal(atras) {
+          const d = new Date();
+          d.setDate(d.getDate() - atras);
+          return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        },
+        async carregarVendas(manterLimite = false) {
+          if (!manterLimite) this.vLimite = 50;
+          const p = new URLSearchParams({ limit: String(this.vLimite) });
+          const q = this.vq.trim();
+          // Buscando, vale qualquer dia: quem procura uma venda nem sempre sabe quando foi.
+          if (q) p.set('q', q);
+          else {
+            const [de, ate] = {
+              hoje: [this.diaLocal(0), this.diaLocal(0)], ontem: [this.diaLocal(1), this.diaLocal(1)],
+              semana: [this.diaLocal(6), this.diaLocal(0)], dia: [this.vDia, this.vDia],
+            }[this.vPeriodo];
+            p.set('from', de); p.set('to', ate);
           }
+          // Digitando rápido, a resposta antiga pode chegar depois da nova.
+          const vez = ++this.vVez;
+          this.vCarregando = true;
+          let data = null;
+          try {
+            const r = await fetch('/api/fiscal/documentos/vendas-disponiveis?' + p);
+            const body = await r.json().catch(() => ({}));
+            if (r.ok) data = body.data ?? body;
+          } catch { /* sem conexão com o Kuruk: tratado abaixo */ }
+          if (vez !== this.vVez) return;
+          this.vCarregando = false;
+          this.vFalhou = !data;
+          this.vendas = data?.vendas ?? [];
+          this.vTotal = data?.total ?? 0;
+          this.vTotalCents = data?.totalCents ?? 0;
+        },
+        resumoVendas() {
+          if (this.vFalhou) return 'Não foi possível carregar as vendas. Toque em Atualizar.';
+          const q = this.vq.trim();
+          const onde = q ? 'em todos os dias'
+            : { hoje: 'hoje', ontem: 'ontem', semana: 'nos últimos 7 dias', dia: 'nesse dia' }[this.vPeriodo];
+          if (!this.vTotal) return this.vCarregando ? 'Carregando…' : 'Nenhuma venda sem nota ' + onde + (q ? ' para “' + q + '”.' : '.');
+          return this.vTotal + (this.vTotal === 1 ? ' venda' : ' vendas') + ' sem nota ' + onde + ' · ' + this.brl(this.vTotalCents);
+        },
+        quando(v) {
+          const t = this.formatDateTime(v);
+          return !this.vq.trim() && ['hoje', 'ontem', 'dia'].includes(this.vPeriodo) ? (t.match(/\d{2}:\d{2}/)?.[0] ?? t) : t;
+        },
+        pagamento(s) {
+          return (s.pagamento || { dinheiro: 'Dinheiro', cartao_debito: 'Débito', cartao_credito: 'Crédito', pix: 'Pix', prazo: 'A prazo' }[s.payment_method] || '').replace(/,/g, ' + ');
         },
 
-        textoVenda(s) {
-          return '#' + s.id + ' — ' + (s.customer || 'Consumidor') + ' — ' + this.brl(s.total_cents);
-        },
-
-        async emitir(venda) {
-          const saleId = Number(venda || this.saleId);
-          if (!saleId || this.emitindo) return;
-          this.emitindo = true;
-          this.emitMsg = '';
+        /** Devolve { doc } ou { erro }. Quem chama decide onde mostrar. */
+        async pedirNota(saleId) {
+          this.emitindo = saleId;
           try {
             const r = await fetch('/api/fiscal/documentos/emitir', {
               method: 'POST',
@@ -315,24 +422,39 @@
               body: JSON.stringify({ saleId }),
             });
             const body = await r.json().catch(() => ({}));
-            if (!r.ok) {
-              this.emitMsg = body.error || 'Não foi possível emitir a nota.';
-              await this.load();
-              return;
-            }
-            this.saleId = '';
+            if (!r.ok) return { erro: body.error || 'Não foi possível emitir a nota.' };
             // Resposta de um campo só chega desembrulhada: já é a própria nota.
             const data = body.data ?? body;
-            const doc = data.documento ?? data;
-            if (['autorizada', 'contingencia'].includes(doc?.status)) {
-              window.showToast(this.simulado ? 'Nota de treino emitida no simulador.' : 'Nota autorizada pela SEFAZ.', 'success');
-            } else {
-              window.showToast('A nota ficou na fila. O Kuruk envia sozinho quando a conexão voltar.', 'warning');
-            }
-            await this.load();
+            return { doc: data.documento ?? data };
+          } catch {
+            return { erro: 'Sem resposta do Kuruk. Confira em Notas emitidas antes de tentar de novo.' };
           } finally {
-            this.emitindo = false;
+            this.emitindo = 0;
           }
+        },
+        async emitirVenda(s) {
+          if (this.emitindo) return;
+          s.erro = '';
+          const { doc, erro } = await this.pedirNota(s.id);
+          if (erro) s.erro = erro;
+          else {
+            s.nota = doc;
+            this.vTotal--;
+            this.vTotalCents -= s.total_cents;
+          }
+          this.load();
+        },
+        async emitir(saleId) {
+          if (!saleId || this.emitindo) return;
+          this.emitMsg = '';
+          const { doc, erro } = await this.pedirNota(saleId);
+          if (erro) this.emitMsg = erro;
+          else if (['autorizada', 'contingencia'].includes(doc?.status)) {
+            window.showToast(this.simulado ? 'Nota de treino emitida no simulador.' : 'Nota autorizada pela SEFAZ.', 'success');
+          } else {
+            window.showToast('A nota ficou na fila. O Kuruk envia sozinho quando a conexão voltar.', 'warning');
+          }
+          await this.load();
         },
 
         abrirCancelamento(d) {

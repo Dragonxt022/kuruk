@@ -160,8 +160,8 @@ async function main() {
   const paginaNotas = await fetch(`${base}/app/fiscal/notas`, { headers: { cookie: admin! } });
   const htmlNotas = await paginaNotas.text();
   check(
-    'página de notas renderiza o seletor de emissão',
-    paginaNotas.status === 200 && htmlNotas.includes('Emitir nota de uma venda'),
+    'página de notas mostra as vendas sem nota',
+    paginaNotas.status === 200 && htmlNotas.includes('Vendas sem nota'),
     String(paginaNotas.status),
   );
 
@@ -361,7 +361,7 @@ async function main() {
   );
   check('venda criada', !!venda?.id, String(venda?.id));
 
-  const vendasRes = await unwrap<{ id: number }[]>(
+  const { vendas: vendasRes } = await unwrap<{ vendas: { id: number }[] }>(
     await api('/api/fiscal/documentos/vendas-disponiveis', {}, admin!),
   );
   check(
@@ -438,7 +438,7 @@ async function main() {
   check('teste aprovado destrava a produção', !!cfgDepois.config.testeOkEm);
   check('configuração continua marcada como simulada', cfgDepois.readiness.simulado);
 
-  const vendasDepois = await unwrap<{ id: number }[]>(
+  const { vendas: vendasDepois } = await unwrap<{ vendas: { id: number }[] }>(
     await api('/api/fiscal/documentos/vendas-disponiveis', {}, admin!),
   );
   check('venda emitida sai da lista de disponíveis', !vendasDepois.some((v) => v.id === venda.id));

@@ -418,24 +418,54 @@ export const fiscalController = {
    * A tela de notas usa esta lista no seletor de emissão: sem ela o lojista teria de
    * decorar o número da venda e digitar em um campo livre.
    */
-  listAvailableSales(_req: Request, res: Response): void {
-    const rows = fiscalDocumentRepository.raw(
-      `SELECT s.id, s.total_cents, s.created_at,
-              COALESCE(s.customer_name, c.name) AS customer
-         FROM sales s
-         LEFT JOIN customers c ON c.id = s.customer_id
-        WHERE s.deleted_at IS NULL AND s.status = 'concluida'
-          AND NOT EXISTS (
-            SELECT 1 FROM fiscal_documents d
-             WHERE d.sale_id = s.id AND d.deleted_at IS NULL
-               -- Nota de teste não ocupa a venda quando a loja passa a emitir de verdade.
-               AND d.environment = ${getConfig().ambiente}
-               AND d.status IN ('pendente', 'enviando', 'autorizada', 'contingencia')
-          )
-        ORDER BY s.id DESC
-        LIMIT 30`,
+  listAvailableSales(req: Request, res: Response): void {
+    const where = [
+      "s.deleted_at IS NULL AND s.status = 'concluida'",
+      // Nota de teste não ocupa a venda quando a loja passa a emitir de verdade.
+      `NOT EXISTS (
+         SELECT 1 FROM fiscal_documents d
+          WHERE d.sale_id = s.id AND d.deleted_at IS NULL AND d.environment = ?
+            AND d.status IN ('pendente', 'enviando', 'autorizada', 'contingencia'))`,
+    ];
+    const params: unknown[] = [getConfig().ambiente];
+    const from = String(req.query.from ?? '').trim();
+    const to = String(req.query.to ?? '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { where.push("date(s.created_at, 'localtime') >= ?"); params.push(from); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { where.push("date(s.created_at, 'localtime') <= ?"); params.push(to); }
+
+    // Um campo só: número da venda, valor, cliente ou produto.
+    const q = String(req.query.q ?? '').trim().slice(0, 80);
+    if (q) {
+      const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+      const ou = [
+        "COALESCE(s.customer_name, c.name) LIKE ? ESCAPE '\\'",
+        "EXISTS (SELECT 1 FROM sale_items i WHERE i.sale_id = s.id AND i.product_name LIKE ? ESCAPE '\\')",
+      ];
+      params.push(like, like);
+      const numero = /^#?\s*(\d{1,12})$/.exec(q);
+      if (numero) { ou.push('s.id = ?'); params.push(Number(numero[1])); }
+      const valor = /^(?:R\$\s*)?(\d[\d.]*)(?:,(\d{1,2}))?$/i.exec(q);
+      if (valor) {
+        ou.push('s.total_cents = ?');
+        params.push(Number(valor[1].replace(/\./g, '')) * 100 + Number((valor[2] ?? '').padEnd(2, '0')));
+      }
+      where.push(`(${ou.join(' OR ')})`);
+    }
+
+    const base = `FROM sales s LEFT JOIN customers c ON c.id = s.customer_id WHERE ${where.join(' AND ')}`;
+    const limit = Math.min(Math.max(Math.trunc(Number(req.query.limit)) || 50, 1), 500);
+    const [resumo] = fiscalDocumentRepository.raw(
+      `SELECT COUNT(*) AS total, COALESCE(SUM(s.total_cents), 0) AS total_cents ${base}`, ...params,
+    ) as unknown as { total: number; total_cents: number }[];
+    const vendas = fiscalDocumentRepository.raw(
+      `SELECT s.id, s.total_cents, s.created_at, s.payment_method,
+              COALESCE(s.customer_name, c.name) AS customer,
+              (SELECT GROUP_CONCAT(i.product_name, ', ') FROM sale_items i WHERE i.sale_id = s.id) AS itens,
+              (SELECT GROUP_CONCAT(DISTINCT sp.method_name) FROM sale_payments sp WHERE sp.sale_id = s.id) AS pagamento
+         ${base} ORDER BY s.id DESC LIMIT ?`,
+      ...params, limit,
     );
-    res.json(rows);
+    res.json({ vendas, total: resumo.total, totalCents: resumo.total_cents });
   },
 
   /** Lista as notas emitidas, com filtro de período (autorização/emissão) e status. */

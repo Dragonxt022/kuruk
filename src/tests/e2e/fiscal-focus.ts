@@ -481,6 +481,42 @@ async function main(): Promise<void> {
     await page.waitForTimeout(900);
     await snap(page, SHOTS, 'lista-de-notas');
 
+    t.section('Vendas sem nota');
+    // Mais de 30 no dia: o seletor antigo só trazia as 30 últimas.
+    const muitas = db.prepare(`INSERT INTO sales (uuid, subtotal_cents, total_cents, payment_method, customer_name, created_at)
+      VALUES (?, ?, ?, 'pix', ?, datetime('now', ?))`);
+    const primeira = Number(muitas.run(randomUUID(), 123456, 123456, 'Dona Zuleica', '-3 days').lastInsertRowid);
+    for (let i = 0; i < 70; i++) muitas.run(randomUUID(), 1000 + i, 1000 + i, null, '-0 days');
+    const lista = async (qs: string) => {
+      const r = await api(server!.base, `/api/fiscal/documentos/vendas-disponiveis?${qs}`, {}, cookie);
+      const j = (await r.json()) as { data?: unknown };
+      return (j.data ?? j) as { vendas: { id: number }[]; total: number };
+    };
+    const so = async (q: string) => { const r = await lista('q=' + encodeURIComponent(q)); return r.total === 1 && r.vendas[0].id === primeira; };
+    t.check('acha pelo número, valor e cliente', (await so('#' + primeira)) && (await so('1.234,56')) && (await so('zuleica')));
+    t.check('% na busca é texto, não curinga', (await lista('q=%25')).total === 0);
+    await page.getByRole('tab', { name: 'Vendas sem nota' }).click();
+    const linhas = page.locator('.nf-vendas-table tbody tr');
+    await linhas.first().waitFor({ timeout: 5000 });
+    t.check('mostra 50 e avisa o total do dia', (await linhas.count()) === 50 && Number.parseInt(await page.locator('.nf-resumo').innerText(), 10) >= 70);
+    await page.getByRole('button', { name: 'Mostrar mais' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.nf-vendas-table tbody tr').length >= 70, undefined, { timeout: 5000 });
+    await page.locator('.nf-busca').fill('zuleica');
+    await page.waitForFunction(() => document.querySelectorAll('.nf-vendas-table tbody tr').length === 1, undefined, { timeout: 5000 });
+    t.check('a busca acha venda de outro dia', (await linhas.innerText()).includes('#' + primeira));
+    const comItem = await comCliente();
+    await page.locator('.nf-busca').fill('#' + comItem);
+    await linhas.filter({ hasText: '#' + comItem }).waitFor({ timeout: 5000 });
+    focus.modo = 'rejeita';
+    await linhas.getByRole('button', { name: 'Emitir nota' }).click();
+    await linhas.getByRole('button', { name: 'Tentar de novo' }).waitFor({ timeout: 8000 });
+    t.check('recusa aparece na própria linha', (await linhas.locator('.nf-erro').innerText()).includes('NCM'));
+    focus.modo = 'ok';
+    await linhas.getByRole('button', { name: 'Tentar de novo' }).click();
+    await linhas.getByRole('link', { name: 'Imprimir nota' }).waitFor({ timeout: 8000 });
+    t.check('emitida, a linha oferece imprimir', (await linhas.innerText()).includes('Autorizada'));
+    await snap(page, SHOTS, 'vendas-sem-nota');
+
     t.section('Produção liberada no servidor');
     await stop(cloud);
     cloud = await startCloud({ FOCUS_NFE_PRODUCAO: '1' });
