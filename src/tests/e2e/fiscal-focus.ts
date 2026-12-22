@@ -350,6 +350,89 @@ async function main(): Promise<void> {
     const cupom = await page.locator('body').innerText();
     t.check('cupom de 80 mm avisa que é teste e traz o QR Code', cupom.includes('SEM VALOR FISCAL') && (await page.locator('.qr').count()) === 1);
     await snap(page, SHOTS, 'cupom');
+
+    t.section('CPF na nota ao finalizar');
+    await api(server.base, '/api/finance/cash/open', { method: 'POST', body: JSON.stringify({ openingCents: 0 }) }, cookie);
+    const boneId = Number(db.prepare("INSERT INTO products (name, price_cents, ncm, unit, barcode, uuid) VALUES ('Boné Azul', 3000, '65050022', 'un', '7891000100103', ?)").run(randomUUID()).lastInsertRowid);
+    const cliente = Number(db.prepare("INSERT INTO customers (name, document, uuid) VALUES ('Ana', '529.982.247-25', ?)").run(randomUUID()).lastInsertRowid);
+    const vendas = () => (db.prepare('SELECT COUNT(*) AS n FROM sales').get() as { n: number }).n;
+    const janela = page.locator('dialog.cpf-dlg[open]');
+    const concluida = page.locator('dialog.done-sale-dlg[open]');
+    // Vai até a pergunta só com o teclado, como o caixa: bipar, F2, Enter, F2.
+    const ateAPergunta = async () => {
+      await page.goto(`${server!.base}/app/store/pdv`, { waitUntil: 'load' });
+      await page.waitForTimeout(700);
+      if (!(await page.locator('.cart-line').count())) {
+        await page.locator('.pdv-search-box input').focus();
+        await page.keyboard.type('7891000100103');
+        await page.keyboard.press('Enter');
+        await page.locator('.cart-line').first().waitFor({ timeout: 8000 });
+        await page.waitForTimeout(600);
+      }
+      if (!(await page.locator('.btn-edit-payment').first().isVisible())) {
+        await page.keyboard.press('F2');
+        await page.locator('dialog[x-ref="pay"][open]').waitFor({ timeout: 8000 });
+        await page.waitForTimeout(300);
+        await page.keyboard.press('Enter');
+        await page.locator('dialog[x-ref="pay"][open]').waitFor({ state: 'detached', timeout: 8000 });
+      }
+      await page.keyboard.press('F2');
+      await janela.waitFor({ timeout: 8000 });
+      await page.waitForTimeout(250);
+    };
+    const antes = vendas();
+    await ateAPergunta();
+    t.check('a pergunta vem antes de registrar a venda', vendas() === antes);
+    await snap(page, SHOTS, 'cpf-pergunta');
+    await page.keyboard.type('7891000100103');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(700);
+    t.check('bipe com a pergunta aberta não fecha a venda', vendas() === antes && await janela.isVisible());
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    t.check('Esc volta para a venda sem fechar', vendas() === antes && !(await janela.isVisible()));
+
+    await ateAPergunta();
+    await page.keyboard.press('s');
+    await page.waitForTimeout(200);
+    await page.keyboard.type('11111111111');
+    await page.keyboard.press('Enter');
+    t.check('CPF errado avisa e não fecha', await janela.getByText('CPF inválido').waitFor({ timeout: 3000 }).then(() => true, () => false) && vendas() === antes);
+    await snap(page, SHOTS, 'cpf-invalido');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('52998224725');
+    await page.keyboard.press('Enter');
+    await concluida.waitFor({ timeout: 8000 });
+    await page.keyboard.press('F8');
+    await page.locator('.done-sale-nota.pronta').waitFor({ timeout: 8000 });
+    t.check('com a nota pronta há um só botão de imprimir', (await concluida.locator('button:visible', { hasText: /[Ii]mprimir (nota|cupom)/ }).allInnerTexts()).join().includes('nota') && (await concluida.locator('button:visible').count()) === 2);
+    t.check('Sim: a nota sai com o CPF digitado', vendas() === antes + 1 && focus.envios.at(-1)!.body.cpf_destinatario === '52998224725');
+    await page.keyboard.press('Escape');
+
+    await ateAPergunta();
+    await page.keyboard.press('n');
+    await concluida.waitFor({ timeout: 8000 });
+    await page.keyboard.press('F8');
+    await page.locator('.done-sale-nota.pronta').waitFor({ timeout: 8000 });
+    t.check('Não: passa direto e a nota sai sem CPF', vendas() === antes + 2 && !focus.envios.at(-1)!.body.cpf_destinatario);
+    await page.keyboard.press('Escape');
+
+    const comCliente = async () => {
+      const id = await sale(3000, [['Boné', 1, 3000]]);
+      db.prepare('UPDATE sales SET customer_id = ? WHERE id = ?').run(cliente, id);
+      return id;
+    };
+    await emitir(await comCliente(), '');
+    t.check('cliente cadastrado que disse Não fica fora da nota', !focus.envios.at(-1)!.body.cpf_destinatario);
+    await emitir(await comCliente());
+    t.check('sem pergunta, vale o CPF do cadastro', focus.envios.at(-1)!.body.cpf_destinatario === '52998224725');
+    focus.modo = 'rejeita';
+    const recusada = await comCliente();
+    await emitir(recusada, '');
+    focus.modo = 'ok';
+    await emitir(recusada);
+    t.check('tentar de novo respeita o Não', !focus.envios.at(-1)!.body.cpf_destinatario && boneId > 0);
+
     await page.goto(`${server.base}/app/fiscal/notas`, { waitUntil: 'load' });
     await page.waitForTimeout(900);
     await snap(page, SHOTS, 'lista-de-notas');

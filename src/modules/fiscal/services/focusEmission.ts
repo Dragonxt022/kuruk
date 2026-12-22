@@ -214,13 +214,16 @@ export async function emitFocusSale(saleId: number, opts: { cpf?: string } = {})
   const typed = onlyDigits(opts.cpf);
   if (typed && !validateCPF(typed)) return { ok: false, error: 'CPF inválido. Confira os números.' };
   const registered = onlyDigits(sale.customer_document);
-  const cpf = typed || (validateCPF(registered) ? registered : null);
+  const rejected = docs.findRejected(saleId, FOCUS_PROVIDER, cfg.ambiente);
+  // Sem resposta do caixa vale o cadastro. Texto vazio é o "não" do cliente, e a nova
+  // tentativa de uma nota rejeitada repete o que já tinha sido respondido.
+  const fallback = rejected ? rejected.cpf_dest : validateCPF(registered) ? registered : null;
+  const cpf = typed || (opts.cpf === undefined ? fallback : null);
 
   // Erro de cadastro (NCM, serviço, CSOSN) aparece antes de gravar qualquer coisa.
   const built = salePayload(saleId, cpf, cfg.ambiente);
   if (!built.ok) return { ok: false, error: built.error };
 
-  const rejected = docs.findRejected(saleId, FOCUS_PROVIDER, cfg.ambiente);
   let id: number;
   if (rejected) {
     id = rejected.id;

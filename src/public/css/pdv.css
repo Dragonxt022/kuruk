@@ -2357,27 +2357,36 @@ main:has(.pdv-footer-bar) {
 }
 .done-sale-actions {
   width: 100%;
-  display: grid;
-  /* O secundário fica do tamanho do texto; o principal ocupa o resto. */
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.6rem;
+  display: flex;
+  gap: 0.5rem;
   margin-top: 0.4rem;
 }
-.done-sale-actions.is-single { grid-template-columns: 1fr; }
-.done-sale-carne {
-  width: 100%;
-  display: inline-flex;
+.done-sale-acao {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
+  gap: 0.25rem;
+  padding: 0.65rem 0.3rem 0.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
 }
-.done-sale-actions .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  white-space: nowrap;
-}
+.done-sale-acao svg { color: var(--primary); }
+.done-sale-acao kbd { font: inherit; font-size: 0.7rem; font-weight: 500; opacity: 0.7; }
+.done-sale-acao:hover { background: var(--surface-hover); }
+.done-sale-acao:disabled { opacity: 0.55; cursor: default; }
+.done-sale-acao:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.done-sale-acao.principal { background: var(--primary-btn); border-color: transparent; color: #fff; }
+.done-sale-acao.principal svg { color: inherit; }
+.done-sale-acao.principal kbd { opacity: 0.85; }
 /* Tecla ao lado do rótulo dos botões do PDV: separada do texto e mais discreta. */
 .pdv-page .btn .kbd-hint,
 dialog .btn .kbd-hint {
@@ -2957,15 +2966,12 @@ body:has(.pdv) dialog {
 }
 
 /* ─── Nota fiscal no PDV ─── */
-.pdv-nota-cpf { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
-.pdv-nota-cpf label { flex: none; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
-.pdv-nota-cpf input { flex: 1; min-width: 0; margin: 0; }
-.done-sale-nota {
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%;
-  padding: 0.6rem 0.8rem; border: 1px solid var(--border-light); border-radius: var(--radius); text-align: left;
-}
-.done-sale-nota-texto { font-size: 0.85rem; font-weight: 600; min-width: 0; }
-.done-sale-nota .btn { flex: none; }
+.cpf-dlg { width: min(400px, 94vw); text-align: center; }
+.cpf-dlg-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 1rem; }
+.cpf-dlg-acoes .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; }
+dialog.cpf-dlg input.cpf-dlg-campo { width: 100%; font-size: 1.35rem; text-align: center; font-variant-numeric: tabular-nums; }
+.cpf-dlg-dica { margin: 0.8rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.done-sale-nota { width: 100%; margin: 0; padding: 0.45rem 0.8rem; border-radius: var(--radius); background: var(--surface-hover); font-size: 0.85rem; font-weight: 600; }
 .done-sale-nota.pronta { background: var(--success-bg); color: var(--success-text); border-color: transparent; }
 .done-sale-nota.espera { background: var(--warning-bg); color: var(--warning-text); border-color: transparent; }
 .done-sale-nota.erro { background: var(--danger-bg); color: var(--danger-text, var(--danger)); border-color: transparent; }
