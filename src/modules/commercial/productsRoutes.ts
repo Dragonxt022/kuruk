@@ -10,7 +10,7 @@ import { validateBarcode, generateInternalBarcode } from '../../shared/barcode';
 import { assertAuth } from '../../shared/auth';
 import { validateBody } from '../../shared/validateBody';
 import { createProductSchema, updateProductSchema } from '../../shared/schemas';
-import { moveStock } from './stock';
+import { moveStockRaw } from './stock';
 import { stockControlEnabled } from '../../core/config/stockControl';
 import { resolveMany } from './pricing';
 import { validateImageBuffer } from '../../core/catalog/imageValidation';
@@ -564,6 +564,9 @@ router.get('/products/catalog-image/:id', requirePermission('commercial.products
   }
 });
 
+/** Sinal interno para desfazer o cadastro quando o estoque inicial é recusado. */
+class InitialStockRejected extends Error {}
+
 router.post('/products', requirePermission('commercial.products.create'), validateBody(createProductSchema), (req, res) => {
   assertAuth(req);
   const b = req.body;
@@ -596,21 +599,53 @@ router.post('/products', requirePermission('commercial.products.create'), valida
     res.status(400).json({ error: `Tipo de produto "${productType}" está desativado em Configurações › Tipos de produto.` });
     return;
   }
+  /**
+   * Campos de estoque só valem para quem tem saldo próprio. O formulário mantém o que foi
+   * digitado quando a pessoa troca de tipo (ex.: preenche o estoque inicial em "Simples" e
+   * muda para "Variantes"); recusar o cadastro por causa disso deixava a pessoa presa,
+   * tendo que voltar ao tipo antigo só para apagar o número. Aqui eles são descartados.
+   */
   const trackStock = !typeControlsStock(productType) ? 0 : (b.trackStock === false ? 0 : 1);
   const controlaLote = trackStock && b.controlaLote === true ? 1 : 0;
-  let info: { lastInsertRowid: number | bigint };
+  const minStock = trackStock ? (b.minStock ?? 0) : 0;
+  const initialStock = trackStock && stockControlEnabled() && b.initialStock != null && Number(b.initialStock) > 0
+    ? Number(b.initialStock)
+    : 0;
+  // Permissão do estoque inicial é conferida ANTES de gravar: antes o produto era criado e
+  // só depois vinha o 403, e tentar de novo duplicava o cadastro.
+  if (initialStock > 0 && !req.user.permissions.has('commercial.stock.move')) {
+    res.status(403).json({ error: 'Permissão negada: commercial.stock.move (estoque inicial).' });
+    return;
+  }
+  let info: { lastInsertRowid: number | bigint } = { lastInsertRowid: 0 };
+  let initialStockError: string | null = null;
   try {
-    info = productRepository.rawRun(
-      `INSERT INTO products (name, description, sku, barcode, category_id, unit, price_cents, cost_cents, track_stock, min_stock, image_url, catalog_image_id, product_type, controla_lote, ncm, cest, csosn, cst, origem, unit_fiscal, uuid)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      b.name, b.description ?? null, b.sku ?? null, b.barcode ?? null, b.categoryId ?? null,
-      b.unit ?? 'un', Math.round(b.priceCents ?? 0), Math.round(b.costCents ?? 0),
-      trackStock, b.minStock ?? 0, img.imageUrl ?? null, img.catalogImageId ?? null, productType, controlaLote,
-      fiscal.patch.ncm ?? null, fiscal.patch.cest ?? null, fiscal.patch.csosn ?? null,
-      fiscal.patch.cst ?? null, fiscal.patch.origem ?? null, fiscal.patch.unit_fiscal ?? null,
-      randomUUID(),
-    );
+    // Produto + estoque inicial numa transação só: se a entrada for recusada (ex.: lote
+    // obrigatório), nada fica gravado e a pessoa pode corrigir e salvar de novo.
+    productRepository.transaction(() => {
+      info = productRepository.rawRun(
+        `INSERT INTO products (name, description, sku, barcode, category_id, unit, price_cents, cost_cents, track_stock, min_stock, image_url, catalog_image_id, product_type, controla_lote, ncm, cest, csosn, cst, origem, unit_fiscal, uuid)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        b.name, b.description ?? null, b.sku ?? null, b.barcode ?? null, b.categoryId ?? null,
+        b.unit ?? 'un', Math.round(b.priceCents ?? 0), Math.round(b.costCents ?? 0),
+        trackStock, minStock, img.imageUrl ?? null, img.catalogImageId ?? null, productType, controlaLote,
+        fiscal.patch.ncm ?? null, fiscal.patch.cest ?? null, fiscal.patch.csosn ?? null,
+        fiscal.patch.cst ?? null, fiscal.patch.origem ?? null, fiscal.patch.unit_fiscal ?? null,
+        randomUUID(),
+      );
+      if (initialStock > 0) {
+        const move = moveStockRaw(req, Number(info.lastInsertRowid), 'entrada', initialStock, 'estoque inicial');
+        if (!move.ok) {
+          initialStockError = move.error;
+          throw new InitialStockRejected();
+        }
+      }
+    });
   } catch (e) {
+    if (e instanceof InitialStockRejected) {
+      res.status(400).json({ error: initialStockError ?? 'Estoque inicial recusado.' });
+      return;
+    }
     const friendly = friendlyUniqueError(e);
     if (!friendly) throw e;
     res.status(409).json({ error: friendly });
@@ -623,19 +658,6 @@ router.post('/products', requirePermission('commercial.products.create'), valida
   }
   if (!b.sku && autoSkuEnabled()) {
     productRepository.generateAutoSku(newId);
-  }
-  // Com a chave geral desligada não há saldo inicial a lançar: o produto é criado
-  // normalmente e o valor é ignorado (senão o cadastro falharia depois de já gravado).
-  if (b.initialStock != null && Number(b.initialStock) > 0 && stockControlEnabled()) {
-    if (!req.user.permissions.has('commercial.stock.move')) {
-      res.status(403).json({ error: 'Permissão negada: commercial.stock.move (estoque inicial).' });
-      return;
-    }
-    const move = moveStock(req, newId, 'entrada', Number(b.initialStock), 'estoque inicial');
-    if (!move.ok) {
-      res.status(400).json({ error: move.error });
-      return;
-    }
   }
   const created = productRepository.findDetailed(newId);
   audit(req, 'criar', 'product', newId, null, created);
@@ -792,8 +814,8 @@ router.put('/products/:id', requirePermission('commercial.products.edit'), valid
       b.name ?? null, b.description ?? null, b.sku ?? null, b.barcode ?? null, b.categoryId ?? null,
       b.unit ?? null, b.priceCents != null ? Math.round(b.priceCents) : null,
       b.costCents != null ? Math.round(b.costCents) : null,
-      trackStock, b.minStock ?? null,
-      b.controlaLote != null ? (b.controlaLote ? 1 : 0) : null,
+      trackStock, trackStock === 0 ? null : (b.minStock ?? null),
+      trackStock === 0 ? 0 : (b.controlaLote != null ? (b.controlaLote ? 1 : 0) : null),
       b.active != null ? (b.active ? 1 : 0) : null, finalImageUrl, finalCatalogImageId, productType, id,
     );
   } catch (e) {

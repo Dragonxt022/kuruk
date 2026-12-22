@@ -2293,8 +2293,29 @@
          * produto nasce como mercadoria, cobrando NCM e baixando saldo que não existe.
          */
         setProductType(t) {
+          const prev = this.form.productType;
           this.form.productType = t;
-          if (!this.typeControlsStock(t)) this.form.noStockControl = true;
+          if (!this.typeControlsStock(t)) {
+            // Tipo sem saldo próprio: o estoque digitado antes não vale mais. Limpar aqui
+            // evita mandar uma quantidade que o tipo novo não usa (a pessoa ficava presa:
+            // tinha que voltar para "Simples" e apagar o número para conseguir salvar).
+            if (this.typeControlsStock(prev)) this.form.stockOffByType = !this.form.noStockControl;
+            this.form.noStockControl = true;
+            this.form.initialStock = '';
+            this.form.controlaLote = false;
+          } else if (this.form.stockOffByType) {
+            // Voltou para um tipo com estoque: a chave só foi desligada pela troca de tipo,
+            // então volta como estava.
+            this.form.noStockControl = false;
+            this.form.stockOffByType = false;
+          }
+        },
+        /** Número digitado no formulário ("2,5" ou "2.5"); vazio/ inválido = undefined. */
+        numField(v) {
+          const t = String(v ?? '').trim();
+          if (!t) return undefined;
+          const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+          return Number.isFinite(n) && n >= 0 ? n : undefined;
         },
 
         /**
@@ -2445,12 +2466,15 @@
             : (this.form.unit || 'un');
           const body = { name: this.form.name, description: this.form.description || null,
             barcode: this.form.barcode || null, sku: this.form.sku || null,
-            unit, minStock: this.form.minStock ? Number(this.form.minStock) : undefined,
+            unit,
             categoryId: this.form.categoryId || null,
             productType: this.form.productType || 'fisico',
             trackStock: !this.form.noStockControl,
             controlaLote: !this.form.noStockControl && this.form.controlaLote === true,
-            initialStock: !this.form.id && this.form.initialStock ? Number(this.form.initialStock) : undefined,
+            // Estoque mínimo/inicial só seguem quando o produto controla estoque — com a
+            // chave desligada (ou tipo sem saldo) os campos nem aparecem na tela.
+            minStock: this.form.noStockControl ? undefined : this.numField(this.form.minStock),
+            initialStock: !this.form.id && !this.form.noStockControl ? this.numField(this.form.initialStock) : undefined,
             // Aba Avançado: vai junto do cadastro para valer no mesmo clique em Salvar.
             ncm: ncm || null,
             cest: cest || null,

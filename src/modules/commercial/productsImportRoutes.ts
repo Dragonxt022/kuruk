@@ -16,8 +16,10 @@
  *     relações. Assim a ordem das linhas no arquivo não importa. As relações são
  *     substituídas (DELETE + INSERT) apenas para os produtos presentes no arquivo.
  *  4. Track stock de variante tem um valor só (definição canônica): filha de
- *     variante = 1 (igual ao gerador de variantes), variante mestre e complemento
- *     = 0 (igual ao CRUD). A coluna controla_estoque da planilha sobrepõe.
+ *     variante = 1 (igual ao gerador de variantes), variante mestre = 0 e tipos sem
+ *     saldo próprio (complemento, serviço — ver productTypes.ts) = 0, igual ao CRUD.
+ *     A coluna controla_estoque da planilha sobrepõe, exceto nos tipos sem saldo.
+ *     Estoque inicial de linha sem controle de estoque é descartado.
  */
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
@@ -29,6 +31,8 @@ import { scheduleMenuPublish } from '../../core/menu/publisher';
 import { assertAuth } from '../../shared/auth';
 import { validateBarcode } from '../../shared/barcode';
 import { moveStockRaw } from './stock';
+import { typeControlsStock } from './productTypes';
+import { stockControlEnabled } from '../../core/config/stockControl';
 import { productRepository } from './repositories/ProductRepository';
 import { categoryRepository } from './repositories/CategoryRepository';
 import {
@@ -425,11 +429,16 @@ router.post('/products/import/commit', requirePermission('commercial.products.cr
         const d = row.data;
         const categoryId = resolveCategory(d.categoryName);
         // Definição canônica de track_stock (ver cabeçalho do arquivo).
-        const trackStock = d.trackStock != null
-          ? (d.trackStock ? 1 : 0)
-          : (d.productType === 'variante' && d.parentRef
-              ? 1
-              : (d.productType === 'variante' || d.productType === 'complemento' ? 0 : 1));
+        // Tipo sem saldo próprio (serviço, complemento — conforme Configurações › Tipos de
+        // produto) fica sem estoque mesmo com "sim" na planilha, igual ao cadastro manual.
+        const tipoSemSaldo = d.productType !== 'variante' && !typeControlsStock(d.productType);
+        const trackStock = tipoSemSaldo
+          ? 0
+          : d.trackStock != null
+            ? (d.trackStock ? 1 : 0)
+            : (d.productType === 'variante' && d.parentRef
+                ? 1
+                : (d.productType === 'variante' ? 0 : 1));
         const cardapio = d.visivelCardapio != null ? (d.visivelCardapio ? 1 : 0) : null;
 
         if (row.matchedId) {
@@ -467,7 +476,10 @@ router.post('/products/import/commit', requirePermission('commercial.products.cr
           created.push(newId);
           rowId.set(row, newId);
 
-          if (d.initialStock != null && d.initialStock > 0) {
+          // Estoque inicial só para quem controla estoque: numa linha de variante-mãe ou
+          // com controla_estoque=nao o valor é descartado — antes a importação inteira
+          // falhava com "não controla estoque".
+          if (trackStock === 1 && stockControlEnabled() && d.initialStock != null && d.initialStock > 0) {
             // Caminho oficial do estoque: gera movimentação e deixa o saldo derivar dela.
             const move = moveStockRaw(req, newId, 'entrada', d.initialStock, 'importação de produtos');
             if (!move.ok) throw new Error(`linha ${row.line}: ${move.error}`);

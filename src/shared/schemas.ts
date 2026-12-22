@@ -28,7 +28,9 @@ export const createProductSchema = z.object({
   priceCents: z.number().int().optional(),
   costCents: z.number().int().optional(),
   trackStock: z.boolean().optional(),
-  minStock: z.number().int().min(0).optional(),
+  // Decimal é permitido (produto por peso: mínimo de 2,5 kg) e null equivale a "não
+  // informado" — o campo some da tela quando o tipo não tem estoque.
+  minStock: z.number().min(0).nullish(),
   controlaLote: z.boolean().optional(),
   productType: z
     .enum([
@@ -45,7 +47,12 @@ export const createProductSchema = z.object({
       'complemento',
     ])
     .optional(),
-  initialStock: z.number().int().positive().optional(),
+  /**
+   * Opcional; 0/null = sem saldo inicial. Decimal vale para produto por peso. Tipos sem
+   * saldo próprio (variante, serviço, complemento) ou com "não controla estoque" têm o
+   * valor descartado pelo servidor em vez de recusar o cadastro.
+   */
+  initialStock: z.number().min(0).nullish(),
   imageBase64: z.string().optional(),
   imageUrl: z.string().optional(),
   /** Id da foto no banco de imagens do Cloud quando a imagem veio de uma sugestão. */
@@ -67,7 +74,9 @@ export const updateProductSchema = z.object({
   priceCents: z.number().int().optional(),
   costCents: z.number().int().optional(),
   trackStock: z.boolean().optional(),
-  minStock: z.number().int().min(0).optional(),
+  // Decimal é permitido (produto por peso: mínimo de 2,5 kg) e null equivale a "não
+  // informado" — o campo some da tela quando o tipo não tem estoque.
+  minStock: z.number().min(0).nullish(),
   controlaLote: z.boolean().optional(),
   active: z.boolean().optional(),
   productType: z
