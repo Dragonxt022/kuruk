@@ -194,6 +194,15 @@ export const ADMIN_BLOCKS: AdminBlock[] = [
     keywords: 'comunicado aviso central mensagem',
   },
   {
+    key: 'blog',
+    label: 'Novidades do site',
+    description: 'Artigos, atualizações, vídeos e cursos do site, assinantes e envio por e-mail.',
+    href: '/admin/blog',
+    category: 'Conteúdo',
+    icon: 'blog',
+    keywords: 'blog artigo publicar novidades assinantes newsletter email curso vídeo',
+  },
+  {
     key: 'catalog',
     label: 'Banco de imagens',
     description: 'Curadoria das imagens de produtos enviadas pelas empresas.',
@@ -338,6 +347,7 @@ export function blockForPath(originalUrl: string): string | null {
     payouts: 'payouts',
     support: 'support',
     messages: 'messages',
+    blog: 'blog',
     catalog: 'catalog',
     themes: 'themes',
     ai: 'ai',

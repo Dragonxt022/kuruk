@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { kindLabel, listPublishedSafe } from '../blog';
 import { getCommercialPlans, type CommercialPlan } from '../plans';
+import { siteUrl } from '../siteUrl';
 import { SITE_VIDEOS, YOUTUBE_CHANNEL_URL } from '../siteVideos';
 
 /**
@@ -32,6 +34,7 @@ const FEATURES: Page[] = [
 ];
 
 const HELP: Page[] = [
+  { path: '/novidades', title: 'Novidades', text: 'artigos, atualizações, vídeos e cursos, com assinatura por e-mail.' },
   { path: '/planos', title: 'Planos e preços', text: 'comparativo completo e dúvidas sobre cobrança.' },
   { path: '/videos', title: 'Vídeos', text: 'demonstrações curtas do sistema em uso.' },
   { path: '/wiki', title: 'Wiki', text: 'como usar cada parte do sistema.' },
@@ -44,10 +47,6 @@ const PAGES = [...PRODUCTS, ...FEATURES, ...HELP];
 
 const SUMMARY =
   'Sistema de gestão para comércio brasileiro: PDV, estoque, financeiro, mesas e cozinha no mesmo programa. Funciona sem internet, com os dados no computador do cliente. Nos planos com nuvem, sincroniza quando a conexão volta.';
-
-function siteUrl(): string {
-  return (process.env.CLOUD_PUBLIC_URL ?? 'https://kuruk.com.br').replace(/\/+$/, '');
-}
 
 function reais(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
@@ -99,7 +98,7 @@ router.get('/robots.txt', (_req, res) => {
       '# Buscadores e agentes de IA podem ler as páginas públicas.',
       `# Resumo do Kuruk em texto: ${siteUrl()}/llms.txt`,
       'User-agent: *',
-      ...['/admin', '/afiliado', '/api/', '/m/', '/pagar/', '/pay/', '/pedido/', '/baixar/'].map((p) => `Disallow: ${p}`),
+      ...['/admin', '/afiliado', '/api/', '/m/', '/pagar/', '/pay/', '/pedido/', '/baixar/', '/novidades/assinatura/'].map((p) => `Disallow: ${p}`),
       '',
       `Sitemap: ${siteUrl()}/sitemap.xml`,
       '',
@@ -107,14 +106,16 @@ router.get('/robots.txt', (_req, res) => {
   );
 });
 
-router.get('/sitemap.xml', (_req, res) => {
-  const urls = ['/', ...PAGES.map((p) => p.path)].map((p) => `  <url><loc>${siteUrl()}${p}</loc></url>`);
+router.get('/sitemap.xml', async (_req, res) => {
+  const posts = (await listPublishedSafe(1000)).map((p) => `/novidades/${p.slug}`);
+  const urls = ['/', ...PAGES.map((p) => p.path), ...posts].map((p) => `  <url><loc>${siteUrl()}${p}</loc></url>`);
   res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
   );
 });
 
-router.get('/llms.txt', (_req, res) => {
+router.get('/llms.txt', async (_req, res) => {
+  const news = await listPublishedSafe(15);
   const base = siteUrl();
   const links = (pages: Page[]) => pages.map((p) => `- [${p.title}](${base}${p.path}): ${p.text}`);
   res.set('Cache-Control', 'public, max-age=600').type('text/plain').send(
@@ -145,6 +146,9 @@ router.get('/llms.txt', (_req, res) => {
       '',
       ...SITE_VIDEOS.map((v) => `- [${v.title}](https://www.youtube.com/watch?v=${v.youtubeId}): ${v.text}`),
       '',
+      ...(news.length
+        ? ['## Publicações recentes', '', ...news.map((p) => `- [${p.title}](${base}/novidades/${p.slug}): ${kindLabel(p.kind)}. ${p.summary ?? ''}`.trim()), '']
+        : []),
       '## Ajuda e contato',
       '',
       ...links(HELP),

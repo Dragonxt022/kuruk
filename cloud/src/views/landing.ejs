@@ -6,6 +6,7 @@
     description: 'Conheça a Kuruk: empresa de tecnologia do Norte do Brasil. A história do nome, a nossa visão e os produtos para lojas, farmácias, restaurantes, serviços e odontologia. Números reais de clientes e crescimento.'
   }) %>
   <link rel="stylesheet" href="/css/abertura.css">
+  <% if (news.length) { %><link rel="stylesheet" href="/css/novidades.css"><% } %>
   <script type="application/ld+json"><%- jsonLd %></script>
 </head>
 <body>
@@ -236,6 +237,18 @@
     text: 'Menos de um minuto cada, direto nas telas do sistema.',
     slugs: ['conheca-o-kuruk', 'fazer-uma-venda', 'mesa-e-cozinha'], more: true
   }) %>
+
+  <% if (news.length) { %>
+  <section>
+    <div class="wrap">
+      <div class="center">
+        <h2>Novidades</h2>
+        <p>O que mudou no sistema e ideias para cuidar melhor da loja. <a class="link" href="/novidades">Ver tudo</a></p>
+      </div>
+      <%- include('partials/site/novidades-lista', { posts: news, headingTag: 'h3' }) %>
+    </div>
+  </section>
+  <% } %>
 
   <section id="sistema">
     <div class="wrap">

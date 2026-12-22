@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/theme-init') %>
+  <title>Kuruk Cloud — Enviar novidades por e-mail</title>
+  <link rel="icon" type="image/png" href="/logo_kuruk-icon.png">
+  <%- include('partials/styles') %>
+  <link rel="stylesheet" href="/css/blog-admin.css">
+</head>
+<body>
+  <div class="app-shell">
+    <%- include('partials/sidebar', { active: 'blog' }) %>
+    <main class="content">
+      <%- include('partials/navbar', { active: 'blog' }) %>
+
+      <div class="page">
+        <div class="page-header">
+          <div>
+            <div class="breadcrumb"><%= adminSection %></div>
+            <h1>Enviar por e-mail</h1>
+            <p class="page-subtitle">Cada pessoa recebe só os assuntos que escolheu. Nada sai antes de você aprovar.</p>
+          </div>
+          <a class="btn secondary" href="/admin/blog">Voltar</a>
+        </div>
+        <div id="msg" role="alert" hidden></div>
+        <% if (!ready) { %><div class="error-banner">O servidor de e-mail não está configurado. Preencha o SMTP em <a href="/admin/settings">Configurações</a>.</div><% } %>
+
+        <% if (!posts.length) { %>
+          <div class="card"><%- include('partials/empty-state', { message: 'Publique alguma coisa primeiro. Só o que está no site pode ir por e-mail.' }) %></div>
+        <% } else { %>
+        <form id="form" class="bl-form" autocomplete="off">
+          <div class="card">
+            <label for="subject">Assunto do e-mail</label>
+            <input type="text" id="subject" maxlength="160" placeholder="Ex.: O que chegou no Kuruk nesta semana">
+            <label for="intro">Abertura (opcional)</label>
+            <textarea id="intro" rows="3" maxlength="3000" placeholder="Uma ou duas frases antes da lista."></textarea>
+
+            <fieldset class="bl-pick">
+              <legend>O que vai no e-mail</legend>
+              <% posts.forEach(function (p) { %>
+                <label>
+                  <input type="checkbox" name="posts" value="<%= p.id %>" data-kind="<%= p.kind %>">
+                  <span><%= p.title %><small><%= kindLabel(p.kind) %> · <%= fmtDateBr(p.published_at) %><%= p.mailed_at ? ' · já enviada em ' + fmtDateBr(p.mailed_at) : '' %></small></span>
+                </label>
+              <% }) %>
+            </fieldset>
+          </div>
+
+          <div class="bl-side">
+            <div class="card">
+              <p class="bl-count"><strong id="count">0</strong> <span id="count-label">pessoas vão receber</span></p>
+              <% if (recent) { %>
+                <label class="bl-force"><input type="checkbox" id="force"> <span>Já saiu um e-mail em <%= fmtDateBr(recent.created_at) %> (“<%= recent.subject %>”). Mais de um por semana cansa quem assina. Enviar mesmo assim.</span></label>
+              <% } %>
+              <button class="btn" type="button" id="send">Aprovar e enviar</button>
+              <label for="to" class="bl-test">Mandar um teste antes</label>
+              <div class="bl-inline">
+                <input type="email" id="to" placeholder="seu@email.com">
+                <button class="btn secondary" type="button" id="test">Enviar teste</button>
+              </div>
+            </div>
+            <div class="card">
+              <h2 class="bl-preview-title">Como vai chegar</h2>
+              <iframe id="preview" class="bl-mail" title="Prévia do e-mail" sandbox="allow-same-origin"></iframe>
+            </div>
+          </div>
+        </form>
+        <% } %>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var AUDIENCE = <%- jsonScript(audience) %>;
+      var KEY = <%- jsonScript(requestKey) %>;
+      var form = document.getElementById('form');
+      if (!form) return;
+      var $ = function (id) { return document.getElementById(id); };
+      var msg = $('msg');
+
+      function show(text, ok) {
+        msg.className = ok ? 'success-banner' : 'error-banner';
+        msg.textContent = text;
+        msg.hidden = !text;
+        if (text) msg.scrollIntoView({ block: 'center' });
+      }
+      function picked() { return Array.prototype.slice.call(form.querySelectorAll('[name=posts]:checked')); }
+      function reach() {
+        var kinds = picked().map(function (i) { return i.dataset.kind; });
+        return AUDIENCE.filter(function (a) { return a.some(function (k) { return kinds.indexOf(k) >= 0; }); }).length;
+      }
+      function data(extra) {
+        return Object.assign({ posts: picked().map(function (i) { return i.value; }), subject: $('subject').value, intro: $('intro').value }, extra);
+      }
+      function post(url, body) {
+        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
+          .then(function (r) {
+            if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('Sua sessão terminou. Entre de novo.');
+            return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; });
+          });
+      }
+      function busy(on) { $('send').disabled = $('test').disabled = on; }
+
+      var timer;
+      var turn = 0;
+      function refresh() {
+        var n = reach();
+        $('count').textContent = n;
+        $('count-label').textContent = n === 1 ? 'pessoa vai receber' : 'pessoas vão receber';
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          var mine = ++turn;
+          if (!picked().length) { $('preview').srcdoc = ''; return; }
+          post('/admin/blog/envio/previa', data({ subject: $('subject').value || 'Prévia' }))
+            .then(function (d) { if (mine === turn) $('preview').srcdoc = d.html; }).catch(function () {});
+        }, 300);
+      }
+      form.addEventListener('input', refresh);
+      form.addEventListener('submit', function (e) { e.preventDefault(); });
+      refresh();
+
+      $('test').addEventListener('click', function () {
+        busy(true);
+        post('/admin/blog/envio/teste', data({ to: $('to').value }))
+          .then(function (d) { show(d.ok, true); }).catch(function (e) { show(e.message); }).then(function () { busy(false); });
+      });
+      $('send').addEventListener('click', function () {
+        var n = reach();
+        if (!window.confirm('Enviar "' + $('subject').value + '" para ' + n + (n === 1 ? ' pessoa?' : ' pessoas?') + ' E-mail enviado não volta.')) return;
+        busy(true);
+        post('/admin/blog/envio', data({ requestKey: KEY, force: !!($('force') && $('force').checked) }))
+          .then(function (d) { location.href = d.redirect; }).catch(function (e) { busy(false); show(e.message); });
+      });
+    })();
+  </script>
+</body>
+</html>

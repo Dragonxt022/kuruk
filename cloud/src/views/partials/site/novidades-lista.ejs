@@ -1,0 +1,18 @@
+<%
+  /* Cartões de publicações. Espera: posts (com summary) e headingTag (h2 ou h3). */
+  var _labels = { artigo: 'Artigo', atualizacao: 'Atualização', video: 'Vídeo', curso: 'Curso' };
+%>
+<div class="nov-grid">
+  <% posts.forEach(function (p) { %>
+    <article class="nov-card">
+      <a href="/novidades/<%= p.slug %>">
+        <div class="nov-capa">
+          <% if (p.cover_file) { %><img src="/novidades/imagem/<%= p.cover_file %>" alt="" width="960" height="540" loading="lazy"><% } else { %><span aria-hidden="true"><%= _labels[p.kind] %></span><% } %>
+        </div>
+        <<%= headingTag %>><%= p.title %></<%= headingTag %>>
+      </a>
+      <% if (p.summary) { %><p><%= p.summary %></p><% } %>
+      <div class="nov-meta"><%= _labels[p.kind] %> · <time datetime="<%= String(p.published_at).slice(0, 10) %>"><%= fmtDateBr(p.published_at) %></time></div>
+    </article>
+  <% }) %>
+</div>

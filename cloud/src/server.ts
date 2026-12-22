@@ -16,6 +16,9 @@ import messageRoutes from './routes/messages';
 import adminRoutes from './routes/admin';
 import maisdeliveryRoutes from './routes/maisdelivery';
 import adminMessagesRoutes from './routes/adminMessages';
+import blogRoutes from './routes/blog';
+import adminBlogRoutes from './routes/adminBlog';
+import { startBlogJobs } from './blog';
 import discoveryRoutes from './routes/discovery';
 import wikiRoutes from './routes/wiki';
 import landingRoutes from './routes/landing';
@@ -145,6 +148,7 @@ export function createCloudServer() {
   app.use('/', landingRoutes);
   app.use('/', discoveryRoutes);
   app.use('/wiki', wikiRoutes);
+  app.use('/novidades', blogRoutes);
   app.use('/cardapio', menuRoutes);
   app.use('/api/sync', syncRoutes);
   app.use('/api/license', licenseRoutes);
@@ -191,6 +195,7 @@ export function createCloudServer() {
   // Portal do afiliado (representante): login próprio e visão restrita às indicações dele.
   app.use('/afiliado', affiliateRoutes);
   app.use('/admin/messages', adminMessagesRoutes);
+  app.use('/admin/blog', adminBlogRoutes);
   // Kuruk Pay: credenciais do aplicativo e contas conectadas pelas empresas.
   app.use('/admin', payAdminRoutes);
   app.use('/admin', adminRoutes);
@@ -225,6 +230,7 @@ if (require.main === module) {
   startTelemetryRetention();
   startDataRetention();
   startSupportAutoClose();
+  startBlogJobs();
   // Sessões do painel e do portal do afiliado vivem no banco — limpa as vencidas no
   // boot e a cada 6h.
   purgeExpiredAdminSessions();

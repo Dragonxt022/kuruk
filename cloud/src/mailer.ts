@@ -33,6 +33,8 @@ export interface MailInput {
   subject: string;
   text?: string;
   html?: string;
+  /** Cabeçalhos extras (ex.: List-Unsubscribe nos e-mails de novidades). */
+  headers?: Record<string, string>;
 }
 
 /** Porta padrão de cada modo de segurança (o Gmail usa 587/TLS e 465/SSL). */

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <%- include('partials/site/head', { title: post.title + ' — Kuruk', description: summary, image: image, canonical: url }) %>
+  <link rel="stylesheet" href="/css/novidades.css">
+  <script type="application/ld+json"><%- jsonLd %></script>
+</head>
+<body>
+  <%- include('partials/site/topbar', { page: 'novidades', downloadUrl: downloadUrl }) %>
+
+  <article class="post">
+    <header>
+      <a class="post-voltar" href="/novidades">Novidades</a>
+      <h1><%= post.title %></h1>
+      <div class="nov-meta"><%= kindLabel(post.kind) %> · <time datetime="<%= String(post.published_at).slice(0, 10) %>"><%= fmtDateBr(post.published_at) %></time></div>
+    </header>
+
+    <% if (post.youtube_id) { %>
+      <div class="video-box">
+        <a class="video-play<%= post.cover_file ? '' : ' post-video' %>" href="https://www.youtube.com/watch?v=<%= post.youtube_id %>" target="_blank" rel="noopener" data-video="<%= post.youtube_id %>" data-title="<%= post.title %>" aria-label="Assistir: <%= post.title %>">
+          <% if (post.cover_file) { %><img src="/novidades/imagem/<%= post.cover_file %>" alt="" width="960" height="540"><% } %>
+          <span class="video-btn" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+          <% if (!post.cover_file) { %><span>Assistir ao vídeo</span><% } %>
+        </a>
+      </div>
+    <% } else if (post.cover_file) { %>
+      <img class="post-capa" src="/novidades/imagem/<%= post.cover_file %>" alt="" width="960" height="540">
+    <% } %>
+
+    <div class="post-texto">
+      <% if (html) { %><%- html %><% } else if (post.summary) { %><p><%= post.summary %></p><% } %>
+    </div>
+  </article>
+
+  <% if (canSubscribe) { %><%- include('partials/site/assinar') %><% } %>
+
+  <% if (more.length) { %>
+    <section class="sec-tight">
+      <div class="wrap">
+        <h2 class="nov-mais">Leia também</h2>
+        <%- include('partials/site/novidades-lista', { posts: more, headingTag: 'h3' }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <%- include('partials/site/footer', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
+  <script defer src="/js/site-videos.js"></script>
+</body>
+</html>

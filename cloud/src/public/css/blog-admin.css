@@ -1,0 +1,68 @@
+/* Painel das Novidades do site (views/blog*.ejs). */
+[hidden] { display: none !important; }
+.bl-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bl-actions form { margin: 0; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.bl-error { color: var(--danger); }
+
+.bl-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 16px; border-bottom: 1px solid var(--border-light); }
+.bl-tabs a { padding: 10px 14px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.bl-tabs a.on { border-color: var(--primary); color: var(--text); }
+.bl-tabs span { margin-left: 4px; font-weight: 500; color: var(--muted); }
+
+.bl-group { margin-bottom: 18px; }
+.bl-group-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.bl-group-head h2, .bl-preview-title { margin: 0; font-size: 1rem; }
+.bl-group-head form { margin: 0; }
+.bl-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border-light); }
+.bl-row > img, .bl-nocover { width: 112px; height: 63px; flex: none; border-radius: 6px; object-fit: cover; background: var(--surface-hover); }
+.bl-row-main { flex: 1; min-width: 0; }
+.bl-title { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.bl-title:hover { color: var(--primary); }
+.bl-table { padding: 0; overflow-x: auto; }
+.bl-table form { margin: 0; }
+
+.bl-form { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+.bl-side { display: grid; gap: 18px; min-width: 0; }
+.bl-side .card { margin: 0; }
+.bl-form select { display: block; width: 100%; margin-bottom: 16px; }
+.bl-text-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.bl-text-head label { margin: 0; }
+.bl-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.bl-tools button { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.bl-tools button:hover { background: var(--surface-hover); }
+#body { min-height: 380px; font-size: 0.95rem; line-height: 1.6; }
+.bl-cover img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+.bl-hint { margin: 10px 0 0; }
+
+.bl-preview { margin-top: 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.bl-preview h2 { font-size: 1.15rem; margin: 1.1em 0 0.4em; }
+.bl-preview h3 { font-size: 1rem; margin: 1em 0 0.3em; }
+.bl-preview img { max-width: 100%; border-radius: 8px; }
+.bl-preview a { color: var(--primary); text-decoration: underline; }
+.bl-preview blockquote { margin: 1em 0; padding-left: 12px; border-left: 3px solid var(--border); }
+.bl-preview .video-play { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 8px; background: #14161c; color: #fff; text-decoration: none; }
+
+.bl-pick { margin: 0; padding: 0; border: 0; }
+.bl-pick legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 0.8125rem; }
+.bl-pick label, .bl-force { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 0; border-top: 1px solid var(--border-light); font-weight: 500; font-size: 0.875rem; cursor: pointer; }
+.bl-pick input, .bl-force input { width: auto; margin: 2px 0 0; flex: none; }
+.bl-pick small { display: block; color: var(--muted); }
+.bl-force { margin-bottom: 14px; border-bottom: 1px solid var(--border-light); line-height: 1.45; }
+.bl-count { margin: 0 0 14px; font-size: 1rem; }
+.bl-count strong { font-size: 1.5rem; }
+.bl-test { margin-top: 20px; }
+.bl-inline { display: flex; gap: 8px; }
+.bl-inline input { margin: 0; min-width: 0; }
+.bl-inline .btn { flex: none; }
+.bl-mail { width: 100%; height: 520px; margin-top: 10px; border: 1px solid var(--border-light); border-radius: 8px; background: #f2f0f1; }
+
+@media (max-width: 1080px) {
+  .bl-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .bl-row { flex-wrap: wrap; }
+  .bl-row > img, .bl-nocover { width: 80px; height: 45px; }
+  .bl-row-main { flex-basis: calc(100% - 100px); }
+  .bl-row .bl-actions { width: 100%; }
+}

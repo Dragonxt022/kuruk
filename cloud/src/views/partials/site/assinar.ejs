@@ -1,0 +1,30 @@
+<%
+  /* Formulário para receber as novidades por e-mail (rota em src/routes/blog.ts).
+     Funciona sem JavaScript. A assinatura só vale depois da confirmação por e-mail. */
+  var _subjects = [['artigo', 'Artigos'], ['atualizacao', 'Atualizações do sistema'], ['video', 'Vídeos'], ['curso', 'Cursos']];
+%>
+<section class="sec-tight" id="assinar">
+  <div class="wrap">
+    <form class="assinar" method="post" action="/novidades/assinar">
+      <div>
+        <h2>Receba as novidades por e-mail</h2>
+        <p>Só os assuntos que você escolher, sem encher sua caixa. Para sair, basta um clique.</p>
+      </div>
+      <div>
+        <fieldset>
+          <legend>Quero saber de</legend>
+          <% _subjects.forEach(function (s) { %>
+            <label><input type="checkbox" name="tipos" value="<%= s[0] %>" checked> <%= s[1] %></label>
+          <% }) %>
+        </fieldset>
+        <div class="assinar-linha">
+          <label class="so-leitor" for="assinar-email">Seu e-mail</label>
+          <input type="email" id="assinar-email" name="email" required maxlength="160" autocomplete="email" placeholder="seu@email.com">
+          <button class="btn" type="submit">Assinar</button>
+        </div>
+        <label class="so-leitor" aria-hidden="true">Não preencha <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        <small>Usamos o e-mail só para isso. Veja a <a href="/privacidade">política de privacidade</a>.</small>
+      </div>
+    </form>
+  </div>
+</section>

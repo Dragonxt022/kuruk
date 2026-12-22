@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <%- include('partials/site/head', { title: title + ' — Kuruk', description: 'Assinatura das novidades do Kuruk por e-mail.' }) %>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/css/novidades.css">
+</head>
+<%
+  /* Respostas da assinatura e, com `subscriber`, a tela de confirmar, trocar assuntos e cancelar. */
+  var active = subscriber && subscriber.status === 'ativo';
+  var chosen = subscriber ? subscriber.kinds.split(',') : [];
+%>
+<body>
+  <%- include('partials/site/topbar', { page: 'novidades', downloadUrl: downloadUrl }) %>
+
+  <main class="aviso">
+    <h1><%= title %></h1>
+    <% if (text) { %><p><%= text %></p><% } %>
+
+    <% if (subscriber) { %>
+      <p><%= active ? 'Novidades do Kuruk para' : 'Vamos enviar as novidades do Kuruk para' %> <strong><%= subscriber.email %></strong>.</p>
+      <form method="post">
+        <fieldset>
+          <legend>Assuntos</legend>
+          <% kinds.forEach(function (k) { %>
+            <label><input type="checkbox" name="tipos" value="<%= k.key %>"<% if (chosen.indexOf(k.key) >= 0) { %> checked<% } %>> <%= k.many %></label>
+          <% }) %>
+        </fieldset>
+        <button class="btn" type="submit" name="acao" value="salvar"><%= active ? 'Salvar assuntos' : 'Confirmar assinatura' %></button>
+      </form>
+      <% if (active) { %>
+        <form method="post"><button class="aviso-sair" type="submit" name="acao" value="sair">Cancelar assinatura</button></form>
+      <% } %>
+    <% } else { %>
+      <p><a href="/novidades">Voltar para as novidades</a></p>
+    <% } %>
+  </main>
+
+  <%- include('partials/site/footer', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
+</body>
+</html>

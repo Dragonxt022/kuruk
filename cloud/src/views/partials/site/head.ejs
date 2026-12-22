@@ -4,6 +4,9 @@
      `theme` é opcional: slug de uma folha extra em /css/<theme>.css (ex.: 'lojas'),
      usada pelas páginas de segmento para trocar a cor de destaque.
      `themeColor` é opcional: cor da barra do navegador (padrão laranja da marca). */
+  /* `image` (endereço completo) e `canonical` são opcionais. */
+  var _image = typeof image !== 'undefined' ? image : '';
+  var _canonical = typeof canonical !== 'undefined' ? canonical : '';
   var _theme = typeof theme !== 'undefined' ? theme : '';
   var _themeColor = typeof themeColor !== 'undefined' ? themeColor : '#ff8000';
 %>
@@ -14,6 +17,8 @@
 <meta property="og:title" content="<%= title %>" />
 <meta property="og:description" content="<%= description %>" />
 <meta property="og:type" content="website" />
+<% if (_image) { %><meta property="og:image" content="<%= _image %>" /><meta name="twitter:card" content="summary_large_image" /><% } %>
+<% if (_canonical) { %><link rel="canonical" href="<%= _canonical %>" /><meta property="og:url" content="<%= _canonical %>" /><% } %>
 <meta name="theme-color" content="<%= _themeColor %>" />
 <link rel="alternate" type="text/plain" title="Resumo do Kuruk para agentes de IA" href="/llms.txt" />
 <link rel="icon" type="image/png" href="/logo_kuruk-icon.png" />

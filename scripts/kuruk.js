@@ -108,6 +108,7 @@ function listCommands() {
       'test:odonto-painel',
       'test:billing-gateway',
       'test:billing-app-pix',
+      'test:blog',
       'test:contracts',
       'test:pdv-tipos',
       'test:onboarding',

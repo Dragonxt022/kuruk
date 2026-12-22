@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/theme-init') %>
+  <title>Kuruk Cloud — <%= post ? 'Editar publicação' : 'Nova publicação' %></title>
+  <link rel="icon" type="image/png" href="/logo_kuruk-icon.png">
+  <%- include('partials/styles') %>
+  <link rel="stylesheet" href="/css/blog-admin.css">
+</head>
+<% var live = post && post.status === 'publicada'; %>
+<body>
+  <div class="app-shell">
+    <%- include('partials/sidebar', { active: 'blog' }) %>
+    <main class="content">
+      <%- include('partials/navbar', { active: 'blog' }) %>
+
+      <div class="page">
+        <div class="page-header">
+          <div>
+            <div class="breadcrumb"><%= adminSection %></div>
+            <h1><%= post ? 'Editar publicação' : 'Nova publicação' %></h1>
+            <p class="page-subtitle"><%= live ? 'Já está no site: o que você salvar aparece na hora.' : 'Só aparece no site quando você publicar.' %></p>
+          </div>
+          <div class="bl-actions">
+            <a class="btn secondary" href="/admin/blog">Voltar</a>
+            <button class="btn <%= live ? '' : 'secondary' %>" type="button" data-save><%= live ? 'Salvar' : 'Salvar rascunho' %></button>
+            <% if (!live) { %><button class="btn" type="button" data-save="publish">Publicar</button><% } %>
+          </div>
+        </div>
+        <div id="msg" class="error-banner" role="alert" hidden></div>
+
+        <form id="form" class="bl-form" data-id="<%= post ? post.id : '' %>" autocomplete="off">
+          <div class="card">
+            <label for="title">Título</label>
+            <input type="text" id="title" maxlength="200" value="<%= post ? post.title : '' %>" placeholder="Ex.: Como conferir o caixa no fim do dia">
+
+            <label for="summary">Resumo</label>
+            <input type="text" id="summary" maxlength="300" value="<%= post ? post.summary || '' : '' %>" placeholder="Uma frase. Aparece na lista, no Google e no e-mail.">
+
+            <div class="bl-text-head">
+              <label for="body">Texto</label>
+              <div class="bl-tools" role="toolbar" aria-label="Formatação">
+                <button type="button" data-tool="h" title="Título de seção">Título</button>
+                <button type="button" data-tool="b" title="Negrito (Ctrl+B)"><b>Negrito</b></button>
+                <button type="button" data-tool="ul">Lista</button>
+                <button type="button" data-tool="ol">Passos</button>
+                <button type="button" data-tool="link">Link</button>
+                <button type="button" data-tool="img">Imagem</button>
+                <button type="button" data-tool="video">Vídeo</button>
+              </div>
+            </div>
+            <textarea id="body" rows="20" placeholder="Escreva aqui. Deixe uma linha em branco entre os parágrafos."><%= post ? post.body_md : '' %></textarea>
+            <p class="field-hint">Para pôr um vídeo no meio do texto, cole o link do YouTube sozinho em uma linha. Em um curso, use um título e um vídeo para cada aula.</p>
+          </div>
+
+          <div class="bl-side">
+            <div class="card">
+              <label for="kind">Tipo</label>
+              <select id="kind">
+                <% kinds.forEach(function (k) { %><option value="<%= k.key %>"<% if (post && post.kind === k.key) { %> selected<% } %>><%= k.one %></option><% }) %>
+              </select>
+              <label for="youtube">Vídeo principal (YouTube)</label>
+              <input type="text" id="youtube" value="<%= post && post.youtube_id ? 'https://www.youtube.com/watch?v=' + post.youtube_id : '' %>" placeholder="Opcional. Cole o link do vídeo.">
+              <label>Capa</label>
+              <div id="cover" class="bl-cover">
+                <img alt="Capa escolhida"<% if (post && post.cover_file) { %> src="/novidades/imagem/<%= post.cover_file %>"<% } else { %> hidden<% } %>>
+              </div>
+              <div class="bl-actions">
+                <button type="button" class="btn secondary small" id="cover-pick">Escolher imagem</button>
+                <button type="button" class="btn danger small" id="cover-remove"<% if (!post || !post.cover_file) { %> hidden<% } %>>Remover</button>
+              </div>
+              <p class="field-hint bl-hint">A imagem é diminuída antes de subir, para o site continuar leve.</p>
+              <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <div class="card">
+              <h2 class="bl-preview-title">Como vai ficar</h2>
+              <div id="preview" class="bl-preview"></div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  <script src="/js/blog-admin.js"></script>
+</body>
+</html>

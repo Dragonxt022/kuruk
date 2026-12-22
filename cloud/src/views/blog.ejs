@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('partials/theme-init') %>
+  <title>Kuruk Cloud — Novidades do site</title>
+  <link rel="icon" type="image/png" href="/logo_kuruk-icon.png">
+  <%- include('partials/styles') %>
+  <link rel="stylesheet" href="/css/blog-admin.css">
+</head>
+<%
+  var drafts = posts.filter(function (p) { return p.status === 'rascunho'; });
+  var live = posts.filter(function (p) { return p.status === 'publicada'; });
+  var active = subscribers.filter(function (s) { return s.status === 'ativo'; });
+  var tabs = [
+    ['publicacoes', 'Publicações', posts.length],
+    ['assinantes', 'Assinantes', active.length],
+    ['envios', 'Envios por e-mail', campaigns.length],
+  ];
+  var campaignBadge = { enviando: 'pendente', concluida: 'paga', cancelada: 'cancelada' };
+  var campaignLabel = { enviando: 'Enviando', concluida: 'Concluído', cancelada: 'Cancelado' };
+  var subBadge = { ativo: 'paga', pendente: 'pendente', saiu: 'cancelada' };
+  var subLabel = { ativo: 'Ativo', pendente: 'Falta confirmar', saiu: 'Cancelou' };
+%>
+<body>
+  <div class="app-shell">
+    <%- include('partials/sidebar', { active: 'blog' }) %>
+    <main class="content">
+      <%- include('partials/navbar', { active: 'blog' }) %>
+
+      <div class="page">
+        <div class="page-header">
+          <div>
+            <div class="breadcrumb"><%= adminSection %></div>
+            <h1>Novidades do site</h1>
+            <p class="page-subtitle">O que aparece em <a href="/novidades" target="_blank" rel="noopener">kuruk.com.br/novidades</a> e vai por e-mail para quem assinou.</p>
+          </div>
+          <div class="bl-actions">
+            <a class="btn secondary" href="/admin/blog/envio">Enviar por e-mail</a>
+            <a class="btn" href="/admin/blog/nova">Escrever</a>
+          </div>
+        </div>
+
+        <% if (error) { %><div class="error-banner"><%= error %></div><% } %>
+        <% if (ok) { %><div class="success-banner">Feito: <%= ok %>.</div><% } %>
+        <% if (!ready) { %>
+          <div class="error-banner">O servidor de e-mail não está configurado. O site publica normalmente, mas o formulário de assinatura só aparece depois que você preencher o SMTP em <a href="/admin/settings">Configurações</a>.</div>
+        <% } %>
+
+        <nav class="bl-tabs" aria-label="Seções">
+          <% tabs.forEach(function (t) { %>
+            <a href="/admin/blog?aba=<%= t[0] %>" <% if (tab === t[0]) { %>class="on" aria-current="page"<% } %>><%= t[1] %> <span><%= t[2] %></span></a>
+          <% }) %>
+        </nav>
+
+        <% if (tab === 'publicacoes') { %>
+          <% [['Rascunhos', drafts, 'Nenhum rascunho. Vídeos e versões novas do Kuruk aparecem aqui sozinhos.'], ['No site', live, 'Nada publicado ainda.']].forEach(function (group) { %>
+            <section class="card bl-group">
+              <div class="bl-group-head">
+                <h2><%= group[0] %></h2>
+                <% if (group[0] === 'Rascunhos') { %>
+                  <form method="post" action="/admin/blog/importar"><button class="btn secondary small" type="submit">Buscar vídeos e versões</button></form>
+                <% } %>
+              </div>
+              <% if (!group[1].length) { %><p class="muted"><%= group[2] %></p><% } %>
+              <% group[1].forEach(function (p) { %>
+                <div class="bl-row">
+                  <% if (p.cover_file) { %><img src="/novidades/imagem/<%= p.cover_file %>" alt="" loading="lazy" width="112" height="63"><% } else { %><div class="bl-nocover" aria-hidden="true"></div><% } %>
+                  <div class="bl-row-main">
+                    <a class="bl-title" href="/admin/blog/<%= p.id %>/editar"><%= p.title %></a>
+                    <div class="muted text-xs">
+                      <%= kindLabel(p.kind) %>
+                      · <%= p.status === 'publicada' ? 'publicada em ' + fmtDateBr(p.published_at) : 'alterada em ' + fmtDateBr(p.updated_at) %>
+                      <% if (p.mailed_at) { %>· enviada por e-mail em <%= fmtDateBr(p.mailed_at) %><% } %>
+                      <% if (p.source_key && p.status === 'rascunho') { %>· criada automaticamente<% } %>
+                    </div>
+                  </div>
+                  <div class="bl-actions">
+                    <% if (p.status === 'publicada') { %>
+                      <a class="btn secondary small" href="/novidades/<%= p.slug %>" target="_blank" rel="noopener">Ver</a>
+                      <form method="post" action="/admin/blog/<%= p.id %>/despublicar" data-confirm="Tirar “<%= p.title %>” do site? O texto volta para os rascunhos."><button class="btn secondary small" type="submit">Tirar do site</button></form>
+                    <% } else { %>
+                      <a class="btn secondary small" href="/admin/blog/<%= p.id %>/editar">Editar</a>
+                      <form method="post" action="/admin/blog/<%= p.id %>/publicar"><button class="btn small" type="submit">Publicar</button></form>
+                      <form method="post" action="/admin/blog/<%= p.id %>/excluir" data-confirm="Excluir o rascunho “<%= p.title %>”? Não dá para desfazer."><button class="btn danger small" type="submit">Excluir</button></form>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </section>
+          <% }) %>
+        <% } %>
+
+        <% if (tab === 'assinantes') { %>
+          <div class="card bl-table">
+            <% if (!subscribers.length) { %>
+              <%- include('partials/empty-state', { message: 'Ninguém assinou ainda. O formulário fica em kuruk.com.br/novidades.' }) %>
+            <% } else { %>
+              <table>
+                <thead><tr><th>E-mail</th><th>Assuntos</th><th>Situação</th><th>Desde</th><th></th></tr></thead>
+                <tbody>
+                  <% subscribers.forEach(function (s) { %>
+                    <tr>
+                      <td><%= s.email %></td>
+                      <td class="muted"><%= s.kinds.split(',').map(kindLabel).join(', ') %></td>
+                      <td><span class="badge <%= subBadge[s.status] %>"><%= subLabel[s.status] %></span></td>
+                      <td class="muted"><%= fmtDateBr(s.confirmed_at || s.created_at) %></td>
+                      <td class="text-right">
+                        <form method="post" action="/admin/blog/assinantes/<%= s.id %>/excluir" data-confirm="Excluir <%= s.email %> da lista? Não dá para desfazer."><button class="btn danger small" type="submit">Excluir</button></form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            <% } %>
+          </div>
+        <% } %>
+
+        <% if (tab === 'envios') { %>
+          <div class="card bl-table">
+            <% if (!campaigns.length) { %>
+              <%- include('partials/empty-state', { message: 'Nenhum e-mail enviado ainda.' }) %>
+            <% } else { %>
+              <table>
+                <thead><tr><th>Assunto</th><th>Quando</th><th>Situação</th><th>Enviados</th><th></th></tr></thead>
+                <tbody>
+                  <% campaigns.forEach(function (c) { %>
+                    <tr>
+                      <td><strong><%= c.subject %></strong><% if (c.last_error) { %><div class="text-xs bl-error">Parado, vai tentar de novo: <%= c.last_error %></div><% } %></td>
+                      <td class="muted"><%= fmtDateTimeBr(c.created_at) %></td>
+                      <td><span class="badge <%= campaignBadge[c.status] %>"><%= campaignLabel[c.status] %></span></td>
+                      <td><%= Number(c.sent || 0) %> de <%= Number(c.total || 0) %><% if (Number(c.failed)) { %><div class="text-xs bl-error"><%= Number(c.failed) %> falharam</div><% } %></td>
+                      <td class="text-right">
+                        <% if (c.status === 'enviando') { %>
+                          <form method="post" action="/admin/blog/envios/<%= c.id %>/cancelar" data-confirm="Parar este envio? Quem ainda não recebeu não vai receber."><button class="btn danger small" type="submit">Parar</button></form>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

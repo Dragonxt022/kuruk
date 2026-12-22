@@ -301,6 +301,10 @@
     "description": "Testes: pagamento por Pix de dentro do programa (app → cloud → Mercado Pago falso) — requer Docker",
     "run": "node scripts/test-isolated.js src/tests/billing-app-pix.ts"
   },
+  "test:blog": {
+    "description": "Testes: Novidades do site (publicar, assinar, confirmar, enviar por e-mail e cancelar) com servidor de e-mail de mentira — requer Docker",
+    "run": "node scripts/test-isolated.js src/tests/blog.ts"
+  },
   "test:contracts": {
     "description": "Testes: contrato do cliente (bloco de parcelas, PDF, baixa e cancelamento) — requer Docker",
     "run": "node scripts/test-isolated.js src/tests/contracts.ts"

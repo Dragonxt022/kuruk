@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <%- include('partials/site/head', {
+    title: 'Novidades do Kuruk: artigos, atualizações, vídeos e cursos',
+    description: 'O que mudou no Kuruk, vídeos do sistema funcionando, cursos e artigos para quem cuida de uma loja. Assine para receber por e-mail.'
+  }) %>
+  <link rel="stylesheet" href="/css/novidades.css">
+  <link rel="alternate" type="application/rss+xml" title="Novidades do Kuruk" href="/novidades/feed.xml">
+</head>
+<%
+  var link = function (k, p) {
+    var q = [k && 'tipo=' + k, p > 1 && 'pagina=' + p].filter(Boolean).join('&');
+    return '/novidades' + (q ? '?' + q : '');
+  };
+  var used = kinds.filter(function (k) { return counts[k.key]; });
+%>
+<body>
+  <%- include('partials/site/topbar', { page: 'novidades', downloadUrl: downloadUrl }) %>
+
+  <section class="page-head">
+    <div class="wrap">
+      <h1>Novidades</h1>
+      <p>O que mudou no sistema, vídeos, cursos e artigos para quem cuida de uma loja.</p>
+    </div>
+  </section>
+
+  <section class="sec-tight">
+    <div class="wrap">
+      <% if (used.length > 1) { %>
+        <nav class="nov-filtros" aria-label="Filtrar por tipo">
+          <a href="/novidades"<% if (!kind) { %> class="on" aria-current="page"<% } %>>Tudo</a>
+          <% used.forEach(function (k) { %><a href="<%= link(k.key) %>"<% if (kind === k.key) { %> class="on" aria-current="page"<% } %>><%= k.many %></a><% }) %>
+        </nav>
+      <% } %>
+
+      <% if (posts.length) { %>
+        <%- include('partials/site/novidades-lista', { posts: posts, headingTag: 'h2' }) %>
+      <% } else { %>
+        <p class="nov-vazio">Ainda não há nada publicado aqui. Enquanto isso, <a href="/videos">veja os vídeos do sistema</a>.</p>
+      <% } %>
+
+      <% if (pages > 1) { %>
+        <nav class="nov-paginas" aria-label="Páginas">
+          <% if (current > 1) { %><a href="<%= link(kind, current - 1) %>" rel="prev">Mais recentes</a><% } %>
+          <span>Página <%= current %> de <%= pages %></span>
+          <% if (current < pages) { %><a href="<%= link(kind, current + 1) %>" rel="next">Mais antigas</a><% } %>
+        </nav>
+      <% } %>
+    </div>
+  </section>
+
+  <% if (canSubscribe) { %><%- include('partials/site/assinar') %><% } %>
+  <%- include('partials/site/footer', { downloadUrl: downloadUrl, appVersion: appVersion }) %>
+</body>
+</html>

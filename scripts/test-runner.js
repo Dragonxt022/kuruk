@@ -62,6 +62,7 @@ const CLOUD_TESTS = new Set([
   'billing-gateway.ts',
   'billing-app-pix.ts',
   'contracts.ts',
+  'blog.ts',
 ]);
 
 const CLOUD_DB_PORT = Number(process.env.CLOUD_DB_PORT ?? 3307);
