@@ -16,11 +16,17 @@
     .fiscal-wizard .wizard-step { max-height:min(62vh, 640px); padding:1.5rem 1.75rem; }
     /* A introdução tem menos conteúdo que os formulários seguintes. Centralizar
        evita aquele vazio grande embaixo do texto, que fazia a tela parecer inacabada. */
-    .fiscal-wizard .wizard-step-intro { display:flex; flex-direction:column; justify-content:center; }
+    /* `clip`, não `hidden`: com `hidden` o foco num campo rolava a faixa de lado e misturava dois passos. */
+    .fiscal-wizard .wizard-viewport { overflow:clip; }
+    /* `safe`: em tela baixa o conteúdo centralizado estourava para cima e cortava o título. */
+    .fiscal-wizard .wizard-step-intro { display:flex; flex-direction:column; justify-content:safe center; }
+    .fiscal-wizard .wizard-step-intro > * { flex:none; }
+    /* O balão do chat fica no canto e cobria o botão Continuar. */
+    @media (max-width:1380px) { .fiscal-wizard .wizard-footer { padding-right:6.5rem; } }
     .fiscal-wizard .wizard-title { text-align:left; }
     .fiscal-wizard .wizard-subtitle { text-align:left; margin-bottom:1.25rem; }
 
-    .beta-banner { display:flex; gap:.75rem; align-items:flex-start; padding:.85rem 1rem; border-radius:var(--radius);
+    .beta-banner { display:flex; gap:.6rem; align-items:center; padding:.5rem .8rem; border-radius:var(--radius);
       background:var(--warning-bg); color:var(--warning-text); margin-bottom:1.25rem; font-size:.88rem; line-height:1.5; }
     .beta-banner svg { flex-shrink:0; margin-top:.1rem; }
 
@@ -54,8 +60,8 @@
     .env-strip strong { letter-spacing:.03em; }
     .field-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0 1rem; }
 
-    /* Painel: status do ambiente e ações numa faixa compacta; o conteúdo vira
-       duas colunas (pendências | atalhos) em vez de uma pilha de painéis largos. */
+    /* Painel: status do ambiente e ações numa faixa compacta; o resto
+       é a conferência, recolhida quando está tudo certo. */
     .fiscal-topbar { display:flex; align-items:center; justify-content:space-between; gap:.9rem 1.25rem;
       flex-wrap:wrap; padding:.8rem 1rem; border:1px solid var(--border-light); border-radius:var(--radius);
       background:var(--surface); margin-bottom:1rem; }
@@ -68,12 +74,8 @@
     .fiscal-topbar-actions { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
     .fiscal-topbar-sep { width:1px; height:22px; background:var(--border-light); margin:0 .2rem; }
     @media (max-width: 640px) { .fiscal-topbar-sep { display:none; } }
-    .fiscal-columns { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(250px, .85fr);
-      gap:1rem; align-items:start; }
-    @media (max-width: 900px) { .fiscal-columns { grid-template-columns:1fr; } }
-    .fiscal-section-head { display:flex; align-items:flex-start; justify-content:space-between;
-      gap:.75rem; flex-wrap:wrap; margin-bottom:.35rem; }
-    .fiscal-section-head h2 { margin:0 0 .2rem; }
+    .fiscal-checks summary { display:flex; align-items:center; gap:.6rem; cursor:pointer; font-size:.92rem; }
+    .fiscal-checks[open] summary { margin-bottom:.5rem; }
     .fiscal-count { display:inline-flex; align-items:center; gap:.35rem; font-size:.75rem; font-weight:600;
       padding:.2rem .55rem; border-radius:9999px; background:var(--surface-hover); color:var(--text-secondary);
       white-space:nowrap; }
@@ -116,11 +118,6 @@
     @keyframes nf-imprime { from { transform:translateY(-100%); } }
     @media (max-width:560px) { .nf-preco { grid-template-columns:1fr; } .nf-preco-papel { display:none; } .nf-preco h3 { font-size:1.9rem; } }
     @media (prefers-reduced-motion:reduce) { .nf-preco, .nf-preco-nota { animation:none; } }
-    .fiscal-side { display:flex; flex-direction:column; gap:1rem; }
-    .fiscal-side .panel { margin-bottom:0; padding:1rem 1.15rem; }
-    .fiscal-side .panel h2 { margin-bottom:.45rem; }
-    .fiscal-side .hint { margin:0 0 .8rem; font-size:.82rem; }
-    .fiscal-side .panel > .btn { display:inline-flex; }
     .fiscal-final .hint { margin:.15rem 0 .8rem; }
   </style>
 </head>
@@ -128,14 +125,12 @@
   <%- include('partials/nav', { user, page: 'fiscal' }) %>
   <main x-data="fiscalConfigPage()" x-init="load()">
     <h1><%- svgIcon('file-text', 20, 20) %>Nota fiscal</h1>
-    <p class="page-subtitle">Ligue a NFC-e da loja em cinco passos curtos.</p>
+    <p class="page-subtitle" x-show="mode === 'wizard'">Ligue a NFC-e da loja em cinco passos curtos.</p>
 
     <div class="beta-banner">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
       <div>
-        <strong>Recurso em beta.</strong>
-        Mantenha o seu emissor atual até a nota de teste passar. Antes disso, o Kuruk não emite
-        nada com valor fiscal.
+        <strong>Beta.</strong> Mantenha o seu emissor atual até a nota de teste passar.
       </div>
     </div>
 
@@ -155,54 +150,42 @@
         </div>
         <div class="fiscal-topbar-actions">
           <button class="btn secondary small" x-show="config.ambiente === 1" @click="voltarHomologacao()">Voltar para teste</button>
-          <button class="btn secondary small" @click="abrirPasso(0)">Revisar passo a passo</button>
-          <a class="btn secondary small" href="/app/fiscal/notas">Ver notas emitidas</a>
+          <button type="button" class="icon-btn" @click="abrirPasso(0)" title="Revisar passo a passo" aria-label="Revisar passo a passo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button>
+          <a class="icon-btn" href="/app/fiscal/produtos" title="NCM e dados fiscais dos produtos" aria-label="NCM e dados fiscais dos produtos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><path d="M7 7h.01"/></svg></a>
+          <a class="icon-btn" href="/app/fiscal/notas" title="Ver notas emitidas" aria-label="Ver notas emitidas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></a>
           <button class="btn small" x-show="config.ambiente === 2 && readiness.podeAtivarProducao && !readiness.simulado"
-                  :disabled="saving" @click="ativarProducao()">Ativar emissão de verdade</button>
+                  :disabled="saving" @click="ativarProducao()">Ativar de verdade</button>
         </div>
       </div>
 
-      <div class="fiscal-columns">
-        <section class="panel">
-          <div class="fiscal-section-head">
-            <div>
-              <h2>O que falta para emitir</h2>
-              <p class="hint mt-0" style="margin-bottom:.5rem">Resolva os itens em vermelho. O botão ao lado leva direto ao lugar certo.</p>
-            </div>
-            <span class="fiscal-count" :class="readiness.ready ? 'ok' : 'warn'"
-                  x-text="readiness.ready ? 'Tudo pronto' : readinessPendencias + ' pendência(s)'"></span>
-          </div>
-          <template x-for="c in readiness.checks" :key="c.id">
-            <div class="check-row">
-              <span class="check-mark" :class="c.status" aria-hidden="true"
-                    x-text="c.status === 'ok' ? '✓' : (c.status === 'warn' ? '!' : '×')"></span>
-              <div class="check-body">
-                <div class="check-label" x-text="c.label"></div>
-                <div class="check-detail" x-text="c.detail"></div>
-              </div>
-              <template x-if="c.actionLabel">
-                <a class="btn secondary small" :href="c.actionHref || '#'"
-                   @click="if (!c.actionHref) { $event.preventDefault(); abrirPasso(c.step); }" x-text="c.actionLabel"></a>
-              </template>
-            </div>
-          </template>
-        </section>
+      <section class="panel" x-show="readiness.simulado">
+        <h2>Modo treino ligado</h2>
+        <p class="hint">O emissor <strong>simulado</strong> imita a nota para você conhecer as telas. Nada é enviado à SEFAZ.</p>
+        <button class="btn small" @click="abrirPasso(1)">Configurar de verdade</button>
+      </section>
 
-        <aside class="fiscal-side">
-          <section class="panel">
-            <h2>Produtos na nota</h2>
-            <p class="hint">Cada produto precisa do NCM, o código que diz o que ele é. Dá para preencher vários de uma vez.</p>
-            <a class="btn secondary small" href="/app/fiscal/produtos">Preencher NCM dos produtos</a>
-          </section>
-          <section class="panel" x-show="readiness.simulado">
-            <h2>Modo treino ligado</h2>
-            <p class="hint">
-              O emissor <strong>simulado</strong> imita a nota para você conhecer as telas. Nada é enviado à SEFAZ.
-            </p>
-            <button class="btn small" @click="abrirPasso(1)">Configurar de verdade</button>
-          </section>
-        </aside>
-      </div>
+      <%# Tudo certo não precisa ocupar a tela: a lista fica recolhida e só abre sozinha com pendência. %>
+      <details class="panel fiscal-checks" :open="!readiness.ready">
+        <summary>
+          <span class="fiscal-count" :class="readiness.ready ? 'ok' : 'warn'"
+                x-text="readiness.ready ? 'Tudo pronto' : readinessPendencias + ' pendência(s)'"></span>
+          <span x-text="readiness.ready ? 'Ver o que foi conferido' : 'O que falta para emitir'"></span>
+        </summary>
+        <template x-for="c in readiness.checks" :key="c.id">
+          <div class="check-row">
+            <span class="check-mark" :class="c.status" aria-hidden="true"
+                  x-text="c.status === 'ok' ? '✓' : (c.status === 'warn' ? '!' : '×')"></span>
+            <div class="check-body">
+              <div class="check-label" x-text="c.label"></div>
+              <div class="check-detail" x-text="c.detail"></div>
+            </div>
+            <template x-if="c.actionLabel">
+              <a class="btn secondary small" :href="c.actionHref || '#'"
+                 @click="if (!c.actionHref) { $event.preventDefault(); abrirPasso(c.step); }" x-text="c.actionLabel"></a>
+            </template>
+          </div>
+        </template>
+      </details>
     </div>
 
     <!-- ═════════ PASSO A PASSO ═════════ -->
@@ -246,7 +229,7 @@
                 </div>
               </section>
             </template>
-            <p class="hint" x-show="focus && focus.plano.aceitoEm" x-text="'Valor aceito: + ' + brl(focus?.plano.precoCents) + ' por mês.'"></p>
+            <p class="hint" style="margin-bottom:1rem" x-show="focus && focus.plano.aceitoEm" x-text="'Valor aceito: + ' + brl(focus?.plano.precoCents) + ' por mês.'"></p>
             <div class="fiscal-aviso" x-show="focus && !focus.plano.precoCents" x-cloak>
               O valor da nota fiscal ainda será informado pelo Kuruk. Você já pode preencher os dados: nada é ativado nem cobrado antes do seu aceite.
             </div>

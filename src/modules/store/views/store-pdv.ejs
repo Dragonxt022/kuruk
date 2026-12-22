@@ -205,12 +205,14 @@
                 <div class="prod-notes" x-show="i.notes" x-text="i.notes"></div>
                 <button type="button" class="prod-note-btn"
                         x-show="!slots[activeSlot].comandaId && !(i.lineGroupUuid && idx > 0 && cart[idx-1]?.lineGroupUuid === i.lineGroupUuid)"
+                        :class="{ usado: i.notes }" :title="i.notes ? 'Editar observação' : 'Observação'" :aria-label="i.notes ? 'Editar observação' : 'Observação'"
                         @click="openNoteDlg(idx)">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                   <span x-text="i.notes ? 'Editar observação' : 'Observação'"></span>
                 </button>
                 <button type="button" class="prod-note-btn" x-show="canDiscount && !slots[activeSlot].comandaId"
-                        @click="openPriceDlg(idx)" title="Alterar o preço deste item">
+                        :class="{ usado: i.priceOverridden }"
+                        @click="openPriceDlg(idx)" title="Alterar o preço deste item" aria-label="Alterar o preço deste item">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                   <span x-text="i.priceOverridden ? 'Preço alterado' : 'Alterar preço'"></span>
                 </button>
@@ -390,7 +392,7 @@
           <% if (fiscal && fiscal.pedirCpf) { %>
           <div class="pdv-nota-cpf" x-show="payments.length" x-cloak>
             <label for="pdv-nota-cpf">CPF na nota</label>
-            <input id="pdv-nota-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="Opcional"
+            <input id="pdv-nota-cpf" class="input" type="text" inputmode="numeric" autocomplete="off" placeholder="Opcional"
                    :value="notaCpf" @input="notaCpf = cpfMask($event.target.value); $event.target.value = notaCpf"
                    @keydown.enter.prevent.stop="focusSearch()" />
           </div>

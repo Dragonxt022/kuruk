@@ -2911,13 +2911,18 @@ body:has(.pdv) dialog {
   }
   .cart-line .remove-btn { width: 40px; height: 40px; font-size: 1.4rem; }
   .cart-line .prod-note-btn {
-    min-height: 36px;
+    width: 36px;
+    height: 36px;
+    justify-content: center;
     margin: 0.35rem 0.3rem 0 0;
-    padding: 0 0.7rem;
+    padding: 0;
     border: 1px solid var(--border-light);
     border-radius: 999px;
     background: var(--surface);
   }
+  /* Só o ícone: com o texto, os dois botões ocupavam duas linhas em cada item. */
+  .cart-line .prod-note-btn span { display: none; }
+  .cart-line .prod-note-btn.usado { color: var(--primary); border-color: var(--primary); }
   .cart-line.cart-line-complement .remove-btn { width: 36px; height: 36px; }
   .pdv-service-type button { min-height: 42px; }
   .cart-clear-link { min-height: 40px; }
