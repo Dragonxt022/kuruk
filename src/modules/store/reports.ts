@@ -29,7 +29,7 @@ export function cashRegisterReport(registerId: number): CashRegisterReport {
             COALESCE((SELECT SUM(p.fee_cents) FROM sale_payments p JOIN sales s2 ON s2.id = p.sale_id
                       WHERE s2.status = 'concluida' AND s2.deleted_at IS NULL AND s2.cash_register_id = ?), 0) AS fee_cents,
             -- devoluções feitas com este caixa aberto, mesmo de venda de outro dia
-            COALESCE((SELECT SUM(sr.total_cents) FROM sale_returns sr JOIN cash_registers cr ON cr.id = ?
+            COALESCE((SELECT SUM(COALESCE(sr.refund_cents, sr.total_cents)) FROM sale_returns sr JOIN cash_registers cr ON cr.id = ?
                       WHERE sr.deleted_at IS NULL AND sr.refund_method <> 'nenhum'
                         AND sr.created_at >= cr.opened_at
                         AND sr.created_at <= COALESCE(cr.closed_at, datetime('now'))), 0) AS returned_cents

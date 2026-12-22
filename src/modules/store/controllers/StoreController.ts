@@ -314,7 +314,7 @@ export const storeController = {
 
   convertQuoteAction(req: Request, res: Response) {
     const { items, ...payment } = req.body ?? {};
-    const result = convertQuote(req, Number(req.params.id), payment, items);
+    const result = convertQuote(req, Number(req.params.id), payment, items, { allowPriceOverride: canOverridePrice(req) });
     if (!result.ok) { res.status(400).json(result); return; }
     res.status(201).json(result);
   },
@@ -343,7 +343,7 @@ export const storeController = {
               COALESCE(SUM(surcharge_cents), 0) AS surcharge_cents,
               COALESCE((SELECT SUM(p.fee_cents) FROM sale_payments p JOIN sales s2 ON s2.id = p.sale_id
                         WHERE s2.status = 'concluida' AND s2.deleted_at IS NULL AND date(s2.created_at, 'localtime') = ?), 0) AS fee_cents,
-              COALESCE((SELECT SUM(sr.total_cents) FROM sale_returns sr
+              COALESCE((SELECT SUM(COALESCE(sr.refund_cents, sr.total_cents)) FROM sale_returns sr
                         WHERE sr.deleted_at IS NULL AND sr.refund_method <> 'nenhum'
                           AND date(sr.created_at, 'localtime') = ?), 0) AS returned_cents
        FROM sales WHERE status = 'concluida' AND deleted_at IS NULL AND date(created_at, 'localtime') = ?`,

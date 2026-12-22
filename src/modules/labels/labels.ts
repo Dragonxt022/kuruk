@@ -1,5 +1,7 @@
 import { getSqlite } from '../../core/database/connection';
 import { settingsRepository } from '../../core/repositories/SettingsRepository';
+import { getService } from '../../core/services/registry';
+import type { CommercialPricingService } from '../commercial/setup';
 import { generateInternalBarcode } from '../../shared/barcode';
 import { barcodeSvg, isSymbology, type Symbology } from './services/barcode';
 import { labelSheetRepository, type LabelSheetRow } from './repositories/LabelSheetRepository';
@@ -171,6 +173,9 @@ function ensureBarcode(p: LabelProduct): string {
  */
 export function buildLabels(items: LabelRequestItem[], symbology: Symbology): LabelData[] {
   const products = loadProducts(items.map((i) => i.id));
+  // Preço da etiqueta = preço que o caixa cobra de quem não tem tabela própria. O preço
+  // de cadastro sozinho divergia do PDV quando havia tabela de preço padrão.
+  const pricing = getService<CommercialPricingService>('commercial.pricing');
   const cache = new Map<string, ReturnType<typeof barcodeSvg>>();
   const labels: LabelData[] = [];
 
@@ -179,6 +184,7 @@ export function buildLabels(items: LabelRequestItem[], symbology: Symbology): La
     if (!p) continue;
     const internalCode = !(p.barcode ?? '').trim();
     const code = ensureBarcode(p);
+    const priceCents = pricing.resolvePrice(p.id, 1, null).unitCents;
     const key = `${symbology}|${code}`;
     let svg = cache.get(key);
     if (!svg) {
@@ -191,7 +197,7 @@ export function buildLabels(items: LabelRequestItem[], symbology: Symbology): La
         name: p.name,
         sku: p.sku,
         unit: p.unit,
-        priceCents: p.price_cents,
+        priceCents,
         code,
         internalCode,
         barcodeSvg: svg.svg,

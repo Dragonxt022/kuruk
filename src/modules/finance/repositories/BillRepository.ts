@@ -153,6 +153,35 @@ export class ReceivableRepository extends BaseRepository {
     );
   }
 
+  /**
+   * Abate `cents` das parcelas em aberto da venda, da última para a primeira (o cliente
+   * deixa de dever o fim do carnê). Parcela zerada vira `cancelada` — `amount_cents` tem
+   * CHECK > 0. Devolve quanto foi abatido de fato.
+   */
+  reduceOpenForSale(saleId: number, cents: number): number {
+    let left = Math.max(0, Math.round(cents));
+    const open = this.raw(
+      `SELECT id, amount_cents FROM receivables
+        WHERE sale_id = ? AND status = 'aberta' AND deleted_at IS NULL
+        ORDER BY installment_no DESC, id DESC`,
+      saleId,
+    ) as { id: number; amount_cents: number }[];
+    let reduced = 0;
+    for (const r of open) {
+      if (left <= 0) break;
+      if (r.amount_cents <= left) {
+        this.rawRun(`UPDATE receivables SET status = 'cancelada', updated_at = datetime('now') WHERE id = ?`, r.id);
+        left -= r.amount_cents;
+        reduced += r.amount_cents;
+      } else {
+        this.rawRun(`UPDATE receivables SET amount_cents = ?, updated_at = datetime('now') WHERE id = ?`, r.amount_cents - left, r.id);
+        reduced += left;
+        left = 0;
+      }
+    }
+    return reduced;
+  }
+
   findSaleReceivables(saleId: number): { id: number; status: string }[] {
     return this.raw(
       'SELECT id, status FROM receivables WHERE sale_id = ? AND deleted_at IS NULL',

@@ -355,7 +355,10 @@
             body: JSON.stringify({ items, refundMethod: this.returnForm.refundMethod, notes: this.returnForm.notes || undefined }),
           });
           if (!r.ok) { this.returnError = (await r.json()).error ?? 'Erro ao registrar devolução.'; return; }
-          showToast('Devolução registrada.', 'success');
+          const ret = await r.json();
+          showToast(ret.debtReducedCents > 0
+            ? `Devolução registrada. ${this.brl(ret.debtReducedCents)} abatidos das parcelas do carnê.`
+            : 'Devolução registrada.', 'success');
           this.$refs.detailDlg.close();
           this.load();
         },

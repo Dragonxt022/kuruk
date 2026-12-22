@@ -83,7 +83,9 @@ router.get('/vendas/:id/carne', (req, res) => {
     req.params.id,
   ) as { id: number; customer: string | null } | undefined;
   if (!sale) return res.status(404).send('Venda não encontrada.');
-  const installments = getService<FinanceReceivablesService>('finance.receivables').listBySale(Number(req.params.id));
+  // Parcela cancelada (venda cancelada ou abatida por devolução) não vai para o carnê.
+  const installments = getService<FinanceReceivablesService>('finance.receivables').listBySale(Number(req.params.id))
+    .filter((p) => p.status !== 'cancelada');
   if (!installments.length) return res.status(404).send('Esta venda não tem parcelas a prazo.');
   res.render('store-carne-print', { sale, installments, company: companyInfo() });
 });

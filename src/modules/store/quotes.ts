@@ -18,6 +18,7 @@ import { getService } from '../../core/services/registry';
 import { audit } from '../../core/audit/service';
 import { sumCents } from '../../shared/money';
 import { assertAuth } from '../../shared/auth';
+import { todayLocalIso } from '../../shared/datetime';
 import { createSale, type SaleInput, type SaleItemInput } from './sales';
 import type { CommercialPricingService } from '../commercial/setup';
 import { productRepository } from '../commercial/repositories/ProductRepository';
@@ -166,6 +167,7 @@ export function convertQuote(
   quoteId: number,
   payment: Pick<SaleInput, 'paymentMethod' | 'paidCents' | 'payments' | 'customerId' | 'customerName' | 'dueDate' | 'clientRequestId'>,
   items?: QuoteItemInput[],
+  opts: { allowPriceOverride?: boolean } = {},
 ): ReturnType<typeof createSale> {
   // Garante atomicidade: a leitura do orçamento, a venda e a marcação como convertido
   // acontecem na mesma transação. Ler o status fora dela abriria janela para dupla conversão.
@@ -180,28 +182,42 @@ export function convertQuote(
         | undefined;
       if (!quote) throw new Error('Orçamento não encontrado.');
       if (quote.status !== 'aberto') throw new Error(`Orçamento já está "${quote.status}".`);
-      if (quote.valid_until && quote.valid_until < new Date().toISOString().slice(0, 10)) {
+      // Data local: em UTC, das 21h em diante o "hoje" já era amanhã e um orçamento
+      // válido até hoje era recusado como vencido.
+      if (quote.valid_until && quote.valid_until < todayLocalIso()) {
         throw new Error('Orçamento vencido — gere um novo com os preços atuais.');
       }
 
+      const quoted = quoteRepository.raw(
+        'SELECT product_id, qty, unit_price_cents, notes, line_group_uuid FROM quote_items WHERE quote_id = ?',
+        quoteId,
+      ) as { product_id: number; qty: number; unit_price_cents: number; notes: string | null; line_group_uuid: string | null }[];
+      // Preço cotado de cada produto (com o grupo de complemento, quando houver).
+      const quotedPrice = new Map<string, number>();
+      for (const q of quoted) {
+        const key = `${q.product_id}|${q.line_group_uuid ?? ''}`;
+        if (!quotedPrice.has(key)) quotedPrice.set(key, q.unit_price_cents);
+      }
+
       // O PDV manda o carrinho atual (o operador pode ter ajustado ao reabrir); sem isso,
-      // valem os itens gravados. Nos dois casos unitPriceCents vai preenchido — é o que
-      // faz o preço cotado prevalecer sobre o preço de catálogo de hoje.
+      // valem os itens gravados. O preço que vale é o COTADO, lido do banco: aceitar o
+      // unitPriceCents do corpo deixava quem não tem store.sales.discount converter um
+      // orçamento qualquer com o produto a R$ 0,01. Só quem pode dar desconto ajusta preço
+      // aqui. Item que não estava no orçamento cai no preço normal (tabela/catálogo).
       const saleItems: SaleItemInput[] = items?.length
-        ? items.map((i) => ({
-            productId: i.productId, qty: i.qty,
-            unitPriceCents: i.unitPriceCents,
-            notes: i.notes, lineGroupUuid: i.lineGroupUuid,
-          }))
-        : (quoteRepository.raw(
-            'SELECT product_id, qty, unit_price_cents, notes, line_group_uuid FROM quote_items WHERE quote_id = ?',
-            quoteId,
-          ) as { product_id: number; qty: number; unit_price_cents: number; notes: string | null; line_group_uuid: string | null }[])
-            .map((i) => ({
-              productId: i.product_id, qty: i.qty,
-              unitPriceCents: i.unit_price_cents,
-              notes: i.notes ?? undefined, lineGroupUuid: i.line_group_uuid ?? undefined,
-            }));
+        ? items.map((i) => {
+            const fromQuote = quotedPrice.get(`${i.productId}|${i.lineGroupUuid ?? ''}`);
+            return {
+              productId: i.productId, qty: i.qty,
+              unitPriceCents: opts.allowPriceOverride && i.unitPriceCents != null ? i.unitPriceCents : fromQuote,
+              notes: i.notes, lineGroupUuid: i.lineGroupUuid,
+            };
+          })
+        : quoted.map((i) => ({
+            productId: i.product_id, qty: i.qty,
+            unitPriceCents: i.unit_price_cents,
+            notes: i.notes ?? undefined, lineGroupUuid: i.line_group_uuid ?? undefined,
+          }));
       if (!saleItems.length) throw new Error('Orçamento sem itens.');
 
       const saleResult = createSale(req, {

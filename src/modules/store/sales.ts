@@ -19,7 +19,6 @@ import { agreementChargeRepository } from '../finance/repositories/AgreementRepo
 import { stockMovementRepository } from '../commercial/repositories/StockMovementRepository';
 import { fifoCostEnabled, fifoUnitCostCents, restoreLotsForSale } from '../commercial/stock';
 import { stockControlEnabled } from '../../core/config/stockControl';
-import { loyaltyPointMovementRepository } from '../commercial/repositories/StockMovementRepository';
 import { scheduleSyncSoon } from '../../core/sync/scheduler';
 import { createLogger } from '../../core/logger';
 import { settingsRepository } from '../../core/repositories/SettingsRepository';
@@ -430,6 +429,15 @@ export function createSale(
   if ('error' in paymentsResult) return { ok: false, error: paymentsResult.error };
   const resolved = paymentsResult;
 
+  // Uma venda tem um cliente só. Com o cliente da venda diferente do cliente de um
+  // pagamento, o resgate de crédito/pontos saía de um e o estorno do cancelamento voltava
+  // para o outro.
+  const customerIds = new Set(resolved.map((p) => p.customerId).filter((id): id is number => !!id));
+  if (input.customerId) customerIds.add(input.customerId);
+  if (customerIds.size > 1) {
+    return { ok: false, error: 'Os pagamentos estão em nome de clientes diferentes. Uma venda tem um cliente só.' };
+  }
+
   const reg = cash.currentRegister();
   if (!reg) return { ok: false, error: 'Abra o caixa antes de realizar uma venda.' };
 
@@ -653,32 +661,52 @@ function cancelReceivablesAndAgreements(
   if (agreementCharge) agreementChargeRepository.softDelete(agreementCharge.id);
 }
 
+/**
+ * Quanto cada cliente movimentou num extrato (crédito de troca ou pontos) por conta desta
+ * venda. O estorno segue o extrato, e não `sales.customer_id`: é ele que diz de QUEM saiu o
+ * saldo. Guiar-se pelo cliente da venda devolvia o saldo para outra pessoa (ou para
+ * ninguém, em venda sem cliente) quando o pagamento vinha em nome de outro cadastro.
+ */
+function ledgerBySale(
+  table: 'customer_credit_movements' | 'loyalty_point_movements',
+  amountColumn: 'amount_cents' | 'points',
+  type: string, saleId: number,
+): { customer_id: number; amount: number }[] {
+  return saleRepository.raw(
+    `SELECT customer_id, COALESCE(SUM(${amountColumn}), 0) AS amount FROM ${table}
+      WHERE ref_entity = 'sale' AND ref_id = ? AND type = ?
+      GROUP BY customer_id`,
+    String(saleId), type,
+  ) as unknown as { customer_id: number; amount: number }[];
+}
+
 function reversePaymentsInvolvingCustomer(
   storeCredit: CommercialStoreCreditService, loyalty: CommercialLoyaltyService,
-  req: Request, payments: { method_type: string; amount_cents: number; points_used?: number | null }[],
-  customerId: number, saleId: number,
+  req: Request, saleId: number,
 ): string | null {
-  for (const pay of payments) {
-    if (pay.method_type === 'credito_loja') {
-      const r = storeCredit.reverseRaw(req, customerId, pay.amount_cents, `Estorno cancelamento venda #${saleId}`, 'sale', saleId);
-      if (!r.ok) return r.error;
-    }
-    if (pay.method_type === 'fidelidade' && pay.points_used) {
-      const r = loyalty.reverseRaw(req, customerId, pay.points_used, `Estorno cancelamento venda #${saleId}`, 'sale', saleId);
-      if (!r.ok) return r.error;
-    }
+  for (const m of ledgerBySale('customer_credit_movements', 'amount_cents', 'resgate', saleId)) {
+    if (m.amount <= 0) continue;
+    const r = storeCredit.reverseRaw(req, m.customer_id, m.amount, `Estorno cancelamento venda #${saleId}`, 'sale', saleId);
+    if (!r.ok) return r.error;
+  }
+  for (const m of ledgerBySale('loyalty_point_movements', 'points', 'resgate', saleId)) {
+    if (m.amount <= 0) continue;
+    const r = loyalty.reverseRaw(req, m.customer_id, m.amount, `Estorno cancelamento venda #${saleId}`, 'sale', saleId);
+    if (!r.ok) return r.error;
   }
   return null;
 }
 
 function reverseEarnedLoyaltyPoints(
   loyalty: CommercialLoyaltyService,
-  req: Request, customerId: number, saleId: number,
+  req: Request, saleId: number,
 ): string | null {
-  const earned = loyaltyPointMovementRepository.findEarnedByRef('sale', saleId);
-  if (earned <= 0) return null;
-  const r = loyalty.reverseGrantRaw(req, customerId, earned, `Estorno de pontos ganhos — venda cancelada #${saleId}`, 'sale', saleId);
-  return r.ok ? null : r.error;
+  for (const m of ledgerBySale('loyalty_point_movements', 'points', 'ganho', saleId)) {
+    if (m.amount <= 0) continue;
+    const r = loyalty.reverseGrantRaw(req, m.customer_id, m.amount, `Estorno de pontos ganhos — venda cancelada #${saleId}`, 'sale', saleId);
+    if (!r.ok) return r.error;
+  }
+  return null;
 }
 
 export function cancelSale(req: Request, saleId: number): { ok: true } | { ok: false; error: string } {
@@ -740,13 +768,11 @@ export function cancelSale(req: Request, saleId: number): { ok: true } | { ok: f
 
       cancelReceivablesAndAgreements(saleReceivables, agreementCharge, saleId);
 
-      if (sale!.customer_id) {
-        error = reversePaymentsInvolvingCustomer(storeCredit, loyalty, req, payments, sale!.customer_id, saleId);
-        if (error) throw new Error(error);
+      error = reversePaymentsInvolvingCustomer(storeCredit, loyalty, req, saleId);
+      if (error) throw new Error(error);
 
-        error = reverseEarnedLoyaltyPoints(loyalty, req, sale!.customer_id, saleId);
-        if (error) throw new Error(error);
-      }
+      error = reverseEarnedLoyaltyPoints(loyalty, req, saleId);
+      if (error) throw new Error(error);
 
       saleRepository.cancel(saleId, req.user.id);
     });
@@ -862,7 +888,7 @@ export function returnSale(
   req: Request,
   saleId: number,
   input: SaleReturnInput,
-): { ok: true; returnId: number; totalCents: number; refundMethod: string } | { ok: false; error: string } {
+): { ok: true; returnId: number; totalCents: number; refundCents: number; debtReducedCents: number; refundMethod: string } | { ok: false; error: string } {
   assertAuth(req);
   const sale = saleRepository.findFull(saleId) as
     | { id: number; status: string; customer_id: number | null; subtotal_cents: number; total_cents: number }
@@ -876,6 +902,7 @@ export function returnSale(
   const stock = getService<CommercialStockService>('commercial.stock');
   const cash = getService<FinanceCashService>('finance.cash');
   const storeCredit = getService<CommercialStoreCreditService>('commercial.storeCredit');
+  const loyalty = getService<CommercialLoyaltyService>('commercial.loyalty');
 
   const soldById = new Map(soldLines(saleId).map((l) => [l.product_id, l]));
   const alreadyReturned = returnedQtyByProduct(saleId);
@@ -933,6 +960,34 @@ export function returnSale(
     return { ok: false, error: 'Venda sem cliente cadastrado — devolva em dinheiro ou escolha "sem reembolso".' };
   }
 
+  // Parcelas do carnê ainda em aberto: a devolução abate a dívida antes de devolver
+  // qualquer valor. Sem isso, uma venda a prazo não paga devolvia dinheiro do caixa e o
+  // cliente continuava devendo as parcelas.
+  const openDebtCents = (saleRepository.rawOne(
+    `SELECT COALESCE(SUM(amount_cents), 0) AS total FROM receivables
+      WHERE sale_id = ? AND status = 'aberta' AND deleted_at IS NULL`,
+    saleId,
+  ) as { total: number }).total;
+  const debtReducedCents = Math.min(totalCents, openDebtCents);
+  const refundCents = refundMethod === 'nenhum' ? 0 : totalCents - debtReducedCents;
+
+  // Teto do reembolso: o que o cliente pagou de fato, menos o que já foi devolvido.
+  // Crédito de troca e pontos usados na venda só voltam como crédito de troca, nunca em
+  // dinheiro; convênio é cobrado da empresa e não volta por aqui.
+  if (refundCents > 0) {
+    const caps = refundCaps(saleId, sale.total_cents);
+    const cap = refundMethod === 'dinheiro' ? caps.cash : caps.credit;
+    if (refundCents > cap) {
+      const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace('.', ',')}`;
+      return {
+        ok: false,
+        error: refundMethod === 'dinheiro'
+          ? `Só é possível devolver ${brl(cap)} em dinheiro: o resto desta venda não foi pago em dinheiro, cartão ou Pix (foi a prazo, crédito de troca, pontos ou convênio). Use crédito de troca ou "sem reembolso" para o restante.`
+          : `Só é possível devolver ${brl(cap)} em crédito de troca: o resto desta venda ainda não foi pago ou foi pago por convênio.`,
+      };
+    }
+  }
+
   let returnId = 0;
   let error: string | null = null;
   /** Espelha o que a venda consumiu: o produto, as peças do combo e os insumos da ficha técnica. */
@@ -957,9 +1012,9 @@ export function returnSale(
     saleRepository.transaction(() => {
       returnId = Number(
         saleRepository.rawRun(
-          `INSERT INTO sale_returns (sale_id, customer_id, refund_method, total_cents, notes, user_id, uuid)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          saleId, sale.customer_id, refundMethod, totalCents,
+          `INSERT INTO sale_returns (sale_id, customer_id, refund_method, total_cents, refund_cents, debt_reduced_cents, notes, user_id, uuid)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          saleId, sale.customer_id, refundMethod, totalCents, refundCents, debtReducedCents,
           typeof input.notes === 'string' ? input.notes.trim().slice(0, 200) || null : null,
           req.user.id, randomUUID(),
         ).lastInsertRowid,
@@ -975,13 +1030,36 @@ export function returnSale(
         restock(it.productId, it.qty, 'devolução');
       }
 
-      if (totalCents > 0 && refundMethod === 'credito_loja') {
-        const r = storeCredit.grantRaw(req, sale.customer_id!, totalCents, `Devolução venda #${saleId}`, 'sale_return', returnId);
+      if (debtReducedCents > 0) {
+        const reduced = receivableRepository.reduceOpenForSale(saleId, debtReducedCents);
+        if (reduced !== debtReducedCents) throw new Error('As parcelas do carnê mudaram durante a devolução. Tente de novo.');
+      }
+
+      if (refundCents > 0 && refundMethod === 'credito_loja') {
+        const r = storeCredit.grantRaw(req, sale.customer_id!, refundCents, `Devolução venda #${saleId}`, 'sale_return', returnId);
         if (!r.ok) throw new Error(r.error);
       }
-      if (totalCents > 0 && refundMethod === 'dinheiro') {
+      if (refundCents > 0 && refundMethod === 'dinheiro') {
         const reg = cash.currentRegister()!;
-        cash.addMovement(req, reg.id, 'saida', 'pagamento', totalCents, `Devolução venda #${saleId}`, 'sale_return', returnId);
+        cash.addMovement(req, reg.id, 'saida', 'pagamento', refundCents, `Devolução venda #${saleId}`, 'sale_return', returnId);
+      }
+
+      // Pontos ganhos na venda saem na proporção do que voltou. A meta é acumulada (tudo
+      // que já foi devolvido) para os arredondamentos não somarem: na devolução total,
+      // sai exatamente o que foi ganho.
+      if (sale.total_cents > 0) {
+        const returnedAfter = returnedRow.total + totalCents;
+        for (const m of ledgerBySale('loyalty_point_movements', 'points', 'ganho', saleId)) {
+          const target = returnedAfter >= sale.total_cents
+            ? m.amount
+            : Math.floor((m.amount * returnedAfter) / sale.total_cents);
+          const already = loyaltyReversedByReturns(saleId, m.customer_id);
+          const diff = target - already;
+          if (diff > 0) {
+            const r = loyalty.reverseGrantRaw(req, m.customer_id, diff, `Estorno de pontos — devolução venda #${saleId}`, 'sale_return', returnId);
+            if (!r.ok) throw new Error(r.error);
+          }
+        }
       }
     });
   } catch (e) {
@@ -989,7 +1067,51 @@ export function returnSale(
   }
 
   if (error) return { ok: false, error };
-  audit(req, 'venda_devolver', 'sale', saleId, null, { returnId, totalCents, refundMethod, items: resolvedItems });
+  audit(req, 'venda_devolver', 'sale', saleId, null, { returnId, totalCents, refundCents, debtReducedCents, refundMethod, items: resolvedItems });
   scheduleSyncSoon();
-  return { ok: true, returnId, totalCents, refundMethod };
+  return { ok: true, returnId, totalCents, refundCents, debtReducedCents, refundMethod };
+}
+
+/** Pontos já estornados pelas devoluções desta venda, para um cliente. */
+function loyaltyReversedByReturns(saleId: number, customerId: number): number {
+  return (saleRepository.rawOne(
+    `SELECT COALESCE(SUM(m.points), 0) AS pts FROM loyalty_point_movements m
+       JOIN sale_returns r ON m.ref_entity = 'sale_return' AND m.ref_id = CAST(r.id AS TEXT)
+      WHERE r.sale_id = ? AND m.customer_id = ? AND m.type = 'estorno_ganho'`,
+    saleId, customerId,
+  ) as { pts: number }).pts ?? 0;
+}
+
+/**
+ * Quanto ainda pode voltar ao cliente desta venda, por forma de reembolso.
+ *  - dinheiro: o pago em dinheiro/cartão/Pix + parcelas do carnê já recebidas;
+ *  - crédito de troca: isso mais o que foi pago com crédito de troca ou pontos.
+ * Dos dois sai o que devoluções anteriores já reembolsaram. O crédito de troca devolvido
+ * antes consome primeiro a parte paga com crédito/pontos, que não pode virar dinheiro.
+ */
+function refundCaps(saleId: number, saleTotalCents: number): { cash: number; credit: number } {
+  const payments = salePaymentRepository.findBySale(saleId);
+  const sale = saleRepository.rawOne('SELECT payment_method FROM sales WHERE id = ?', saleId) as { payment_method: string };
+  const MONEY = new Set(['dinheiro', 'debito', 'credito', 'pix', 'outro']);
+  const sumWhere = (pred: (t: string) => boolean) =>
+    sumCents(...payments.filter((p) => pred(p.method_type)).map((p) => p.amount_cents));
+  // Venda antiga sem sale_payments: só o rótulo legado diz como foi paga.
+  const moneyPaid = payments.length ? sumWhere((t) => MONEY.has(t)) : (sale.payment_method === 'prazo' ? 0 : saleTotalCents);
+  const storeValuePaid = sumWhere((t) => t === 'credito_loja' || t === 'fidelidade');
+  const receivedDebt = (saleRepository.rawOne(
+    `SELECT COALESCE(SUM(COALESCE(received_cents, amount_cents)), 0) AS total FROM receivables
+      WHERE sale_id = ? AND status = 'recebida' AND deleted_at IS NULL`,
+    saleId,
+  ) as { total: number }).total;
+  const prev = saleRepository.rawOne(
+    `SELECT
+       COALESCE(SUM(CASE WHEN refund_method = 'dinheiro' THEN COALESCE(refund_cents, total_cents) ELSE 0 END), 0) AS cash,
+       COALESCE(SUM(CASE WHEN refund_method = 'credito_loja' THEN COALESCE(refund_cents, total_cents) ELSE 0 END), 0) AS credit
+     FROM sale_returns WHERE sale_id = ? AND deleted_at IS NULL`,
+    saleId,
+  ) as { cash: number; credit: number };
+  const realPaid = moneyPaid + receivedDebt;
+  const credit = Math.max(0, realPaid + storeValuePaid - prev.cash - prev.credit);
+  const cash = Math.max(0, Math.min(credit, realPaid - prev.cash - Math.max(0, prev.credit - storeValuePaid)));
+  return { cash, credit };
 }
