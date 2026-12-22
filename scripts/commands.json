@@ -393,6 +393,10 @@
     "description": "QA E2E (Playwright): PDV — buscar, carrinho, pagamento e venda",
     "run": "node scripts/test-isolated.js src/tests/e2e/pdv-venda.ts"
   },
+  "test:e2e:pdv-leitor": {
+    "description": "QA E2E (Playwright): PDV — leitor de código de barras em velocidade real",
+    "run": "node scripts/test-isolated.js src/tests/e2e/pdv-leitor.ts"
+  },
   "test:e2e:pdv-mesa": {
     "description": "QA E2E (Playwright): PDV e mesa em sincronia (cancelar, QR, preço, abas)",
     "run": "node scripts/test-isolated.js src/tests/e2e/pdv-mesa-sincronia.ts"

@@ -2950,3 +2950,7 @@ body:has(.pdv) dialog {
   .pdv-footer-bar { flex-direction: row; justify-content: flex-end; padding: 0 0.5rem; }
   .pdv-footer-status { width: auto; }
 }
+
+/* ─── Código de barras repetido: lista de escolha ─── */
+.pdv-choice-title { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; margin: 0; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border-light); font-size: 0.88rem; }
+.pdv-choice-title span { color: var(--text-secondary); }

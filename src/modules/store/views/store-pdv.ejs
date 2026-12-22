@@ -108,7 +108,7 @@
                    @keydown.enter.prevent="quickAdd()"
                    @keydown.down.prevent="highlightNext()"
                    @keydown.up.prevent="highlightPrev()"
-                   @keydown.escape="results = []"
+                   @keydown.escape="results = []; choiceCode = ''"
                    placeholder="Buscar produto ou código…" autofocus />
             <button type="button" class="pdv-search-scan-btn" @click="openBrowse()" title="Adicionar produtos do catálogo">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -118,6 +118,10 @@
           </div>
 
           <div class="pdv-results" x-show="results.length" x-cloak>
+            <p class="pdv-choice-title" x-show="choiceCode" role="status">
+              <strong x-text="'Este código serve para ' + results.length + ' opções. Qual é?'"></strong>
+              <span>Clique ou use ↑ ↓ e Enter. Esc cancela.</span>
+            </p>
             <template x-for="(p, idx) in results" :key="p.id">
               <div class="pdv-result" :class="{ 'highlight': idx === highlightIdx }"
                    @click="add(p)" @mouseenter="highlightIdx = idx">
@@ -1335,6 +1339,8 @@
         // navegar pra outra tela e voltar, ou recarregar a página sem querer).
         slots: [{ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null }],
         justClosedComandaId: null,
+        // Código bipado que serve para mais de uma variação, com a lista de escolha aberta.
+        choiceCode: '',
         activeSlot: 0,
         q: '', results: [], customers: [], methods: [],
         // A lista completa de clientes só é baixada quando alguém realmente abre o
@@ -1491,7 +1497,9 @@
           return i.kitchenSent === false ? 'Cozinha · a enviar' : 'Cozinha';
         },
         cents(s) { const n = parseFloat(String(s || '0').replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : Math.round(n * 100); },
-        focusSearch() { this.$nextTick(() => { this.$refs.search?.focus(); }); },
+        // Pelo id, não por $refs: chamado do clique num resultado, `this` é o elemento que
+        // acabou de sair da lista, $refs volta vazio e o próximo bipe não caía em lugar nenhum.
+        focusSearch() { this.$nextTick(() => { document.querySelector('#tour-pdv-busca input')?.focus(); }); },
         methodIcon: paymentMethodIcon,
         // Sinal sonoro do PDV (Web Audio, sem arquivo): curto e distinto para sucesso/erro.
         pdvSomEnabled() { return this.appSettings?.find((s) => s.key === 'pdv.som')?.value !== '0'; },
@@ -1577,7 +1585,7 @@
         switchSlot(idx) {
           if (idx === this.activeSlot) return;
           this.activeSlot = idx;
-          this.q = ''; this.results = []; this.highlightIdx = -1;
+          this.choiceCode = ''; this.q = ''; this.results = []; this.highlightIdx = -1;
           this.persistSlots();
           this.focusSearch();
           this.syncComanda();
@@ -1692,12 +1700,16 @@
               const onSearch = e.target === searchEl || e.target === document.body;
               const searchEmpty = !String(this.q || '').trim();
               if (onSearch && searchEmpty && !this.slots[this.activeSlot].comandaId) {
+                // Enter de um bipe (alguns leitores mandam dois) nunca finaliza a venda.
+                const scanning = this._scansPending > 0 || Date.now() - (this._lastScanAt || 0) < 500;
+                if (e.key === 'Enter' && this.choiceCode && this.results.length) { e.preventDefault(); return; }
+                if (e.key === 'Enter' && scanning) { e.preventDefault(); return; }
                 if (e.key === 'Enter' && !e.repeat && this.canConfirm()) { e.preventDefault(); this.finish(); return; }
                 if (e.key === 'Delete' && this.cart.length) { e.preventDefault(); this.removeItem(this.cart.length - 1); return; }
                 if (e.key === '*' && this.cart.length) { e.preventDefault(); this.openQtyDlg(this.cart.length - 1); return; }
               }
               switch (e.key) {
-                case 'F1': e.preventDefault(); this.q = ''; this.results = []; this.focusSearch(); return;
+                case 'F1': e.preventDefault(); this.q = ''; this.results = []; this.choiceCode = ''; this.focusSearch(); return;
                 // F2 faz a próxima coisa que falta: sem pagamento abre a tela de pagamento;
                 // já paga por inteiro, finaliza — sem precisar do mouse no "Finalizar venda".
                 case 'F2': e.preventDefault(); if (this.canConfirm()) this.finish(); else if (this.cart.length) this.openPay(); return;
@@ -2093,7 +2105,12 @@
         // ─── Busca ───
         async search() {
           const term = this.cleanQuery();
-          if (!term) { this.results = []; this.highlightIdx = -1; return; }
+          if (!term) {
+            // A lista de escolha de um código repetido fica aberta com o campo vazio.
+            if (!this.choiceCode) { this.results = []; this.highlightIdx = -1; }
+            return;
+          }
+          this.choiceCode = '';
           this.searching = true;
           this.highlightIdx = -1;
           // Cancela a busca anterior: sem isso, digitar rápido deixa respostas fora de
@@ -2102,18 +2119,28 @@
           this._searchAbort = new AbortController();
           const signal = this._searchAbort.signal;
           try {
-            // Código de barras/SKU exato primeiro (bipe), depois busca textual limitada.
-            if (!/\s/.test(term)) {
-              const b = await fetch('/api/commercial/products/by-barcode/' + encodeURIComponent(term), { signal });
-              if (b.ok) { this.results = [await b.json()]; return; }
-            }
-            const r = await fetch('/api/commercial/products?limit=20&q=' + encodeURIComponent(term), { signal });
-            if (r.ok) this.results = await r.json();
+            const { list, byCode } = await this.findProducts(term, signal);
+            this.results = list;
+            this._resultsTerm = term;
+            this._resultsByCode = byCode;
+            this.choiceCode = byCode && list.length > 1 ? term : '';
+            this._choiceQty = this.parseQtyPrefix();
           } catch (e) {
             if (e?.name !== 'AbortError') this.results = [];
           } finally {
             this.searching = false;
           }
+        },
+        // Código de barras exato primeiro (bipe), depois busca textual limitada.
+        async findProducts(term, signal) {
+          if (!/\s/.test(term)) {
+            const b = await fetch('/api/commercial/products/by-barcode/' + encodeURIComponent(term) + '?all=1', { signal });
+            const list = b.ok ? await b.json() : [];
+            if (list.length) return { list, byCode: true };
+          }
+          const r = await fetch('/api/commercial/products?limit=20&q=' + encodeURIComponent(term), { signal });
+          if (!r.ok) throw new Error('busca falhou');
+          return { list: await r.json(), byCode: false };
         },
         // ─── Consultar produtos (modal separado, sem afetar o carrinho) ───
         async openBrowse() {
@@ -2155,20 +2182,68 @@
           const el = document.querySelector('.pdv-result.highlight');
           if (el) el.scrollIntoView({ block: 'nearest' });
         },
-        async quickAdd() {
-          const qty = this.parseQtyPrefix();
+        // Enter na busca. O leitor manda código e Enter em poucos milésimos, antes de a busca
+        // com atraso rodar: o campo é esvaziado na hora (o próximo bipe não gruda neste) e o
+        // código entra numa fila que faz a própria busca, um de cada vez.
+        quickAdd() {
+          const raw = this.q;
           const term = this.cleanQuery();
-          if (this.results.length === 1) { await this.add(this.results[0], qty); }
-          else if (this.results.length > 1) {
-            if (this.highlightIdx >= 0) {
-              await this.add(this.results[this.highlightIdx], qty);
+          if (!term) {
+            // Lista de um código repetido aberta: Enter confirma a opção marcada. O segundo
+            // Enter que alguns leitores mandam não pode escolher o tamanho sozinho.
+            const pick = this.choiceCode && this.results[this.highlightIdx];
+            if (!pick || Date.now() - (this._lastScanAt || 0) < 500) return Promise.resolve();
+            this._lastScanAt = Date.now(); // este Enter escolheu; não pode também finalizar
+            return this.add(pick);
+          }
+          const qty = this.parseQtyPrefix();
+          // A lista na tela só vale se for a deste texto; senão entraria o produto errado.
+          const list = this._resultsTerm === term && this.results.length
+            ? { list: [...this.results], byCode: this._resultsByCode } : null;
+          const chosen = list && this.highlightIdx >= 0 ? list.list[this.highlightIdx] : null;
+          if (this._searchAbort) this._searchAbort.abort();
+          this._lastScanAt = Date.now();
+          this._scansPending = (this._scansPending || 0) + 1;
+          this.q = ''; this.results = []; this.highlightIdx = -1; this.choiceCode = '';
+          this._scanQueue = (this._scanQueue || Promise.resolve())
+            .then(() => this.addByTerm(raw, term, qty, list, chosen))
+            .finally(() => { this._scansPending--; });
+          return this._scanQueue;
+        },
+        async addByTerm(raw, term, qty, list, chosen) {
+          try {
+            const { list: found, byCode } = list || await this.findProducts(term);
+            const product = chosen
+              || (found.length === 1 ? found[0] : (byCode ? null : found.find((p) => p.sku === term)));
+            if (product) { await this.add(product, qty, true); return; }
+            this.beep(false);
+            if (byCode) {
+              // Mesmo código em P, M e G: abre a lista. Se o operador já seguiu bipando, avisa
+              // em vez de cobrir o que ele está fazendo.
+              if (this.q || this._scansPending > 1) {
+                showToast('“' + term + '” serve para ' + found.length + ' opções. Bipe de novo para escolher.', 'warning');
+                return;
+              }
+              this.results = found; this.highlightIdx = 0;
+              this._resultsTerm = ''; this.choiceCode = term; this._choiceQty = qty;
+              this.focusSearch();
               return;
             }
-            const exact = this.results.find((p) => p.barcode === term || p.sku === term);
-            if (exact) await this.add(exact, qty);
+            if (!found.length) showToast('Nenhum produto com “' + term + '”. Confira o código no cadastro.', 'warning');
+            // Vários parecidos: devolve o texto e mostra a lista para escolher, a não ser que
+            // o operador já tenha bipado ou digitado outra coisa.
+            else if (!this.q) { this.q = raw; this.results = found; this._resultsTerm = term; }
+          } catch {
+            this.beep(false);
+            showToast('Não foi possível buscar “' + term + '”. Passe o produto de novo.', 'error');
           }
         },
-        async add(p, qty = 1) {
+        // `fromScan`: o campo já foi esvaziado e pode conter o próximo bipe; não mexer nele.
+        async add(p, qty = 1, fromScan = false) {
+          // Escolha feita na lista de um código repetido (clique ou Enter): vale a quantidade
+          // digitada antes do bipe ("3*código").
+          if (!fromScan && this.choiceCode) { qty = this._choiceQty || 1; }
+          if (!fromScan) this.choiceCode = '';
           // Item vendido por peso/volume (kg, g, L, ml) NUNCA soma na linha existente: cada
           // pesagem é uma venda própria (0,222 kg + 0,256 kg são duas linhas). Somar mistura
           // pesagens de clientes diferentes e, com preço por faixa de quantidade, a primeira
@@ -2176,7 +2251,14 @@
           const existing = this.isFractionalUnit(p.unit) || this.slots[this.activeSlot].comandaId
             ? null
             : this.cart.find((i) => i.productId === p.id && !i.lineGroupUuid);
-          if (existing) { existing.qty += qty; this.persistSlots(); this.repriceCart(); this.beep(true); return; }
+          if (existing) {
+            existing.qty += qty;
+            // Sem limpar, o próximo código gruda neste e não é encontrado.
+            if (!fromScan) { this.q = ''; this.results = []; this.highlightIdx = -1; }
+            this.focusSearch();
+            this.persistSlots(); this.repriceCart(); this.beep(true);
+            return;
+          }
           // Checar se produto tem complementos
           const r = await fetch(`/api/commercial/products/${p.id}/complement-groups`);
           const groups = r.ok ? await r.json() : [];
@@ -2184,9 +2266,9 @@
             this.openComplementDlg(p, groups);
             return;
           }
-          await this.addToCart(p, qty, null, null);
+          await this.addToCart(p, qty, null, null, false, fromScan);
         },
-        addToCart(p, qty, lineGroupUuid, notes, priceLocked = false) {
+        addToCart(p, qty, lineGroupUuid, notes, priceLocked = false, fromScan = false) {
           if (this.slots[this.activeSlot].comandaId) {
             this.q = ''; this.results = []; this.highlightIdx = -1;
             return this.addToComanda({
@@ -2202,7 +2284,7 @@
             kitchenSent: null,
             kitchenStatus: null,
           });
-          this.q = ''; this.results = []; this.highlightIdx = -1;
+          if (!fromScan) { this.q = ''; this.results = []; this.highlightIdx = -1; }
           this.focusSearch();
           this.persistSlots();
           this.repriceCart();

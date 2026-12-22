@@ -181,8 +181,10 @@ async function main(): Promise<void> {
     check('busca por SKU acha a variação', (await busca('SOF-P'))[0]?.id === varPesada);
     check('bipar o código de barras acha a variação', (await busca('7891910000197'))[0]?.id === varPesada);
     check('bipar o código de barras acha o produto físico', (await busca('7891000315507'))[0]?.id === fisico);
-    check('bipar o código de barras do produto com variações não vende nada',
-      (await busca('7891000053508')).length === 0);
+    // Código único para todos os tamanhos fica no produto-pai: o bipe oferece as variações.
+    const doPai = await busca('7891000053508');
+    check('bipar o código de barras do produto com variações lista as variações para escolher',
+      doPai.length === 2 && !doPai.some((p) => p.id === mestre), `${doPai.length} resultado(s)`);
     check('busca acha kit', (await busca('Café da Manhã'))[0]?.id === kit);
     check('busca acha serviço', (await busca('Instalação'))[0]?.id === servico);
     check('busca acha complemento', (await busca('Borda'))[0]?.id === bordas);

@@ -24,7 +24,10 @@ if (!target) {
 }
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kuruk-test-'));
-const dbPath = path.join(tmpDir, 'test.db');
+// Numa subpasta porque storage/ (fotos, certificado, XMLs) fica AO LADO da pasta do banco:
+// direto em tmpDir, todos os testes dividiam o mesmo storage e um atropelava o outro.
+const dbPath = path.join(tmpDir, 'database', 'test.db');
+fs.mkdirSync(path.dirname(dbPath));
 
 console.log(`[test-isolated] banco descartável: ${dbPath}`);
 

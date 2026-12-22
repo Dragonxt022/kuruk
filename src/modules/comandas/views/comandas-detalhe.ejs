@@ -1533,7 +1533,7 @@
           this.catalogoIdx = lista.map((p) => ({
             p,
             nome: this.norm(p.name),
-            resto: this.norm([p.sku, p.barcode, p.category].filter(Boolean).join(' ')),
+            resto: this.norm([p.sku, p.barcode, p.parent_barcode, p.category].filter(Boolean).join(' ')),
           }));
         },
         async carregarCatalogo() {

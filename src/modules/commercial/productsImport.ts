@@ -412,14 +412,15 @@ export function buildPreview(input: BuildPreviewInput): { ok: true; report: Prev
 
   // Índices do que já existe no banco, para decidir criar vs. atualizar.
   const byUuid = new Map<string, ExistingProduct>();
-  const byBarcode = new Map<string, ExistingProduct>();
+  // Variações podem dividir o código: com mais de um dono ele não identifica produto nenhum.
+  const byBarcode = new Map<string, ExistingProduct | null>();
   const bySku = new Map<string, ExistingProduct>();
   // Nome é multivalorado de propósito: dois produtos podem ter o mesmo nome, e a
   // resolução por nome só vale quando a lista tem exatamente um elemento.
   const byName = new Map<string, ExistingProduct[]>();
   for (const p of input.existing) {
     if (p.uuid) byUuid.set(norm(p.uuid).toLowerCase(), p);
-    if (p.barcode) byBarcode.set(norm(p.barcode), p);
+    if (p.barcode) byBarcode.set(norm(p.barcode), byBarcode.has(norm(p.barcode)) ? null : p);
     if (p.sku) bySku.set(norm(p.sku).toLowerCase(), p);
     if (p.name) {
       const key = norm(p.name).toLowerCase();
@@ -433,7 +434,7 @@ export function buildPreview(input: BuildPreviewInput): { ok: true; report: Prev
   // Duplicata DENTRO do arquivo é erro à parte: sku/codigo_barras têm índice único
   // parcial no banco, então duas linhas iguais estouram no meio do INSERT.
   const seenSku = new Map<string, number>();
-  const seenBarcode = new Map<string, number>();
+  const seenBarcode = new Map<string, { line: number; pai: string }>();
   // Chaveado pelo nome normalizado, guardando a grafia da 1ª ocorrência: sem isso,
   // "Bebidas" e "bebidas" no mesmo arquivo criariam DUAS categorias.
   const newCategories = new Map<string, string>();
@@ -463,10 +464,14 @@ export function buildPreview(input: BuildPreviewInput): { ok: true; report: Prev
       if (prev) errors.push(`SKU "${sku}" repetido na linha ${prev} deste arquivo`);
       else seenSku.set(key, line);
     }
+    let sharedBarcode = false;
     if (barcode) {
+      const pai = norm(cell(raw, 'produto_pai')).toLowerCase();
       const prev = seenBarcode.get(barcode);
-      if (prev) errors.push(`código de barras "${barcode}" repetido na linha ${prev} deste arquivo`);
-      else seenBarcode.set(barcode, line);
+      if (!prev) seenBarcode.set(barcode, { line, pai });
+      // Variações do mesmo produto podem dividir o código.
+      else if (pai && pai === prev.pai) sharedBarcode = true;
+      else errors.push(`código de barras "${barcode}" repetido na linha ${prev.line} deste arquivo`);
     }
 
     const price = parseMoneyToCents(cell(raw, 'preco_venda'));
@@ -482,7 +487,7 @@ export function buildPreview(input: BuildPreviewInput): { ok: true; report: Prev
     // Nome nunca casa: dois produtos podem legitimamente ter o mesmo nome.
     // uuid que não existe aqui (arquivo de outra instalação) cai nas chaves seguintes.
     const hitUuid = uuidCell ? byUuid.get(uuidCell.toLowerCase()) : undefined;
-    const hitBarcode = barcode ? byBarcode.get(barcode) : undefined;
+    const hitBarcode = barcode && !sharedBarcode ? (byBarcode.get(barcode) ?? undefined) : undefined;
     const hitSku = sku ? bySku.get(sku.toLowerCase()) : undefined;
     let matchedId: number | null = null;
     let matchedBy: 'uuid' | 'codigo_barras' | 'sku' | null = null;

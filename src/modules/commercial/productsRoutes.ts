@@ -1087,7 +1087,21 @@ router.post('/products/:id/duplicate', requirePermission('commercial.products.cr
 
 // `search` (e não só `view`): o operador de PDV pode não ter acesso ao catálogo
 // administrativo, mas precisa bipar o código de barras.
+/**
+ * Bipe. `?all=1` (PDV) devolve a lista de opções, vazia quando não há; `?edit=1` (cadastro)
+ * acha também o produto-pai; sem nada, o produto de sempre.
+ */
 router.get('/products/by-barcode/:code', requireAnyPermission('commercial.products.view', 'commercial.products.search'), (req, res) => {
+  if (req.query.all === '1') {
+    res.json(withKitchenFlags(productRepository.findSellableByBarcode(String(req.params.code))));
+    return;
+  }
+  if (req.query.edit === '1') {
+    const found = productRepository.findForEditByBarcode(String(req.params.code));
+    if (found) res.json(withKitchenFlags([found])[0]);
+    else res.status(404).json({ error: 'Nenhum produto com este código.' });
+    return;
+  }
   const row = productRepository.findByBarcode(String(req.params.code));
   if (!row) {
     res.status(404).json({ error: 'Nenhum produto com este código.' });

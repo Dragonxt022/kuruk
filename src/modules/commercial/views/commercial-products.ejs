@@ -423,6 +423,10 @@
                   </template>
                 </div>
                 <span class="muted text-xs" x-show="barcodeHint" x-text="barcodeHint"></span>
+                <span class="muted text-xs" x-show="form.productType === 'variante'">
+                  Use este campo se todos os tamanhos e cores têm o mesmo código: no PDV, ao bipar, aparece a lista para escolher.
+                  Se cada um tem o seu, preencha na tabela de variantes.
+                </span>
               </div>
               <div class="pm-grid">
                 <div class="pm-field">
@@ -595,6 +599,7 @@
                   <th>Variante</th>
                   <th>Atributos</th>
                   <th>SKU</th>
+                  <th>Código de barras</th>
                   <th>Preço</th>
                   <th>Est</th>
                   <th></th>
@@ -605,6 +610,12 @@
                       <td x-text="v.name" style="white-space:nowrap"></td>
                       <td class="muted text-xs" x-text="variantAttrsLabel(v)"></td>
                       <td><input type="text" x-model="v.sku" class="inline-edit" @change="updateVariantField(v, 'sku')" style="width:70px" /></td>
+                      <%# O leitor manda Enter no fim: aqui ele salva e desce para a próxima linha,
+                          em vez de enviar ou fechar a janela do produto. %>
+                      <td><input type="text" inputmode="numeric" x-model="v.barcode" class="inline-edit" data-variant-barcode
+                                 :aria-label="'Código de barras de ' + v.name" :placeholder="form.barcode ? 'usa o do produto' : ''"
+                                 @change="updateVariantField(v, 'barcode')"
+                                 @keydown.enter.prevent.stop="nextVariantBarcode($event.target)" style="width:152px;font-family:var(--font-mono,monospace)" /></td>
                       <%# Único campo de dinheiro do sistema que estava sem `maskMoney`: aqui
                           "1250" ficava valendo mil duzentos e cinquenta reais em vez de
                           R$ 12,50, ao contrário de todo o resto do Kuruk (preço do produto,
@@ -620,7 +631,7 @@
                       </td>
                     </tr>
                   </template>
-                  <tr x-show="!variants.length"><td colspan="6" class="muted text-xs" style="text-align:center;padding:.5rem">Nenhuma variante — use Atributos + Gerar variantes.</td></tr>
+                  <tr x-show="!variants.length"><td colspan="7" class="muted text-xs" style="text-align:center;padding:.5rem">Nenhuma variante — use Atributos + Gerar variantes.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -2436,7 +2447,7 @@
         async scanLookup(code) {
           code = (code || '').trim();
           if (!code) return;
-          const r = await fetch('/api/commercial/products/by-barcode/' + encodeURIComponent(code));
+          const r = await fetch('/api/commercial/products/by-barcode/' + encodeURIComponent(code) + '?edit=1');
           if (r.ok) { this.openEdit(await r.json()); }
           else { this.openNew(); this.form.barcode = code; }
         },
@@ -2629,7 +2640,13 @@
           showToast(erro, 'error');
           return false;
         },
+        nextVariantBarcode(input) {
+          const all = [...document.querySelectorAll('[data-variant-barcode]')];
+          const next = all[all.indexOf(input) + 1];
+          if (next) { next.focus(); next.select(); } else input.blur();
+        },
         async updateVariantField(v, field) {
+          if (typeof v[field] === 'string') v[field] = v[field].trim();
           const body = { [field]: v[field] || null };
           if (!await this.saveVariant(`/api/commercial/products/${v.id}`,
               { method: 'PUT', body: JSON.stringify(body) },

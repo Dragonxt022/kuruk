@@ -30,6 +30,7 @@ const PRODUCT_COLS = `p.id, p.name, p.description, p.sku, p.barcode, p.category_
   p.unit, p.price_cents, p.cost_cents, p.track_stock, p.stock_qty, p.min_stock, p.favorite, p.active,
   p.purchase_unit, p.purchase_unit_qty, p.image_url, p.catalog_image_id, p.updated_at, p.product_type, p.parent_product_id, p.visivel_cardapio, p.controla_lote,
   p.ncm, p.cest, p.csosn, p.cst, p.origem, p.unit_fiscal,
+  (SELECT pai.barcode FROM products pai WHERE pai.id = p.parent_product_id) AS parent_barcode,
   c.image_url AS category_image_url,
   (SELECT EXISTS(SELECT 1 FROM complement_group_items cgi WHERE cgi.product_id = p.id AND cgi.deleted_at IS NULL) OR p.product_type = 'complemento') AS is_complement`;
 
@@ -51,10 +52,11 @@ export class ProductRepository extends BaseRepository<ProductRow> {
        WHERE p.deleted_at IS NULL
          AND NOT (p.product_type = 'variante' AND p.parent_product_id IS NULL)
          AND (p.name LIKE ? OR p.barcode = ? OR p.sku = ?
+              OR p.parent_product_id IN (SELECT pai.id FROM products pai WHERE pai.barcode = ? AND pai.deleted_at IS NULL)
               OR EXISTS (SELECT 1 FROM product_barcodes pb
                           WHERE pb.product_id = p.id AND pb.barcode = ? AND pb.deleted_at IS NULL))
        ORDER BY p.favorite DESC, p.name`;
-    const params: unknown[] = [`%${query}%`, query, query, query];
+    const params: unknown[] = [`%${query}%`, query, query, query, query];
     if (limit && limit > 0) { sql += ' LIMIT ?'; params.push(limit); }
     return this.raw(sql, ...params);
   }
@@ -63,10 +65,11 @@ export class ProductRepository extends BaseRepository<ProductRow> {
     let sql = `SELECT ${PRODUCT_COLS} FROM products p LEFT JOIN categories c ON c.id = p.category_id
        WHERE p.deleted_at IS NULL
          AND (p.name LIKE ? OR p.barcode = ? OR p.sku = ?
+              OR p.parent_product_id IN (SELECT pai.id FROM products pai WHERE pai.barcode = ? AND pai.deleted_at IS NULL)
               OR EXISTS (SELECT 1 FROM product_barcodes pb
                           WHERE pb.product_id = p.id AND pb.barcode = ? AND pb.deleted_at IS NULL))
        ORDER BY p.favorite DESC, p.name`;
-    const params: unknown[] = [`%${query}%`, query, query, query];
+    const params: unknown[] = [`%${query}%`, query, query, query, query];
     if (limit && limit > 0) { sql += ' LIMIT ?'; params.push(limit); }
     return this.raw(sql, ...params);
   }
@@ -151,6 +154,42 @@ export class ProductRepository extends BaseRepository<ProductRow> {
         LIMIT 1`,
       barcode,
     );
+  }
+
+  /**
+   * Tudo que um código bipado pode ser no caixa. Mais de um resultado quando as variações
+   * dividem o código (nas próprias linhas ou no produto-pai): aí o operador escolhe.
+   */
+  findSellableByBarcode(barcode: string): Row[] {
+    const own = this.raw(
+      `SELECT ${PRODUCT_COLS} FROM products p LEFT JOIN categories c ON c.id = p.category_id
+        WHERE p.deleted_at IS NULL AND p.active = 1
+          AND NOT (p.product_type = 'variante' AND p.parent_product_id IS NULL)
+          AND (p.barcode = ?
+               OR p.id IN (SELECT pb.product_id FROM product_barcodes pb WHERE pb.barcode = ? AND pb.deleted_at IS NULL))
+        ORDER BY p.id`,
+      barcode, barcode,
+    );
+    // Código próprio da variação vence o do pai.
+    if (own.length) return own;
+    return this.raw(
+      `SELECT ${PRODUCT_COLS} FROM products p LEFT JOIN categories c ON c.id = p.category_id
+        WHERE p.deleted_at IS NULL AND p.active = 1
+          AND p.parent_product_id IN (
+            SELECT pai.id FROM products pai WHERE pai.deleted_at IS NULL
+              AND (pai.barcode = ?
+                   OR pai.id IN (SELECT pb.product_id FROM product_barcodes pb WHERE pb.barcode = ? AND pb.deleted_at IS NULL)))
+        ORDER BY p.id`,
+      barcode, barcode,
+    );
+  }
+
+  /** Produto a abrir no cadastro: código dividido entre variações abre o produto-pai. */
+  findForEditByBarcode(barcode: string): Row | undefined {
+    const rows = this.raw('SELECT id, parent_product_id FROM products WHERE barcode = ? AND deleted_at IS NULL', barcode);
+    if (!rows.length) return this.findByBarcode(barcode);
+    const first = rows[0] as unknown as { id: number; parent_product_id: number | null };
+    return this.findDetailed(rows.length > 1 ? (first.parent_product_id ?? first.id) : first.id);
   }
 
   findVariants(parentId: number): Row[] {
