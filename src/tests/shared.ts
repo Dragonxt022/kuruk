@@ -1,6 +1,7 @@
 /** Testes unitários do Shared (Fase 2 — funções puras). */
 import { toCents, fromCents, formatBRL, sumCents } from '../shared/money';
 import { validateCPF, validateCNPJ, validateDocument, formatCPF, formatCNPJ } from '../shared/documents';
+import { validateBarcode, isAcceptableProductBarcode, isValidGtin } from '../shared/barcode';
 
 let failures = 0;
 function check(label: string, ok: boolean) {
@@ -41,6 +42,12 @@ check('validateDocument detecta CNPJ', validateDocument('11222333000181'));
 check('validateDocument tamanho errado', !validateDocument('123'));
 check('formatCPF', formatCPF('52998224725') === '529.982.247-25');
 check('formatCNPJ', formatCNPJ('11222333000181') === '11.222.333/0001-81');
+
+// barcode
+check('cadastro aceita código interno de 8 dígitos', isAcceptableProductBarcode('61430135') && !validateBarcode('61430135'));
+check('cadastro recusa EAN-13 digitado errado', !isAcceptableProductBarcode('7891000315508'));
+check('nota fiscal: código interno não é GTIN', !isValidGtin('61430135') && !isValidGtin('ABC'));
+check('nota fiscal: EAN-13, EAN-8, UPC e GTIN-14 válidos', ['4006381333931', '96385074', '036000291452', '10012345678902'].every(isValidGtin));
 
 console.log(failures === 0 ? '\nShared: TODOS OS TESTES PASSARAM' : `\n${failures} falha(s)`);
 process.exit(failures === 0 ? 0 : 1);

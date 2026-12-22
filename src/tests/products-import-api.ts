@@ -169,6 +169,13 @@ async function main(): Promise<void> {
       bcBody.rows?.[0]?.status === 'erro' && JSON.stringify(bcBody.rows[0].errors).includes('dígito'),
       JSON.stringify(bcBody.rows?.[0]?.errors));
 
+    // 8 dígitos sem verificador válido = código interno de outro sistema: passa.
+    const saldoDe = (sku: string) => (db.prepare('SELECT stock_qty q FROM products WHERE sku = ? AND deleted_at IS NULL').get(sku) as { q: number }).q;
+    const bc8 = await commit(`${H}\r\nINT-8;61430135;Codigo Interno;;Bebidas;un;1,00;0;0;7\r\n`);
+    check('código interno de 8 dígitos é importado', bc8.status < 300 && saldoDe('INT-8') === 7, String(bc8.status));
+    const re8 = await commit(`${H}\r\nINT-8;61430135;Codigo Interno;;Bebidas;un;2,00;0;0;50\r\n`);
+    check('reimportar com estoque inicial atualiza e mantém o saldo', re8.status < 300 && saldoDe('INT-8') === 7, String(re8.status));
+
     // Código livre (não-EAN) passa: validateBarcode só checa dígito em 8/12/13 dígitos,
     // porque nem todo código de fornecedor é EAN/UPC. O import segue a mesma regra.
     const bcFree = await preview(`${H}\r\nX-10;ABC-123-XYZ;Livre;;Bebidas;un;1,00;0;0;\r\n`);

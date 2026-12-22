@@ -990,6 +990,11 @@
               </template>
             </ul>
           </div>
+          <div class="import-alert info" x-show="importReport.rows.some(r => r.warnings.length)">
+            <strong x-text="importReport.rows.filter(r => r.warnings.length).length"></strong>
+            produto(s) já cadastrado(s) com estoque inicial na planilha: o valor será ignorado e o saldo atual, mantido.
+            Linha(s) <span x-text="importReport.rows.filter(r => r.warnings.length).map(r => r.line).join(', ')"></span>.
+          </div>
           <div class="import-alert info" x-show="importReport.newCategories.length">
             Vai criar <strong x-text="importReport.newCategories.length"></strong> categoria(s):
             <span x-text="importReport.newCategories.join(', ')"></span>
@@ -1906,14 +1911,13 @@
           if (m.includes('não encontrado')) return 'Vale o SKU, o uuid ou o nome exato do produto — inclusive de outra linha deste mesmo arquivo. Confira a grafia.';
           if (m.includes('produtos com esse nome')) return 'Preencha a coluna sku no produto referenciado e use esse SKU aqui.';
           if (m.includes('não é um produto variante')) return 'A linha do produto pai precisa ter tipo "variante" e a coluna produto_pai vazia.';
-          if (m.includes('código de barras inválido')) return 'Confira o dígito verificador (EAN-8/EAN-13). Sem código, deixe a coluna em branco.';
+          if (m.includes('código de barras inválido')) return 'Confira os números na embalagem (EAN-13/UPC). Sem código, deixe a coluna em branco.';
           if (m.includes('repetido')) return 'Duas linhas com a mesma chave. Apague a duplicata ou diferencie o valor.';
           if (m.includes('conflito')) return 'As colunas de identificação apontam para produtos diferentes. Deixe preenchida só a chave certa.';
           if (m.includes('valor inválido') || m.includes('preço')) return 'Use vírgula como decimal: 18,90. Sem texto e sem símbolo além de R$.';
           if (m.includes('ncm')) return 'NCM tem 8 dígitos, sem ponto (ex.: 09011110).';
           if (m.includes('cest')) return 'CEST tem 7 dígitos.';
           if (m.includes('origem')) return 'Origem é um número de 0 a 8 (0 = nacional).';
-          if (m.includes('estoque inicial só vale')) return 'Deixe estoque_inicial em branco: em produto que já existe o saldo muda por movimentação de estoque.';
           if (m.includes('tipo inválido')) return 'Escreva o tipo em minúsculas, exatamente como na mensagem.';
           if (m.includes('kit dentro de kit')) return 'Troque o componente por produtos simples.';
           if (m.includes('desligados')) return 'Ligue o recurso em Configurações › Recursos e importe de novo.';

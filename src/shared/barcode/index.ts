@@ -53,6 +53,22 @@ export function validateBarcode(code: string): boolean {
   return validateEAN8(d);
 }
 
+/**
+ * Regra do CADASTRO de produto (formulário e planilha). Igual a validateBarcode, mas
+ * aceita qualquer código de 8 dígitos: é o tamanho típico do código interno gerado por
+ * outros sistemas, e não dá para distingui-lo de um EAN-8 digitado errado. Em 12/13
+ * dígitos o verificador continua valendo, porque ali quase sempre é erro de digitação.
+ */
+export function isAcceptableProductBarcode(code: string): boolean {
+  return /^\d{8}$/.test(code.trim()) || validateBarcode(code);
+}
+
+/** GTIN de verdade (8/12/13/14 dígitos com verificador correto) — o que a SEFAZ aceita. */
+export function isValidGtin(code: string): boolean {
+  if (!/^(\d{8}|\d{12,14})$/.test(code)) return false;
+  return eanCheckDigit(code.slice(0, -1)) === code.slice(-1);
+}
+
 /** Prefixo reservado GS1 de "circulação restrita/uso interno" (faixa 20-29). */
 export const INTERNAL_BARCODE_PREFIX = '2';
 

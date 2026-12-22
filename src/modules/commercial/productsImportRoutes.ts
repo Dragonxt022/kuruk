@@ -29,7 +29,7 @@ import { hasCapability } from '../../core/capabilities/service';
 import { audit } from '../../core/audit/service';
 import { scheduleMenuPublish } from '../../core/menu/publisher';
 import { assertAuth } from '../../shared/auth';
-import { validateBarcode } from '../../shared/barcode';
+import { isAcceptableProductBarcode } from '../../shared/barcode';
 import { moveStockRaw } from './stock';
 import { typeControlsStock } from './productTypes';
 import { stockControlEnabled } from '../../core/config/stockControl';
@@ -148,7 +148,7 @@ function pendingSkusFrom(productsCsv: string | undefined): string[] {
     csv: productsCsv,
     existing: loadExisting(),
     existingCategories: loadCategories(),
-    validateBarcode,
+    validateBarcode: isAcceptableProductBarcode,
     capabilities: readCapabilities(),
   });
   if (!p.ok) return [];
@@ -261,7 +261,7 @@ router.post('/products/import/preview', requirePermission('commercial.products.c
     csv: parsed.csv,
     existing: loadExisting(),
     existingCategories: loadCategories(),
-    validateBarcode,
+    validateBarcode: isAcceptableProductBarcode,
     capabilities: readCapabilities(),
   });
   if (!result.ok) {
@@ -292,7 +292,7 @@ router.post('/products/import/commit', requirePermission('commercial.products.cr
     csv: parsed.csv,
     existing: loadExisting(),
     existingCategories: loadCategories(),
-    validateBarcode,
+    validateBarcode: isAcceptableProductBarcode,
     capabilities: readCapabilities(),
   });
   if (!result.ok) {

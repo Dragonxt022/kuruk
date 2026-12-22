@@ -13,6 +13,7 @@
 import crypto from 'node:crypto';
 import type { EmpresaFiscal } from './config';
 import type { SigningMaterial } from './certificate';
+import { isValidGtin } from '../../../shared/barcode';
 
 export const NFE_NS = 'http://www.portalfiscal.inf.br/nfe';
 export const DSIG_NS = 'http://www.w3.org/2000/09/xmldsig#';
@@ -219,10 +220,13 @@ export interface NfceBuildInput {
   saleId: number;
 }
 
-/** GTIN só entra quando tem um dos tamanhos aceitos; qualquer outra coisa vira SEM GTIN. */
+/**
+ * GTIN só entra com tamanho aceito e dígito verificador correto. Código interno da loja
+ * vira SEM GTIN: a SEFAZ rejeita a nota com GTIN inválido.
+ */
 function gtinOrSem(value: unknown): string {
   const digits = onlyDigits(value);
-  return [8, 12, 13, 14].includes(digits.length) ? digits : 'SEM GTIN';
+  return isValidGtin(digits) ? digits : 'SEM GTIN';
 }
 
 function fiscalUnit(item: NfceItemInput): string {

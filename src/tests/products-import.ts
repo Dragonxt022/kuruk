@@ -168,9 +168,10 @@ const base = (body: string) =>
     csv: 'sku;nome;estoque_inicial\r\nCAF-001;Café;50\r\n',
     existing, existingCategories: cats, validateBarcode: anyBarcode, capabilities: cap,
   });
-  check('estoque inicial em produto existente vira erro',
-    r.ok && r.report.rows[0].errors.some((e) => e.includes('estoque inicial só vale para produto novo')),
-    r.ok ? JSON.stringify(r.report.rows[0].errors) : '');
+  check('estoque inicial em produto existente é ignorado com aviso, sem travar',
+    r.ok && r.report.rows[0].status === 'atualizar' && r.report.rows[0].data.initialStock === null
+      && r.report.rows[0].warnings.some((w) => w.includes('ignorado')),
+    r.ok ? JSON.stringify(r.report.rows[0]) : '');
 }
 {
   // Numeração precisa bater com o Excel mesmo com linha em branco no meio.

@@ -1,8 +1,9 @@
-/** Validação de código de barras (Kuruk) — cópia client-side de shared/barcode (sem bundler). */
+/** Validação de código de barras (Kuruk) — cópia client-side de isAcceptableProductBarcode, em shared/barcode (sem bundler). */
 window.validateBarcodeClient = function (code) {
   const raw = String(code || '').trim();
   const digits = raw.replace(/\D/g, '');
-  const looksLikeEanUpc = /^\d{8}$|^\d{12}$|^\d{13}$/.test(raw);
+  // 8 dígitos passa sempre: costuma ser código interno de outro sistema, não EAN-8.
+  const looksLikeEanUpc = /^\d{12}$|^\d{13}$/.test(raw);
   if (!looksLikeEanUpc) return true;
 
   function checkDigit(payload) {
@@ -15,6 +16,5 @@ window.validateBarcodeClient = function (code) {
   }
 
   if (digits.length === 13) return checkDigit(digits.slice(0, 12)) === digits[12];
-  if (digits.length === 12) return checkDigit('0' + digits.slice(0, 11)) === digits[11];
-  return checkDigit(digits.slice(0, 7)) === digits[7]; // EAN-8
+  return checkDigit('0' + digits.slice(0, 11)) === digits[11];
 };

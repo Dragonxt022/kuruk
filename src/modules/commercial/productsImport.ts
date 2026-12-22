@@ -97,6 +97,8 @@ export interface ParsedRow {
   line: number;
   status: RowStatus;
   errors: string[];
+  /** Avisos que não impedem a importação (ex.: valor da planilha que será ignorado). */
+  warnings: string[];
   matchedId: number | null;
   matchedBy: 'uuid' | 'codigo_barras' | 'sku' | null;
   data: {
@@ -447,6 +449,7 @@ export function buildPreview(input: BuildPreviewInput): { ok: true; report: Prev
     if (isBlankRow(raw)) continue; // pula, mas sem mexer no contador: `line` tem que bater com o Excel
     const line = r + 1; // 1 = cabeçalho; casa com o número de linha do Excel
     const errors: string[] = [];
+    const warnings: string[] = [];
 
     const name = cell(raw, 'nome');
     if (!name) errors.push('nome é obrigatório');
@@ -547,14 +550,21 @@ export function buildPreview(input: BuildPreviewInput): { ok: true; report: Prev
       newCategories.set(normCat(categoryName), categoryName);
     }
 
-    if (matchedId && initialStock.ok && initialStock.value != null && initialStock.value > 0) {
-      errors.push('estoque inicial só vale para produto novo — use uma entrada de estoque para ajustar o saldo');
+    // Produto que já existe: o saldo é das movimentações. O valor da planilha é
+    // descartado com aviso, sem travar o arquivo inteiro por causa dele.
+    let initialStockValue = initialStock.ok ? initialStock.value : null;
+    if (matchedId && initialStockValue != null) {
+      if (initialStockValue > 0) {
+        warnings.push('produto já cadastrado: o estoque inicial será ignorado e o saldo atual, mantido');
+      }
+      initialStockValue = null;
     }
 
     rows.push({
       line,
       status: 'novo', // consolidado na passada B (as referências podem acrescentar erro)
       errors,
+      warnings,
       matchedId,
       matchedBy,
       data: {
@@ -568,7 +578,7 @@ export function buildPreview(input: BuildPreviewInput): { ok: true; report: Prev
         priceCents: price.ok ? price.cents : 0,
         costCents: cost.ok ? cost.cents : 0,
         minStock: minStock.ok ? (minStock.value ?? 0) : 0,
-        initialStock: initialStock.ok ? initialStock.value : null,
+        initialStock: initialStockValue,
         ncm: ncmRaw || null,
         cest: cestRaw || null,
         csosn: cell(raw, 'csosn').trim() || null,

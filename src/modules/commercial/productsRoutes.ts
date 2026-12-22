@@ -6,7 +6,7 @@ import { requirePermission, requireAnyPermission } from '../../core/permissions/
 import { requireCapability } from '../../core/capabilities/middleware';
 import { hasCapability } from '../../core/capabilities/service';
 import { audit } from '../../core/audit/service';
-import { validateBarcode, generateInternalBarcode } from '../../shared/barcode';
+import { isAcceptableProductBarcode, generateInternalBarcode } from '../../shared/barcode';
 import { assertAuth } from '../../shared/auth';
 import { validateBody } from '../../shared/validateBody';
 import { createProductSchema, updateProductSchema } from '../../shared/schemas';
@@ -594,7 +594,7 @@ router.post('/products', requirePermission('commercial.products.create'), valida
     res.status(403).json({ error: 'Permissão negada: commercial.products.price (definir preço).' });
     return;
   }
-  if (b.barcode && !validateBarcode(String(b.barcode))) {
+  if (b.barcode && !isAcceptableProductBarcode(String(b.barcode))) {
     res.status(400).json({ error: 'Código de barras inválido (dígito verificador não confere).' });
     return;
   }
@@ -775,7 +775,7 @@ router.put('/products/:id', requirePermission('commercial.products.edit'), valid
   // produto legado (importado antes desta validação) com código inválido continua
   // editável — senão o lojista não consegue nem corrigir o cadastro pelo formulário.
   const beforeBarcode = String((before as unknown as { barcode?: string | null }).barcode ?? '');
-  if (b.barcode && String(b.barcode) !== beforeBarcode && !validateBarcode(String(b.barcode))) {
+  if (b.barcode && String(b.barcode) !== beforeBarcode && !isAcceptableProductBarcode(String(b.barcode))) {
     res.status(400).json({ error: 'Código de barras inválido (dígito verificador não confere).' });
     return;
   }
