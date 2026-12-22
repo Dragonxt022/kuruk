@@ -1,5 +1,6 @@
 // Sanity check: renderiza maisdelivery-settings.ejs nas duas variantes (configured true/false).
 import ejs from 'ejs';
+import os from 'node:os';
 import path from 'node:path';
 
 const moduleViews = path.resolve('src/modules/maisdelivery/views');
@@ -47,7 +48,7 @@ async function render(label: string, configured: boolean): Promise<void> {
   const failed = Object.entries(checks).filter(([, v]) => !v);
   if (failed.length) {
     const { writeFileSync } = await import('node:fs');
-    writeFileSync('C:/Users/Administrador/AppData/Local/Temp/opencode/render-md-fail.html', html);
+    writeFileSync(path.join(os.tmpdir(), 'render-md-fail.html'), html);
     throw new Error(`${label}: faltou ${failed.map(([k]) => k).join(', ')}`);
   }
   console.log(`✓ ${label} (${(html.length / 1024).toFixed(1)} KB)`);
@@ -65,11 +66,9 @@ async function main(): Promise<void> {
     { ...draft, configured: false },
     { views: [moduleViews, globalViews], root: moduleViews, async: false, cache: false },
   );
-  writeFileSync(
-    'C:/Users/Administrador/AppData/Local/Temp/opencode/render-md.html',
-    htmlDump,
-  );
-  console.log('HTML de diagnóstico salvo em C:/Users/Administrador/AppData/Local/Temp/opencode/render-md.html');
+  const dumpPath = path.join(os.tmpdir(), 'render-md.html');
+  writeFileSync(dumpPath, htmlDump);
+  console.log(`HTML de diagnóstico salvo em ${dumpPath}`);
 }
 
 main().catch((error: unknown) => {

@@ -67,7 +67,7 @@ async function main(): Promise<void> {
     });
     await call('POST', '/api/foodservice/kitchen-routing', { productId: produto.id, station: 'Cozinha' });
     const mesaA = await call<{ id: number }>('POST', '/api/comandas/tables', { label: 'Mesa A' });
-    const mesaB = await call<{ id: number }>('POST', '/api/comandas/tables', { label: 'Mesa B' });
+    await call('POST', '/api/comandas/tables', { label: 'Mesa B' });
     const mesaC = await call<{ id: number }>('POST', '/api/comandas/tables', { label: 'Mesa C' });
 
     browser = await openBrowser();

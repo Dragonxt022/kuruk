@@ -1,5 +1,6 @@
 // Sanity check: renderiza maisdelivery-orders.ejs nas variantes (sandbox on/off, com/sem gestão).
 import ejs from 'ejs';
+import os from 'node:os';
 import path from 'node:path';
 
 const moduleViews = path.resolve('src/modules/maisdelivery/views');
@@ -23,7 +24,7 @@ async function render(label: string, variants: Record<string, unknown>, checks: 
   const failed = Object.entries(checks).filter(([, check]) => !check(html));
   if (failed.length) {
     const { writeFileSync } = await import('node:fs');
-    writeFileSync('C:/Users/Administrador/AppData/Local/Temp/opencode/render-md-orders-fail.html', html);
+    writeFileSync(path.join(os.tmpdir(), 'render-md-orders-fail.html'), html);
     throw new Error(`${label}: faltou ${failed.map(([k]) => k).join(', ')}`);
   }
   console.log(`✓ ${label} (${(html.length / 1024).toFixed(1)} KB)`);

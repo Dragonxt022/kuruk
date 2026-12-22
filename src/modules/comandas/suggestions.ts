@@ -22,7 +22,6 @@ const MIN_CONFIDENCE = 0.05;
 const HALF_LIFE_DAYS = 60;
 
 export type Period = 'manha' | 'almoco' | 'tarde' | 'noite';
-const PERIODS: Period[] = ['manha', 'almoco', 'tarde', 'noite'];
 
 export function periodOfHour(hour: number): Period {
   if (hour < 11) return 'manha';

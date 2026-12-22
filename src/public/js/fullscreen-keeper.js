@@ -21,8 +21,8 @@
   var banner = null;
   var armed = false;
 
-  function readPref() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  function savePref(on) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} }
+  function readPref() { try { return localStorage.getItem(KEY) === '1'; } catch (_e) { return false; } }
+  function savePref(on) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_e) {} }
   var enabled = readPref();
 
   function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -33,7 +33,7 @@
         ? root.requestFullscreen({ navigationUI: 'hide' })
         : root.webkitRequestFullscreen();
       if (p && p.catch) p.catch(function () { /* sem gesto válido: o próximo toque tenta de novo */ });
-    } catch (e) {}
+    } catch (_e) {}
   }
 
   function onGesture(ev) {

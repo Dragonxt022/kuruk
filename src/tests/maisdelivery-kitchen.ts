@@ -216,7 +216,15 @@ async function main(): Promise<void> {
       })).status === 200,
     );
 
-    saveMaisDeliveryConfig({ empresaIntegrada: 123, restaurante: 456, marketplace: null, sandbox: true });
+    // Sem nuvem no teste, o cliente usa o cofre local: valores fictícios, a API é simulada.
+    saveMaisDeliveryConfig({
+      empresaIntegrada: 123,
+      restaurante: 456,
+      marketplace: null,
+      sandbox: true,
+      accessToken: 'token-de-teste',
+      basicAuth: 'basic-de-teste',
+    });
 
     mockApi(marketplaceHandler);
 

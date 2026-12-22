@@ -42,9 +42,7 @@ function main(): void {
   const refri = prod('Refrigerante lata', bebidas);
   const agua = prod('Água', bebidas);
 
-  let comandaN = 0;
   const comanda = (productIds: number[], opts: { hour?: number; cancelada?: boolean } = {}): void => {
-    comandaN++;
     const cid = Number(
       db.prepare("INSERT INTO comandas (status, uuid) VALUES (?, ?)")
         .run(opts.cancelada ? 'cancelada' : 'fechada', randomUUID()).lastInsertRowid,

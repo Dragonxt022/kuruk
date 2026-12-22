@@ -8,6 +8,13 @@ import { Reporter, setupServer, openBrowser, newPage, loginUi, loginApi, api, sn
 const PORT = Number(process.env.KURUK_PORT ?? 3616);
 const SHOTS = snapDir('e2e-pdv-peso');
 
+interface CartLine { productId: number; qty: number }
+interface PdvData {
+  cart: CartLine[];
+  add(product: { id: number; name: string; price_cents: number; unit: string }, qty: number): Promise<void>;
+}
+type AlpineWindow = Window & { Alpine: { $data(el: Element | null): PdvData } };
+
 async function main(): Promise<void> {
   const reporter = new Reporter('PDV — itens por peso em linhas separadas');
   let server: E2EServer | undefined;
@@ -32,12 +39,11 @@ async function main(): Promise<void> {
     await page.waitForSelector('[x-data="pdvPage()"]', { state: 'attached' });
 
     const linhas = () => page.evaluate(() => {
-      const el = document.querySelector('[x-data="pdvPage()"]') as HTMLElement & { _x_dataStack?: any[] };
-      const d = (window as any).Alpine.$data(el);
-      return d.cart.map((i: any) => ({ id: i.productId, qty: i.qty }));
+      const d = (window as unknown as AlpineWindow).Alpine.$data(document.querySelector('[x-data="pdvPage()"]'));
+      return d.cart.map((i) => ({ id: i.productId, qty: i.qty }));
     });
     const add = (id: number, name: string, unit: string, qty: number) => page.evaluate(async ([id, name, unit, qty]) => {
-      const d = (window as any).Alpine.$data(document.querySelector('[x-data="pdvPage()"]'));
+      const d = (window as unknown as AlpineWindow).Alpine.$data(document.querySelector('[x-data="pdvPage()"]'));
       await d.add({ id, name, price_cents: 6500, unit }, qty);
     }, [id, name, unit, qty] as const);
 
@@ -51,7 +57,7 @@ async function main(): Promise<void> {
     await add(agua.id, 'Água 500ml', 'un', 1);
     const todas = await linhas();
     reporter.check('item por unidade continua somando (1 linha, qty 2)',
-      todas.filter((l: any) => l.id === agua.id).length === 1 && todas.find((l: any) => l.id === agua.id)?.qty === 2, JSON.stringify(todas));
+      todas.filter((l) => l.id === agua.id).length === 1 && todas.find((l) => l.id === agua.id)?.qty === 2, JSON.stringify(todas));
     await snap(page, SHOTS, 'carrinho');
   } catch (e) {
     reporter.check('execução sem exceção', false, e instanceof Error ? e.message : String(e));
