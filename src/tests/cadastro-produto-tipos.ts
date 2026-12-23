@@ -79,6 +79,7 @@ function carregarLogicaDaTela() {
     form: {},
     typeCfg(t) { return (this.typeConfigs || []).find((x) => x.key === t); },
     typeControlsStock(t) { const c = this.typeCfg(t); return !c || c.controls_stock === 1; },
+    ${pega('formControlsStock')}
     ${pega('setProductType')}
     ${pega('numField')}
   })`;

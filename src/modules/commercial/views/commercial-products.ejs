@@ -2296,7 +2296,15 @@
         typeActive(t) { const c = this.typeCfg(t); return !c || c.active === 1; },
         typeControlsStock(t) { const c = this.typeCfg(t); return !c || c.controls_stock === 1; },
         /** Motivo exibido quando o tipo não tem saldo próprio (vem da configuração). */
-        get stockLocked() { return !this.typeControlsStock(this.form.productType); },
+        get stockLocked() { return !this.formControlsStock(this.form.productType); },
+        /**
+         * Como typeControlsStock, mas para o produto aberto: pai e filha de variação têm o
+         * mesmo tipo, e só o pai não tem saldo. Sem esta distinção, salvar o preço da filha
+         * ("Camisa - M") desligava o estoque dela.
+         */
+        formControlsStock(t) {
+          return (t === 'variante' && !!this.form.parentProductId) || this.typeControlsStock(t);
+        },
         get stockLockedReason() {
           const c = this.typeCfg(this.form.productType);
           return this.stockLocked ? (c?.description ?? 'Este tipo de produto não controla estoque.') : '';
@@ -2310,11 +2318,11 @@
         setProductType(t) {
           const prev = this.form.productType;
           this.form.productType = t;
-          if (!this.typeControlsStock(t)) {
+          if (!this.formControlsStock(t)) {
             // Tipo sem saldo próprio: o estoque digitado antes não vale mais. Limpar aqui
             // evita mandar uma quantidade que o tipo novo não usa (a pessoa ficava presa:
             // tinha que voltar para "Simples" e apagar o número para conseguir salvar).
-            if (this.typeControlsStock(prev)) this.form.stockOffByType = !this.form.noStockControl;
+            if (this.formControlsStock(prev)) this.form.stockOffByType = !this.form.noStockControl;
             this.form.noStockControl = true;
             this.form.initialStock = '';
             this.form.controlaLote = false;
@@ -2403,6 +2411,7 @@
             purchase_unit: p.purchase_unit ?? null, purchase_unit_qty: p.purchase_unit_qty ?? null, barcodes: [],
             price: (p.price_cents / 100).toFixed(2).replace('.', ','), cost: (p.cost_cents / 100).toFixed(2).replace('.', ','),
             minStock: p.min_stock, productType: p.product_type ?? 'fisico', noStockControl: !p.track_stock,
+            parentProductId: p.parent_product_id ?? null,
             controlaLote: !!p.controla_lote,
             stockQty: p.stock_qty, description: p.description ?? '',
             // Dados fiscais (aba Avançado). Vêm da listagem — PRODUCT_COLS já os expõe.
@@ -2412,7 +2421,7 @@
           // Produto antigo pode ter sido gravado como serviço COM controle de estoque (o
           // tipo não existia no formulário). Normalizar na abertura evita a chave aparecer
           // desligada e travada ao mesmo tempo — e salvar já acerta o dado.
-          if (!this.typeControlsStock(this.form.productType)) this.form.noStockControl = true;
+          if (!this.formControlsStock(this.form.productType)) this.form.noStockControl = true;
           this.dlgError = ''; this.barcodeHint = this.checkBarcode(this.form.barcode); this.resetImageState();
           this.form.imageUrl = p.image_url ?? null;
           this.selectedCategoryImage = p.category_image_url ?? '';
