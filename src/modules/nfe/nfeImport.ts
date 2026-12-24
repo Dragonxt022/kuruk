@@ -189,6 +189,7 @@ function serializeProduct(p: CatalogProduct): SerializedProduct {
 }
 
 function loadCatalogRows(): CatalogProduct[] {
+  // Variação entra (é ela que tem estoque e código); o variante mestre fica fora, só agrupa.
   // Alias explícito: `raw()` devolve o nome da coluna como veio do SQLite, mas
   // CatalogProduct (e o preview da importação) usa camelCase. Sem o alias,
   // costCents/purchaseUnit ficavam undefined e a conversão já cadastrada do
@@ -202,7 +203,7 @@ function loadCatalogRows(): CatalogProduct[] {
        FROM products
       WHERE deleted_at IS NULL
         AND product_type != 'complemento'
-        AND product_type != 'variante'
+        AND NOT (product_type = 'variante' AND parent_product_id IS NULL)
       ORDER BY name`,
   ) as unknown as CatalogProduct[];
 }

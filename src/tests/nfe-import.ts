@@ -453,6 +453,40 @@ async function main(): Promise<void> {
     check('download do XML vem como anexo',
       (xmlR.headers.get('content-disposition') ?? '').includes(editKey), xmlR.headers.get('content-disposition') ?? '');
 
+    // ── Variações: casam pelo código de barras; o variante mestre fica de fora ──
+    const insVar = db.prepare(
+      `INSERT INTO products (name, barcode, unit, price_cents, cost_cents, track_stock, active, product_type, parent_product_id, uuid)
+       VALUES (?, ?, 'UN', 1000, 0, ?, 1, 'variante', ?, ?)`,
+    );
+    const masterId = Number(insVar.run('Camisa', null, 0, null, randomUUID()).lastInsertRowid);
+    const varP = Number(insVar.run('Camisa P', '7891000315507', 1, masterId, randomUUID()).lastInsertRowid);
+    type VarPreview = { items: { kind: string; flags: string[]; product: { id: number } | null; candidates: { id: number }[] }[] };
+    const varPreview = async (): Promise<VarPreview> => unwrap<VarPreview>(await api('/api/nfe/preview', {
+      method: 'POST', body: JSON.stringify({ xml: nfeXml(makeAccessKey(), '7891000315507') }) }, cookie));
+
+    const one = (await varPreview()).items[0];
+    check('variação identificada pelo código de barras', one.kind === 'matched' && one.product?.id === varP, `kind=${one.kind}`);
+    const search = await unwrap<{ id: number }[]>(await api('/api/nfe/products?q=Camisa', {}, cookie));
+    check('busca manual acha a variação e não o mestre',
+      search.some((p) => p.id === varP) && !search.some((p) => p.id === masterId));
+
+    const varCommit = await api('/api/nfe/commit', { method: 'POST', body: JSON.stringify({
+      xml: nfeXml(makeAccessKey(), '7891000315507'),
+      decisions: [
+        { line: 1, action: 'link', productId: varP, qty: 7, unitCostCents: 500 },
+        { line: 2, action: 'ignore', qty: 1, unitCostCents: 800 },
+      ],
+    }) }, cookie);
+    const varStock = db.prepare('SELECT stock_qty FROM products WHERE id = ?').get(varP) as { stock_qty: number };
+    check('compra entra no estoque da variação', varCommit.status === 200 && varStock.stock_qty === 7, `status=${varCommit.status} saldo=${varStock.stock_qty}`);
+
+    const varM = Number(insVar.run('Camisa M', '7891000315507', 1, masterId, randomUUID()).lastInsertRowid);
+    const two = (await varPreview()).items[0];
+    check('código dividido entre variações pede escolha',
+      two.kind === 'possible' && two.product === null && two.flags.includes('ean_shared')
+        && two.candidates.map((c) => c.id).sort().join() === [varP, varM].sort().join(),
+      `kind=${two.kind} flags=${JSON.stringify(two.flags)}`);
+
     // ── Capability desligada bloqueia a API de novo ──
     check('desliga capability nfe.import',
       (await api('/api/core/capabilities/nfe.import', { method: 'PUT', body: JSON.stringify({ enabled: false }) }, cookie)).status === 200);

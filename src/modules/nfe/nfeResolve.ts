@@ -60,6 +60,7 @@ export type NfeLineKind = 'new' | 'matched' | 'possible' | 'invalid';
 
 export type NfeLineFlag =
   | 'ean_conflict'
+  | 'ean_shared'
   | 'ean_invalid'
   | 'name_conflict'
   | 'supplier_code_conflict'
@@ -192,7 +193,7 @@ export function resolveItem(item: NfeDetItem, cat: NfeCatalog): NfeLineResolutio
       reason: 'ean',
       product: null,
       candidates: singleEan,
-      flags: ['ean_conflict'],
+      flags: ['ean_shared'],
     };
   }
 
@@ -277,6 +278,7 @@ function computeFlags(item: NfeDetItem, product: CatalogProduct, base: NfeLineFl
 /** Labels PT-BR das flags para a tela de conferência. */
 export const FLAG_LABELS: Record<NfeLineFlag, string> = {
   ean_conflict: 'EAN diferente do cadastrado',
+  ean_shared: 'Mais de um produto com este código de barras',
   ean_invalid: 'EAN da nota com dígito verificador inválido',
   name_conflict: 'Mais de um produto com este nome',
   supplier_code_conflict: 'Código do fornecedor ambíguo',

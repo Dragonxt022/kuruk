@@ -52,7 +52,7 @@ export const nfeController = {
          FROM products
         WHERE deleted_at IS NULL
           AND product_type != 'complemento'
-          AND product_type != 'variante'
+          AND NOT (product_type = 'variante' AND parent_product_id IS NULL)
           AND (name LIKE ? OR barcode = ? OR sku = ?
                OR EXISTS (SELECT 1 FROM product_barcodes pb
                            WHERE pb.product_id = products.id AND pb.barcode = ? AND pb.deleted_at IS NULL))

@@ -638,7 +638,7 @@
           let action = it.kind === 'new' ? 'create' : it.kind === 'invalid' ? 'ignore' : 'link';
           let productId = null;
           if (it.kind === 'matched' && it.product) { action = 'link'; productId = it.product.id; }
-          else if (it.kind === 'possible') { action = it.product ? 'link' : (it.candidates.length ? 'link' : 'create'); productId = (it.product || it.candidates[0])?.id ?? null; }
+          else if (it.kind === 'possible') { action = it.product ? 'link' : (it.candidates.length ? 'link' : 'create'); productId = it.flags.includes('ean_shared') ? null : (it.product || it.candidates[0])?.id ?? null; }
           const selected = it.candidates.find((c) => c.id === productId) || (it.product && it.product.id === productId ? it.product : null);
           const productName = selected ? selected.name : '';
           return {
@@ -737,7 +737,7 @@
           if (!row.priceTouched) row.price = row.suggestedPrice;
         },
         flagLabel(f) {
-          return { ean_conflict: 'EAN diferente do cadastrado', ean_invalid: 'EAN da nota com dígito verificador inválido',
+          return { ean_conflict: 'EAN diferente do cadastrado', ean_shared: 'Mais de um produto com este código de barras', ean_invalid: 'EAN da nota com dígito verificador inválido',
                    name_conflict: 'Mais de um produto com este nome',
                    supplier_code_conflict: 'Código do fornecedor ambíguo', unit_conflict: 'Unidade diferente',
                    ncm_conflict: 'NCM diferente do cadastrado', price_changed: 'Custo diferente do cadastrado' }[f] || f;
@@ -777,7 +777,7 @@
         setAction(row, action) {
           row.action = action;
           if (action !== 'link') return;
-          if (row.productId) return;
+          if (row.productId || row.flags.includes('ean_shared')) return;
           const first = (row.candidates && row.candidates[0]);
           if (first) this.applyProductToRow(row, first);
         },
