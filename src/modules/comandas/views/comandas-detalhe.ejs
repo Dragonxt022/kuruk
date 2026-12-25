@@ -411,7 +411,7 @@
       <h1>Quantidade</h1>
       <p class="muted" style="margin:-.25rem 0 .5rem" x-text="qtyDlg.name"></p>
       <div class="qty-dlg-display" :class="{ 'has-error': !!qtyDlg.error }">
-        <span x-text="qtyDlg.raw || '0'"></span>
+        <span x-text="qtyDlg.raw || '0'" :class="{ 'qty-dlg-selected': qtyDlg.fresh }"></span>
         <span class="qty-dlg-unit" x-text="qtyDlg.unit || 'un'"></span>
       </div>
       <p class="muted text-xs qty-dlg-hint"
@@ -1302,7 +1302,7 @@
         browseView: 'list',
         pendingQty: 1,
         pendingQtyRaw: '1',
-        qtyDlg: { item: null, product: null, name: '', unit: 'un', fractional: false, raw: '', error: '', saving: false },
+        qtyDlg: { item: null, product: null, name: '', unit: 'un', fractional: false, raw: '', fresh: false, error: '', saving: false },
         complementDlg: { product:null, groups:[], selections:{}, mainNotes:'', errors:{} },
 
         // Barra flutuante: abre com texto e, passados ~2 s, encolhe para só o ícone (tablet/desktop).
@@ -1716,10 +1716,10 @@
           this.qtyDlg.name = item.product_name;
           this.qtyDlg.unit = item.unit || 'un';
           this.qtyDlg.fractional = this.isFractionalUnit(item.unit);
-          // Abre zerado: o primeiro dígito digitado (teclado físico ou keypad) é o
-          // número inicial. Antes vinha preenchido com a quantidade atual, então
-          // digitar "2" virava "32" ou "3,002" conforme o valor anterior.
-          this.qtyDlg.raw = '';
+          // Vem com a quantidade atual, marcada: o primeiro dígito substitui o valor
+          // (senão digitar "2" sobre "3" viraria "32").
+          this.qtyDlg.raw = Number(item.qty) > 0 ? this.fmtQty(item.qty) : '';
+          this.qtyDlg.fresh = Number(item.qty) > 0;
           this.qtyDlg.error = '';
           this.qtyDlg.saving = false;
           this.$refs.qtyDlg.showModal();
@@ -1729,7 +1729,7 @@
         // convertido no salvar, aceitando zero à esquerda e vírgula/ponto.
         qtyKey(ch) {
           if (this.qtyDlg.saving) return;
-          let raw = this.qtyDlg.raw || '';
+          let raw = this.qtyDlg.fresh ? '' : this.qtyDlg.raw || '';
           if (ch === ',') {
             if (!this.qtyDlg.fractional || raw.includes(',') || raw.includes('.')) return;
             raw = (raw || '0') + ',';
@@ -1740,11 +1740,13 @@
             raw += ch;
           }
           this.qtyDlg.raw = raw;
+          this.qtyDlg.fresh = false;
           this.qtyDlg.error = '';
         },
         qtyBackspace() {
           if (this.qtyDlg.saving) return;
           this.qtyDlg.raw = (this.qtyDlg.raw || '').slice(0, -1);
+          this.qtyDlg.fresh = false;
           this.qtyDlg.error = '';
         },
         // Teclado físico: o modal foi feito para toque, mas no balcão com teclado
@@ -1782,6 +1784,7 @@
           if (!this.qtyDlg.fractional) next = Math.round(next);
           next = Math.max(this.qtyDlg.fractional ? 0.001 : 1, Math.round(next * 1000) / 1000);
           this.qtyDlg.raw = this.fmtQty(next);
+          this.qtyDlg.fresh = false;
           this.qtyDlg.error = '';
         },
         async saveQtyDlg() {
@@ -1822,6 +1825,7 @@
           this.qtyDlg.unit = p.unit || 'un';
           this.qtyDlg.fractional = true;
           this.qtyDlg.raw = '';
+          this.qtyDlg.fresh = false;
           this.qtyDlg.error = '';
           this.qtyDlg.saving = false;
           this.$refs.qtyDlg.showModal();

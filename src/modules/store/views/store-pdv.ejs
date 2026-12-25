@@ -595,7 +595,7 @@
       <h1>Quantidade</h1>
       <p class="muted" style="margin:-.25rem 0 .5rem" x-text="qtyDlg.name"></p>
       <div class="qty-dlg-display" :class="{ 'has-error': !!qtyDlg.error }">
-        <span x-text="qtyDlg.raw || '0'"></span>
+        <span x-text="qtyDlg.raw || '0'" :class="{ 'qty-dlg-selected': qtyDlg.fresh }"></span>
         <span class="qty-dlg-unit" x-text="qtyDlg.unit || 'un'"></span>
       </div>
       <p class="muted text-xs qty-dlg-hint"
@@ -1441,7 +1441,7 @@
         cloudOnline: false,
         complementDlg: { product: null, groups: [], selections: {}, mainNotes: '', errors: {} },
         noteDlg: { idx: null, text: '' },
-        qtyDlg: { idx: null, name: '', unit: 'un', fractional: false, raw: '', error: '' },
+        qtyDlg: { idx: null, name: '', unit: 'un', fractional: false, raw: '', fresh: false, error: '' },
         // Ponte com o processo principal (só existe no Electron — ver preload.ts).
         hwScale: !!(window.kuruk && window.kuruk.hardware),
         quoteForm: { validUntil: '', notes: '', error: '', saving: false },
@@ -2548,13 +2548,16 @@
             name: item.name,
             unit: item.unit || 'un',
             fractional: this.isFractionalUnit(item.unit),
-            raw: '',
+            // Vem com a quantidade atual, marcada: o primeiro dígito substitui o valor
+            // (senão digitar "3" sobre "2" viraria "23").
+            raw: Number(item.qty) > 0 ? this.fmtQty(item.qty) : '',
+            fresh: Number(item.qty) > 0,
             error: '',
           };
           this.$refs.qtyDlg.showModal();
         },
         qtyKey(ch) {
-          let raw = this.qtyDlg.raw || '';
+          let raw = this.qtyDlg.fresh ? '' : this.qtyDlg.raw || '';
           if (ch === ',') {
             if (!this.qtyDlg.fractional || raw.includes(',') || raw.includes('.')) return;
             raw = (raw || '0') + ',';
@@ -2566,10 +2569,12 @@
             raw += ch;
           }
           this.qtyDlg.raw = raw;
+          this.qtyDlg.fresh = false;
           this.qtyDlg.error = '';
         },
         qtyBackspace() {
           this.qtyDlg.raw = (this.qtyDlg.raw || '').slice(0, -1);
+          this.qtyDlg.fresh = false;
           this.qtyDlg.error = '';
         },
         qtyStep(delta) {
@@ -2578,6 +2583,7 @@
           if (!this.qtyDlg.fractional) next = Math.round(next);
           next = Math.max(this.qtyDlg.fractional ? 0.001 : 1, Math.round(next * 1000) / 1000);
           this.qtyDlg.raw = this.fmtQty(next);
+          this.qtyDlg.fresh = false;
           this.qtyDlg.error = '';
         },
         /**
