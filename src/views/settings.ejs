@@ -1667,10 +1667,12 @@
     <% if (user.permissions.has('license.edit')) { %>
     <dialog x-ref="licenseDlg">
       <h1>Ativar / trocar licença</h1>
-      <label>Empresa (UUID)</label>
-      <input type="text" x-model="licenseForm.companyUuid" placeholder="uuid fornecido na ativação" />
       <label>Chave de licença</label>
       <input type="text" x-model="licenseForm.licenseKey" placeholder="chave fornecida na ativação" />
+      <details>
+        <summary class="muted">Informar UUID da empresa (só se o sistema pedir)</summary>
+        <input type="text" x-model="licenseForm.companyUuid" placeholder="UUID da empresa" />
+      </details>
       <div class="error" x-text="licenseError"></div>
       <div class="actions">
         <button class="btn secondary" @click="$refs.licenseDlg.close()">
@@ -2189,8 +2191,8 @@
         },
         <% if (user.permissions.has('license.edit')) { %>
         async saveLicense() {
-          if (!this.licenseForm.companyUuid || !this.licenseForm.licenseKey) {
-            this.licenseError = 'Preencha empresa e chave de licença.'; return;
+          if (!this.licenseForm.licenseKey) {
+            this.licenseError = 'Informe a chave de licença.'; return;
           }
           this.savingLicense = true; this.licenseError = '';
           const r = await fetch('/api/license', {

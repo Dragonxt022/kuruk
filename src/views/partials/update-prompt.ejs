@@ -3,7 +3,7 @@
 
   Aparece em qualquer tela do Kuruk (é incluído por partials/nav.ejs) assim que o
   electron-updater termina de baixar uma versão nova. "Atualizar agora" fecha, instala e
-  reabre; "Adiar por 15 minutos" esconde o cartão apenas por 15 minutos e ele volta
+  reabre; "Lembrar em 15 min" esconde o cartão apenas por 15 minutos e ele volta
   sozinho. Não existe "dispensar para sempre" — é o que mantém a loja em dia com as
   correções de segurança.
 
@@ -14,60 +14,43 @@
 %>
 <% if (user && user.permissions.has('settings.edit')) { %>
 <div x-data="kurukUpdatePrompt()" x-cloak>
+  <%# Baixando: só uma pílula com o andamento. Quem está vendendo não precisa fazer nada. %>
   <section class="update-prompt update-downloading" x-show="baixando" aria-live="polite"
-           aria-label="Baixando atualização do Kuruk">
-    <div class="update-prompt-head">
-      <span class="update-prompt-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-      </span>
-      <div class="update-prompt-title">
-        <strong>Baixando atualização do Kuruk</strong>
-        <p>Versão <span x-text="estado && estado.versaoDisponivel"></span> — pode continuar usando o sistema.</p>
-      </div>
-    </div>
-
+           aria-label="Baixando atualização do Kuruk" :title="progressoTexto()">
+    <span class="update-prompt-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+    </span>
+    <span>Baixando atualização</span>
+    <strong x-text="Math.round(progressoPct) + '%'"></strong>
     <div class="update-progress-bar" role="progressbar" :aria-valuenow="Math.round(progressoPct)"
          aria-valuemin="0" aria-valuemax="100">
       <div class="update-progress-fill" :style="'width:' + progressoPct + '%'"></div>
     </div>
-    <div class="update-progress-meta">
-      <span x-text="Math.round(progressoPct) + '%'"></span>
-      <span x-text="progressoTexto()"></span>
-    </div>
-    <p class="update-prompt-text update-prompt-text--small">
-      O download acontece em segundo plano. Quando terminar, você poderá escolher
-      <strong>Atualizar agora</strong> ou <strong>Adiar por 15 minutos</strong>.
-    </p>
   </section>
 
   <section class="update-prompt" x-show="visivel" role="alertdialog" aria-live="assertive"
            aria-label="Atualização obrigatória do Kuruk">
     <div class="update-prompt-head">
       <span class="update-prompt-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
         </svg>
       </span>
       <div class="update-prompt-title">
-        <strong>Atualização obrigatória do Kuruk</strong>
-        <p>Versão <span x-text="estado && estado.versaoDisponivel"></span> pronta para instalar.</p>
+        <strong>Atualização pronta</strong>
+        <p>Versão <span x-text="estado && estado.versaoDisponivel"></span>. Feche a venda aberta antes.</p>
       </div>
     </div>
 
-    <p class="update-prompt-text">
-      São correções e melhorias de segurança. O Kuruk fecha, instala sozinho e abre de novo
-      em menos de um minuto. <strong>Feche a venda em aberto antes.</strong>
-    </p>
-
     <div class="update-prompt-actions">
-      <button type="button" class="btn" @click="atualizarAgora()" :disabled="instalando">
+      <button type="button" class="update-prompt-later" @click="adiar()" :disabled="instalando"
+              title="O aviso volta em 15 minutos">Lembrar em 15 min</button>
+      <button type="button" class="btn update-prompt-now" @click="atualizarAgora()" :disabled="instalando"
+              title="O Kuruk fecha, instala e abre de novo em menos de um minuto">
         <span x-text="instalando ? 'Reiniciando…' : 'Atualizar agora'"></span>
-      </button>
-      <button type="button" class="btn secondary" @click="adiar()" :disabled="instalando">
-        Adiar por 15 minutos
       </button>
     </div>
 

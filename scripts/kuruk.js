@@ -48,6 +48,7 @@ function listCommands() {
   const groups = {
     Desenvolvimento: [
       'dev',
+      'demo',
       'dev:electron',
       'build',
       'rebuild:electron',
@@ -101,7 +102,10 @@ function listCommands() {
       'test:alpine-expressoes',
       'test:odonto-interface',
       'test:icones-citados',
+      'test:icones-produto',
       'test:home-cards',
+      'test:condicional',
+      'test:dicas',
       'test:onboarding-ramos',
       'test:odonto-exames',
       'test:odonto-documentos',

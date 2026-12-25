@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requirePermission } from '../permissions/middleware';
 import { audit } from '../audit/service';
-import { validateLicense, setLicense, getEntitledModules, refreshLicenseFromCloud, type LicenseInfo } from './service';
+import { validateLicense, setLicense, companyUuidForKey, getEntitledModules, refreshLicenseFromCloud, type LicenseInfo } from './service';
 import { canAutoUpdate, canSaveToCloud, planLabel } from './plans';
 import { runSync } from '../sync/engine';
 import { getCloudServerUrl } from '../config/cloud';
@@ -96,9 +96,14 @@ router.get('/seal', async (req, res) => {
  * é best-effort: se a nuvem estiver fora do ar, a licença é salva do mesmo jeito.
  */
 router.put('/', requirePermission('license.edit'), async (req, res) => {
-  const { companyUuid, licenseKey, plan, validUntil } = req.body ?? {};
-  if (!companyUuid || !licenseKey) {
-    res.status(400).json({ error: 'Campos obrigatórios: companyUuid, licenseKey.' });
+  const { licenseKey, plan, validUntil } = req.body ?? {};
+  if (!licenseKey) {
+    res.status(400).json({ error: 'Informe a chave de licença.' });
+    return;
+  }
+  const companyUuid = req.body.companyUuid || (await companyUuidForKey(String(licenseKey).trim()));
+  if (!companyUuid) {
+    res.status(400).json({ error: 'Não achei a empresa desta chave. Informe o UUID manualmente.' });
     return;
   }
   const before = validateLicense();

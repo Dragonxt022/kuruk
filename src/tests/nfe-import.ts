@@ -339,12 +339,12 @@ async function main(): Promise<void> {
     const unitsCommitR = await api('/api/nfe/commit', { method: 'POST', body: JSON.stringify({
       xml: unitsXml,
       decisions: [
-        { line: 1, action: 'create', productId: null, qty: 3, unitCostCents: 2000, salePriceCents: 3000, unit: 'FD' },
+        { line: 1, action: 'create', productId: null, qty: 3, unitCostCents: 2000, salePriceCents: 3000, unit: 'FD', name: '  Guardanapo Ajustado  ' },
         { line: 2, action: 'create', productId: null, qty: 2.5, unitCostCents: 3800, salePriceCents: 5000, unit: 'kg' },
       ],
     }) }, cookie);
     check('commit com unidades livres responde', unitsCommitR.status === 200, `status=${unitsCommitR.status}`);
-    const fdProd = db.prepare("SELECT unit, stock_qty, cost_cents FROM products WHERE name = 'Guardanapo Fardo'").get() as { unit: string; stock_qty: number; cost_cents: number };
+    const fdProd = db.prepare("SELECT unit, stock_qty, cost_cents FROM products WHERE name = 'Guardanapo Ajustado'").get() as { unit: string; stock_qty: number; cost_cents: number };
     check('produto criado preserva a sigla FD', fdProd?.unit === 'FD', `unit=${fdProd?.unit}`);
     check('estoque do fardo = 3', fdProd?.stock_qty === 3, `saldo=${fdProd?.stock_qty}`);
     const kgProd = db.prepare("SELECT unit, stock_qty, cost_cents FROM products WHERE name = 'Queijo Mussarela'").get() as { unit: string; stock_qty: number; cost_cents: number };

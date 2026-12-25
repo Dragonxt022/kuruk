@@ -183,6 +183,17 @@
   height: 100%;
   object-fit: cover;
 }
+.menu-item-icone {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+.menu-item-icone svg {
+  width: 52%;
+  height: 52%;
+}
 .menu-item-main {
   min-width: 0;
 }

@@ -8,6 +8,10 @@
     if (!bellBadge && !notifList) return;
 
     var lastTickets = 0;
+
+    function esc(v) {
+      return String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+    }
     var lastLeads = 0;
 
     function update() {
@@ -29,20 +33,20 @@
             } else {
               (d.recentTickets || []).forEach(function (t) {
                 html += '<a href="/admin/support/' + t.id + '" class="notif-item">' +
-                  '<div class="notif-title">' + (t.company_name || 'Empresa') + ': ' + t.subject + '</div>' +
+                  '<div class="notif-title">' + esc(t.company_name || 'Empresa') + ': ' + esc(t.subject) + '</div>' +
                   '<div class="notif-meta">' + t.admin_unread + ' nova(s) · ' + String(t.last_message_at || '').slice(0, 16) + '</div>' +
                   '</a>';
               });
               (d.recentLeads || []).forEach(function (l) {
                 html += '<a href="/admin/leads" class="notif-item">' +
-                  '<div class="notif-title">Novo lead: ' + l.name + '</div>' +
-                  '<div class="notif-meta">' + l.whatsapp + ' · ' + String(l.created_at || '').slice(0, 16) + '</div>' +
+                  '<div class="notif-title">Novo lead: ' + esc(l.name) + '</div>' +
+                  '<div class="notif-meta">' + esc(l.whatsapp) + ' · ' + String(l.created_at || '').slice(0, 16) + '</div>' +
                   '</a>';
               });
               (d.recentPayouts || []).forEach(function (p) {
                 var valor = (Number(p.amount_cents || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
                 html += '<a href="/admin/payouts" class="notif-item">' +
-                  '<div class="notif-title">Pagamento de afiliado: ' + (p.affiliate_name || 'afiliado') + '</div>' +
+                  '<div class="notif-title">Pagamento de afiliado: ' + esc(p.affiliate_name || 'afiliado') + '</div>' +
                   '<div class="notif-meta">' + valor + ' aguardando confirmação</div>' +
                   '</a>';
               });
@@ -53,19 +57,19 @@
           if ((d.unreadTickets || 0) > lastTickets && lastTickets > 0) {
             var n = d.recentTickets && d.recentTickets[0];
             if (n && 'Notification' in window && Notification.permission === 'granted') {
-              new Notification('Novo ticket de suporte', {
+              try { new Notification('Novo ticket de suporte', {
                 body: (n.company_name || 'Empresa') + ': ' + n.subject,
                 icon: '/logo_kuruk-icon.png',
-              });
+              }); } catch (e) {}
             }
           }
           if ((d.newLeads || 0) > lastLeads && lastLeads > 0) {
             var l = d.recentLeads && d.recentLeads[0];
             if (l && 'Notification' in window && Notification.permission === 'granted') {
-              new Notification('Novo lead', {
+              try { new Notification('Novo lead', {
                 body: l.name + ' · ' + l.whatsapp,
                 icon: '/logo_kuruk-icon.png',
-              });
+              }); } catch (e) {}
             }
           }
           lastTickets = d.unreadTickets || 0;

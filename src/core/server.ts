@@ -29,7 +29,8 @@ import syncRoutes from './sync/routes';
 import billingRoutes from './billing/routes';
 import securityRoutes from './security/routes';
 import { startBackupScheduler } from './backup/service';
-import { validateLicense, isActivated, refreshLicenseFromCloud } from './license/service';
+import { validateLicense, isActivated, refreshLicenseFromCloud, getEntitledModules } from './license/service';
+import { activateReleasedModules } from './license/moduleActivation';
 import activationRoutes from './license/activationRoutes';
 import { productImagesDir, categoryImagesDir, trySubmitPending, backfillMenuImageSubmissions } from './catalog/submissionQueue';
 import { companyLogoDir, LOGO_SETTING_KEY } from './config/companyLogo';
@@ -47,6 +48,7 @@ import supportRoutes from './support/routes';
 import { listDevDocs, renderDevDoc } from './devdocs/service';
 import aiRoutes from './ai/routes';
 import updaterRoutes from './updater/routes';
+import tipsRoutes from './tips/routes';
 import messagesRoutes from './messages/routes';
 import readyAlertRoutes from './ready-alerts/routes';
 import { fetchInbox } from './messages/service';
@@ -419,6 +421,8 @@ export async function createServer(): Promise<KurukServer> {
   app.use('/api/onboarding', requireAuth, onboardingRoutes);
   app.use('/api/support', requireAuth, supportRoutes);
   app.use('/api/updates', requireAuth, updaterRoutes);
+  // Dicas contextuais de uso: conteúdo e "já vi" por usuário, tudo local (funciona offline).
+  app.use('/api/tips', requireAuth, tipsRoutes);
   // Central de mensagens (suporte -> loja): qualquer usuário lê; o estado é por usuário.
   app.use('/api/messages', requireAuth, messagesRoutes);
   // Avisos de "pedido pronto" para quem está fora da tela da cozinha/mesas. O SSE fica
@@ -497,6 +501,9 @@ export async function createServer(): Promise<KurukServer> {
   app.locals.moduleNamesJson = JSON.stringify(
     Object.fromEntries(modules.map((m) => [m.manifest.id, m.manifest.name])),
   );
+
+  // Módulo liberado no painel liga sozinho (inclusive os que já estavam liberados e parados).
+  activateReleasedModules(getEntitledModules());
 
   // Tabelas sincronizáveis do Core
   registerSyncTables('core', [{ table: 'capabilities' }]);

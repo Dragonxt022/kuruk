@@ -1,12 +1,12 @@
 <dialog x-ref="onboardingDlg" class="wizard-dialog" tabindex="-1" @cancel.prevent @close="open = false">
   <div class="wizard-progress" x-show="step < totalSteps - 1">
-    <template x-for="i in totalSteps - 1" :key="i">
-      <div class="dot" :class="(i - 1) < step ? 'done' : ((i - 1) === step ? 'active' : '')"></div>
+    <template x-for="s in (mode === 'first-run' ? [1, 2, 3, 6] : [0, 1, 2, 3, 4, 5, 6, 7])" :key="s">
+      <div class="dot" :class="s < step ? 'done' : (s === step ? 'active' : '')"></div>
     </template>
   </div>
 
   <div class="wizard-viewport">
-    <div class="wizard-track" :style="'transform: translateX(-' + (step * 100) + '%)'">
+    <div class="wizard-track" :class="{ curto: mode === 'first-run' }" :style="'transform: translateX(-' + (step * 100) + '%)'">
 
       <!-- 0: boas-vindas -->
       <div class="wizard-step">
@@ -28,8 +28,7 @@
       <div class="wizard-step">
         <h2 class="wizard-title">Qual é o seu ramo?</h2>
         <p class="wizard-subtitle">
-          Preparamos produtos de teste, recursos e uma cor de destaque para o seu tipo de
-          negócio — você pode mudar tudo isso depois.
+          Deixamos o sistema pronto para o seu tipo de negócio.
         </p>
         <div class="choice-grid choice-grid-compacto">
           <template x-for="t in businessTypes" :key="t.id">
@@ -40,9 +39,6 @@
             </button>
           </template>
         </div>
-        <p class="hint" style="margin-top:1rem" x-show="answers.businessType" x-cloak>
-          Escolhido: <strong x-text="branchLabel()"></strong> — cor e catálogo de teste ajustados. Pode avançar.
-        </p>
       </div>
 
       <%# 2: sobre o negócio — nome e porte.
@@ -190,6 +186,7 @@
           </template>
           <p class="hint" x-show="!paymentMethods.length">Carregando…</p>
         </div>
+        <p class="error" x-show="mode === 'first-run' && error" x-cloak x-text="error"></p>
       </div>
 
       <!-- 7: resumo -->
@@ -231,23 +228,25 @@
       </div>
 
       <!-- 8: sucesso -->
-      <div class="wizard-step">
+      <div class="wizard-step wizard-final" :class="{ festa: step === 8 }">
+        <div class="wizard-confete" aria-hidden="true"><% for (let i = 0; i < 16; i++) { %><i></i><% } %></div>
         <div class="wizard-icon" style="background:var(--primary);color:#fff">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
         </div>
         <h2 class="wizard-title">Prontinho!</h2>
         <p class="wizard-subtitle" x-text="successMessage()"></p>
+        <button type="button" class="btn wizard-entrar" @click="close()">Ir para o sistema</button>
       </div>
 
     </div>
   </div>
 
-  <div class="wizard-footer">
-    <button type="button" class="btn secondary" @click="back()" x-show="step > 0 && step < totalSteps - 1">
+  <div class="wizard-footer" x-show="step < totalSteps - 1">
+    <button type="button" class="btn secondary" @click="back()" x-show="step > (mode === 'first-run' ? 1 : 0) && step < totalSteps - 1">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       Voltar
     </button>
-    <button type="button" class="btn secondary" @click="skipWizard()" x-show="step === 0 && mode === 'first-run'">Pular por agora</button>
+    <button type="button" class="btn secondary" @click="skipWizard()" x-show="mode === 'first-run' && (!canConfigure || error)" x-cloak>Entrar sem configurar</button>
     <button type="button" class="btn secondary" @click="close()" x-show="step === 0 && mode === 'reopen'">Fechar</button>
     <div class="spacer"></div>
     <%# O ramo (passo 1) e o uso (passo 3) avançam sozinhos ao clicar no cartão — por isso
@@ -256,15 +255,18 @@
       Vamos lá
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
     </button>
+    <button type="button" class="btn" @click="next()" x-show="step === 1" :disabled="!answers.businessType">Continuar</button>
     <button type="button" class="btn" @click="leaveDetailsStep()" x-show="step === 2"
             :disabled="!canLeaveDetailsStep()">Continuar</button>
+    <button type="button" class="btn" @click="finish(true)" x-show="mode === 'first-run' && step === 6"
+            :disabled="!answers.activePaymentMethodIds.length || loading" x-text="loading ? 'Configurando…' : 'Começar a usar'"></button>
     <button type="button" class="btn" @click="next()" x-show="step === 4">Continuar</button>
     <button type="button" class="btn" @click="next()" x-show="step === 5">Continuar</button>
-    <button type="button" class="btn" @click="next()" x-show="step === 6" :disabled="!paymentMethods.length">Continuar</button>
+    <button type="button" class="btn" @click="next()" x-show="step === 6 && mode !== 'first-run'" :disabled="!paymentMethods.length">Continuar</button>
+    <button type="button" class="btn" @click="next()" x-show="step === 3 && mode === 'first-run'" :disabled="!answers.usage">Continuar</button>
     <button type="button" class="btn secondary" @click="finish(true, true)" x-show="step === 7 && mode === 'reopen'" :disabled="loading">Regenerar dados de exemplo</button>
     <button type="button" class="btn" @click="finish(mode === 'first-run')" x-show="step === 7" :disabled="loading">
       <span x-text="loading ? 'Configurando…' : (mode === 'first-run' ? 'Concluir e configurar' : 'Salvar preferências')"></span>
     </button>
-    <button type="button" class="btn" @click="close()" x-show="step === 8">Ir para o sistema</button>
   </div>
 </dialog>

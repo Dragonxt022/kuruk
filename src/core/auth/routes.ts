@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { settingsRepository } from '../repositories/SettingsRepository';
 import rateLimit from 'express-rate-limit';
 import { login, logout, verifyPassword, hashPassword, isFirstRunSetupPending, completeFirstRunSetup } from './service';
 import { SESSION_COOKIE } from './middleware';
@@ -118,7 +119,9 @@ router.post('/quick-login', loginLimiter, (req, res) => {
  * false e o POST é recusado.
  */
 router.get('/first-run', (_req, res) => {
-  res.json({ pending: isFirstRunSetupPending() });
+  const pending = isFirstRunSetupPending();
+  // Só durante o primeiro acesso: o nome informado ao pedir o teste.
+  res.json({ pending, suggestedName: pending ? settingsRepository.get('onboarding.contact_name') ?? '' : '' });
 });
 
 router.post('/first-run', firstRunLimiter, validateBody(firstRunSetupSchema), (req, res) => {

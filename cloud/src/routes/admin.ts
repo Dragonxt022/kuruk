@@ -36,6 +36,7 @@ import { ADMIN_BLOCKS, ADMIN_CATEGORIES, ADMIN_PERMISSION_KEYS, adminBlock } fro
 import { dateInTz } from '../tz';
 import { loadAiConfig, loadAiSettingsForView } from '../aiConfig';
 import { chat as aiProviderChat, defaultModelFor, isProviderId, keyFor, listOllamaModels, PROVIDER_LABELS } from '../aiProviders';
+import { notifySupport, parseSubscription, removeSubscription, saveSubscription, vapidKeys } from '../adminPush';
 import {
   hasAnyAdmin,
   verifyAdminCredentials,
@@ -3540,6 +3541,31 @@ router.get('/api/notifications', requireAdminAuth, async (_req, res) => {
 });
 
 // --- Suporte: tickets do chat do app ---
+
+/** Avisos no celular (Web Push). Sob /support para herdar a permissão do bloco. */
+router.get('/support/push/key', requireAdminAuth, async (_req, res) => {
+  res.json({ publicKey: (await vapidKeys()).publicKey });
+});
+
+router.post('/support/push/subscribe', requireAdminAuth, async (req: AdminRequest, res) => {
+  const subscription = parseSubscription(req.body);
+  if (!subscription) return res.status(400).json({ error: 'Inscrição inválida.' });
+  await saveSubscription(req.adminUsername!, subscription);
+  res.json({ ok: true });
+});
+
+router.post('/support/push/unsubscribe', requireAdminAuth, async (req, res) => {
+  await removeSubscription(String(req.body?.endpoint ?? ''));
+  res.json({ ok: true });
+});
+
+router.post('/support/push/test', requireAdminAuth, async (req: AdminRequest, res) => {
+  const sent = await notifySupport(
+    { title: 'Kuruk Suporte', body: 'Avisos funcionando neste aparelho.', url: '/admin/support', tag: 'teste' },
+    req.adminUsername!,
+  );
+  res.json({ ok: true, sent });
+});
 
 const TICKET_STATUSES = ['aberto', 'fechado', 'arquivado'] as const;
 

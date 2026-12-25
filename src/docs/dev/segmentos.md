@@ -20,7 +20,7 @@ Regras de bolso que valem para todos os ramos:
 | --- | --- | --- | --- |
 | **Odontologia / clínica** | comercial, finance, store, **odonto**, dre, nfe | nenhum de varejo (kits opcional) | Administrador, **Dentista**, **Recepção**, **Auxiliar** |
 | **Farmácia** | comercial, finance, store, fiscal, nfe, dre, labels | kits (higiene), complementos | Administrador, Gerente, Caixa, Estoquista |
-| **Roupas / calçados** | comercial, finance, store, fiscal, dre, labels | **variantes** (grade tamanho/cor) | Administrador, Vendedor, Caixa |
+| **Roupas / calçados** | comercial, finance, store, **condicional**, fiscal, dre, labels | **variantes** (grade tamanho/cor) | Administrador, Vendedor, Caixa |
 | **Sorveteria / açaí** | comercial, finance, store, dre, labels | **complementos** (toppings), **kits** (combo) | Administrador, Caixa, Vendedor |
 | **Restaurante / lanchonete** | comercial, finance, store, comandas, foodservice, fiscal, dre, labels | comandas, cozinha (KDS), complementos, kits | Administrador, Garçom, Cozinha, Caixa |
 | **Padaria / confeitaria** | comercial, finance, store, fiscal, nfe, dre, labels | **produção** (ficha técnica), kits, complementos | Administrador, Gerente, Caixa |
@@ -34,7 +34,7 @@ Regras de bolso que valem para todos os ramos:
 | Decisão | Onde | Efeito |
 | --- | --- | --- |
 | Módulos do plano | Painel do cloud → empresa → **Módulos** (ou `companies.modules` no MySQL) | Decide **acesso**: fora do plano a API responde 403 e a página redireciona |
-| Recursos finos | App → Configurações › **Recursos** (ou assistente de boas-vindas) | Nascem desligados; desligado, o item some do menu e a API responde 403 |
+| Recursos finos | App → Configurações › **Recursos** (ou assistente de boas-vindas) | Ligam sozinhos quando o módulo é liberado no painel; desligado, o item some do menu e a API responde 403 |
 | Cargos e permissões | App → **Cargos** | Um cargo novo nasce com o modelo de fábrica (`src/core/roles/presets.ts`) |
 | Ramo declarado | Assistente de boas-vindas → `companies.business_type` | Pré-seleciona o perfil no painel e sugere os recursos no assistente |
 

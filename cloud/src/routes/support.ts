@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getPool } from '../db';
 import { requireCompanyAuth, type AuthedRequest } from '../auth';
+import { notifyNewSupportMessage } from '../adminPush';
 
 /**
  * Chat de suporte (tickets) — API consumida pelo Kuruk desktop, autenticada pelo
@@ -86,6 +87,7 @@ router.post('/tickets', async (req: AuthedRequest, res) => {
       [ticketId, 'cliente', userName, message, attachment],
     );
     await conn.commit();
+    notifyNewSupportMessage(ticketId, req.companyUuid!, userName, message);
     res.status(201).json({ id: ticketId });
   } catch (e) {
     await conn.rollback();
@@ -135,6 +137,7 @@ router.post('/tickets/:id/messages', async (req: AuthedRequest, res) => {
     'UPDATE support_tickets SET admin_unread = admin_unread + ?, last_message_at = NOW(3) WHERE id = ?',
     [isAi ? 0 : 1, ticket.id],
   );
+  if (!isAi) notifyNewSupportMessage(ticket.id, ticket.company_uuid, userName, body);
   res.status(201).json({ ok: true });
 });
 

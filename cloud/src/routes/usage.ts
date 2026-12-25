@@ -25,6 +25,7 @@ const MODULE_LABELS: Record<string, string> = {
   labels: 'Etiquetas',
   dre: 'DRE',
   maisdelivery: 'Mais Delivery',
+  condicional: 'Condicional',
   nfe: 'NF-e',
   core: 'Sistema',
 };

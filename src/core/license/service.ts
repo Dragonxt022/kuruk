@@ -17,6 +17,7 @@ const log = createLogger('license');
 // ciclo passa a devolver `undefined` e é preciso quebrá-lo de verdade.
 import { getSecret, setSecret } from '../secrets/service';
 import { setPlanFeatures, setPlanLabel, type PlanFeatures } from './plans';
+import { activateReleasedModules } from './moduleActivation';
 
 /**
  * Licenciamento (KURUK_PLANO.md §7): Machine ID + Empresa UUID + License Key.
@@ -560,6 +561,8 @@ export async function requestTrial(contactName: string, phone: string): Promise<
     supportPhone?: string; supportEmail?: string; recoverySecret?: string; serverTime?: string;
   };
 
+  // Guardado para a tela "Crie seu acesso" não perguntar o nome de novo.
+  settingsRepository.set('onboarding.contact_name', contactName.trim());
   storeRecoverySecret(body.recoverySecret);
   ensureLicenseRow();
   getSqlite()
@@ -601,6 +604,16 @@ async function resolveCompanyUuid(url: string, licenseKey: string): Promise<stri
   } catch {
     return null;
   }
+}
+
+/**
+ * UUID da empresa para uma troca de chave, sem o lojista digitar: pergunta à nuvem de quem
+ * é a chave e, sem resposta, mantém a empresa que esta instalação já conhece.
+ */
+export async function companyUuidForKey(licenseKey: string): Promise<string | null> {
+  const url = getCloudServerUrl();
+  const found = url ? await resolveCompanyUuid(url, licenseKey) : null;
+  return found ?? getLicenseCredentials().companyUuid;
 }
 
 /** Cabeçalhos do /license/validate — inclui a versão instalada (tela de versões do painel). */
@@ -688,6 +701,7 @@ export async function activateLicense(companyUuid: string | null, licenseKey: st
   resealAfterWrite(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
   applyCompanyProfile(body.company);
   storeRecoverySecret(body.recoverySecret);
+  activateReleasedModules(getEntitledModules());
   return { ok: true, info: validateLicense() };
 }
 
@@ -761,6 +775,7 @@ export async function refreshLicenseFromCloud(): Promise<void> {
     resealAfterWrite(row, body.serverTime ? new Date(body.serverTime).getTime() : Date.now());
     applyCompanyProfile(body.company);
     storeRecoverySecret(body.recoverySecret);
+    activateReleasedModules(getEntitledModules());
   } catch {
     // offline ou cloud fora do ar: mantém o cache local, não interrompe o sync.
   }

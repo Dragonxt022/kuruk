@@ -8,14 +8,34 @@
   <link rel="icon" type="image/png" href="/logo_kuruk-icon.png" />
   <link rel="stylesheet" href="/css/app.css" />
   <style>
-    body { display: grid; place-items: center; min-height: 100vh; }
+    body { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
     .activation-card {
       background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-      padding: 2.5rem 2rem; width: 380px; text-align: center;
+      padding: 1.25rem 1.75rem; width: min(720px, 100%); text-align: center;
     }
+    .activation-card.narrow { width: min(420px, 100%); padding: 2rem; }
+    .activation-card .trial-line { font-size: .82rem; color: var(--text-muted); margin: .75rem 0; }
+    .activation-card .links { display: flex; justify-content: center; }
+    .activation-card .links .btn { width: auto; }
+    .activation-card .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .85rem; }
+    .activation-card .plan {
+      --tom: #9aa3af;
+      display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .7rem .75rem;
+      border: 2px solid color-mix(in srgb, var(--tom) 55%, transparent); border-radius: 16px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--tom) 16%, var(--surface)), var(--surface) 70%);
+    }
+    .activation-card .plan-ouro { --tom: #e6a817; }
+    .activation-card .plan-diamante { --tom: #2f8fe8; }
+    .activation-card .plan-seal { height: 84px; width: auto; clip-path: inset(1.5% 3% round 9%); }
+    .activation-card .plan strong { font-size: 1.15rem; }
+    .activation-card .plan-price { font-weight: 800; font-size: 1.05rem; color: var(--primary); }
+    .activation-card .plan ul { list-style: none; padding: 0; margin: 0; align-self: stretch; text-align: left; font-size: .82rem; line-height: 1.4; }
+    .activation-card .plan li { display: flex; gap: .4rem; padding: .15rem 0; }
+    .activation-card .plan li::before { content: '✓'; color: var(--primary); font-weight: 800; }
+    .activation-card .plan-devices { margin-top: auto; padding-top: .5rem; font-size: .76rem; color: var(--text-muted); }
     .activation-card .logo { width: 72px; margin-bottom: .75rem; }
     .activation-card h1 { font-size: 1.15rem; font-weight: 600; margin-bottom: .4rem; }
-    .activation-card .subtitle { font-size: .85rem; color: var(--text-muted); margin-bottom: 1.4rem; }
+    .activation-card .subtitle { font-size: .85rem; color: var(--text-muted); margin-bottom: .9rem; }
     .activation-card .divider { display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0; color: var(--text-muted); font-size: .82rem; }
     .activation-card .divider::before, .activation-card .divider::after { content: ''; flex: 1; height: 1px; background: var(--border-light); }
     .activation-card label { display: block; text-align: left; font-size: .82rem; color: var(--text-muted); margin-bottom: .25rem; }
@@ -42,7 +62,7 @@
     .activation-card .btn-ghost:hover { color: var(--primary); }
     .activation-card .manual-uuid-toggle { margin: -.35rem 0 .6rem; font-size: .78rem; }
     .activation-card .error { color: var(--danger); font-size: .85rem; margin-top: .75rem; min-height: 1.2em; }
-    .activation-card .trial-features { text-align: left; margin: 1rem 0; font-size: .85rem; color: var(--text-muted); }
+    .activation-card .trial-features { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; margin: 1rem 0; font-size: .85rem; color: var(--text-muted); }
     .activation-card .trial-features li { padding: .25rem 0; display: flex; align-items: center; gap: .4rem; }
     .activation-card .trial-features svg { flex-shrink: 0; color: var(--primary); }
     .activation-card .trial-contact { text-align: left; margin-bottom: .4rem; }
@@ -58,14 +78,45 @@
   </style>
 </head>
 <body>
-  <div class="activation-card" x-data="activationPage()">
+  <div class="activation-card" x-data="activationPage()" :class="{ narrow: mode !== 'choice' }">
     <span class="marca-kuruk logo" role="img" aria-label="Kuruk"></span>
     <h1>Ativar o Kuruk</h1>
 
     <template x-if="mode === 'choice'">
       <div>
-        <p class="subtitle">Escolha como deseja começar:</p>
+        <p class="subtitle">Conheça os planos e teste grátis por 15 dias.</p>
 
+        <div class="plans">
+          <template x-for="p in plans" :key="p.label">
+            <div class="plan" :class="'plan-' + planKey(p)">
+              <img class="plan-seal" :src="'/img/plano_' + planKey(p) + '.jpg'" :alt="'Selo do plano ' + p.label"
+                   @error="$el.style.display = 'none'" />
+              <strong x-text="p.label"></strong>
+              <span class="plan-price" x-show="p.priceCents" x-text="price(p.priceCents)"></span>
+              <ul>
+                <template x-for="item in benefits(p.description)" :key="item">
+                  <li x-text="item"></li>
+                </template>
+              </ul>
+              <span class="plan-devices" x-text="p.maxDevices === 1 ? '1 computador' : 'Até ' + p.maxDevices + ' computadores'"></span>
+            </div>
+          </template>
+        </div>
+
+        <p class="trial-line">Sem cartão de crédito · todos os recursos · suporte incluído</p>
+
+        <button class="btn btn-primary" @click="mode = 'trial'; error = ''">Testar Grátis por 15 Dias</button>
+
+        <div class="links">
+          <button class="btn btn-ghost" @click="mode = 'key'; error = ''">Já tenho uma chave</button>
+          <button class="btn btn-ghost" @click="viewPlans">Ver planos completos</button>
+        </div>
+      </div>
+    </template>
+
+    <template x-if="mode === 'trial'">
+      <form @submit.prevent="startTrial">
+        <p class="subtitle">Falta pouco: diga quem vai testar.</p>
         <div class="trial-contact">
           <label for="trial-name">Seu nome</label>
           <input id="trial-name" type="text" x-model="contactName" maxlength="160"
@@ -76,31 +127,14 @@
           <p class="trial-contact-hint">Usamos para identificar seu teste e falar com você durante os 15 dias.</p>
         </div>
 
-        <button class="btn btn-primary" :disabled="loading" @click="startTrial">
+        <button class="btn btn-primary" type="submit" :disabled="loading">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           <span x-text="loading ? 'Solicitando…' : 'Testar Grátis por 15 Dias'"></span>
         </button>
 
-        <div class="trial-features">
-          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Sem necessidade de cartão de crédito</li>
-          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Acesso completo a todos os recursos</li>
-          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Suporte técnico durante o teste</li>
-        </div>
-
-        <div class="divider">ou</div>
-
-        <button class="btn btn-secondary" @click="mode = 'key'">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>
-          Adicionar Chave
-        </button>
-
-        <button class="btn btn-ghost" @click="viewPlans">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><circle cx="12" cy="14" r="1.5"/><path d="M12 5V3"/></svg>
-          Ver Planos
-        </button>
-
         <div class="error" x-text="error"></div>
-      </div>
+        <button type="button" class="btn btn-ghost" @click="mode = 'choice'; error = ''">Voltar</button>
+      </form>
     </template>
 
     <template x-if="mode === 'key'">
@@ -153,6 +187,30 @@
         theme: document.documentElement.getAttribute('data-theme') || 'light',
         mode: 'choice',
         companyUuid: '', licenseKey: '', contactName: '', phone: '', showUuid: false, loading: false, error: '',
+        // Texto fixo para quando a nuvem não responde: sem preço, que só o servidor sabe.
+        plans: [
+          { label: 'Prata', description: 'PDV, estoque, financeiro e relatórios.', maxDevices: 1 },
+          { label: 'Ouro', description: 'Tudo do Prata + nuvem, backup e cardápio online.', maxDevices: 3 },
+          { label: 'Diamante', description: 'Operação completa + Kuruk Web e mesas/cozinha.', maxDevices: 10 },
+        ],
+        planKey(p) {
+          return String(p.key || p.label).toLowerCase();
+        },
+        // A descrição é uma frase só (vem do painel); vira uma lista para ler de relance.
+        benefits(text) {
+          return String(text || '').replace(/\.$/, '').split(/\s*[+,]\s*|\s+e\s+/).filter(Boolean)
+            .map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+        },
+        async init() {
+          try {
+            const data = await (await fetch('/api/activation/plans')).json();
+            const plans = (data.data || data).plans;
+            if (plans && plans.length) this.plans = plans;
+          } catch (e) { /* fica o texto fixo */ }
+        },
+        price(cents) {
+          return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '/mês';
+        },
         async startTrial() {
           if (!this.contactName.trim()) {
             this.error = 'Informe seu nome para iniciar o teste.';

@@ -130,7 +130,8 @@ async function main(): Promise<void> {
     await snap(page, SHOTS, 'pagamento-parcial');
 
     // O campo já vem preenchido com o restante; lançar de novo completa a venda.
-    await page.locator('.pay-add-btn').click();
+    // Enter só lança (o botão agora recebe e finaliza de uma vez).
+    await page.locator('#pay-received').press('Enter');
     await wait(page, 400);
 
     // Com o total fechado, volta ao PDV: resumo na coluna da direita e CTA Editar + Finalizar.

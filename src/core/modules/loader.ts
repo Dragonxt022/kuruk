@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { Express, Router, Request, Response, NextFunction } from 'express';
 import { getSqlite } from '../database/connection';
 import { registerSyncTables } from '../sync/registry';
-import { isModuleEntitled } from '../license/service';
+import { isModuleEntitled, getEntitledModules } from '../license/service';
 import { hasCapability } from '../capabilities/service';
 import { stableUuid } from '../../shared/uuid';
 import type { LoadedModule, ModuleManifest, ModuleMenuItem } from './types';
@@ -169,7 +169,7 @@ export function filterModuleMenu(req: Request, res: Response, next: NextFunction
   // A empresa pode sobrepor gravando `interface.modulos_visiveis` — depois disso, o que vale
   // é a escolha dela. Módulos de sistema (alwaysEnabled) nunca são ocultados.
   const ids = [...new Set(permitidos.map((i) => i.moduleId).filter((x): x is string => !!x))];
-  const ocultos = new Set(hiddenModuleIds(ids));
+  const ocultos = new Set(hiddenModuleIds(ids, getEntitledModules() !== null));
   res.locals.moduleMenuTodos = permitidos;
   res.locals.moduleMenu = permitidos.filter((item) => isModuleMenuItemVisible(item, ocultos));
   res.locals.businessProfile = getBusinessProfile();

@@ -13,14 +13,13 @@
   <%- include('partials/nav', { user, page: '/app/nfe/importar' }) %>
   <main x-data="nfeImportPage(<%- JSON.stringify(user.permissions.has('nfe.import.run')) %>)">
     <h1><%- svgIcon('file-text', 20, 20) %><span x-text="editingId ? 'Editar importação de NF-e' : 'Importar NF-e'">Importar NF-e</span></h1>
-    <p class="page-subtitle" x-show="!editingId">Envie o XML da nota do fornecedor (NF-e modelo 55, versão 4.00). Nada é alterado antes da sua conferência.</p>
+    <p class="page-subtitle" x-show="!editingId && !preview">Envie o XML da nota do fornecedor (NF-e modelo 55, versão 4.00). Nada é alterado antes da sua conferência.</p>
     <p class="page-subtitle" x-show="editingId" x-cloak>Altere a conferência e salve. A versão anterior é estornada e a nova é aplicada na mesma nota.</p>
 
     <%# ── Passo 1: escolher o arquivo ── %>
     <div x-show="!preview" x-cloak>
       <div class="panel nfe-upload">
         <h2>Escolha o arquivo</h2>
-        <p class="muted text-sm">Envie o XML da NF-e (modelo 55, versão 4.00) ou cole o conteúdo abaixo.</p>
         <div class="nfe-upload-row">
           <input type="file" accept=".xml,.XML,text/xml,application/xml" x-ref="file"
                  style="display:none" @change="onFile($event.target.files)" />
@@ -83,201 +82,123 @@
 
     <%# ── Passo 2: conferência ── %>
     <div x-show="preview" x-cloak>
-      <section class="panel nfe-head">
-        <div class="nfe-head-supplier">
-          <span class="nfe-head-label">Fornecedor</span>
-          <strong x-text="preview ? (preview.supplier.name || '—') : ''"></strong>
-          <div class="nfe-head-sub">
-            <span class="muted text-xs" x-text="preview ? ('CNPJ ' + preview.supplier.cnpj) : ''"></span>
-            <span class="badge neutral nfe-badge-info" x-show="preview && !preview.supplier.exists"
-                  title="O fornecedor ainda não existe no Kuruk. Ele será cadastrado automaticamente com os dados da nota (razão social, CNPJ, IE e endereço).">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-              Fornecedor novo — será cadastrado
-            </span>
-            <span class="badge ok" x-show="preview && preview.supplier.exists">Fornecedor cadastrado</span>
-          </div>
-        </div>
-        <div class="nfe-head-meta">
-          <div>
-            <span class="nfe-head-label">NF-e</span>
-            <span x-text="preview ? ('nº ' + (preview.number || '—') + (preview.serie ? ' · Série ' + preview.serie : '')) : ''"></span>
-          </div>
-          <div>
-            <span class="nfe-head-label">Emissão</span>
-            <span x-text="preview && preview.issuedAt ? preview.issuedAt.slice(0, 10) : '—'"></span>
-          </div>
-          <div>
-            <span class="nfe-head-label">Total da nota</span>
-            <strong x-text="preview ? brl(preview.totalCents) : ''"></strong>
-          </div>
-        </div>
-      </section>
-
-      <div class="nfe-filters">
-        <div class="nfe-tabs" role="tablist">
-          <button type="button" class="nfe-tab" :class="{ active: filter === 'todas' }" @click="filter = 'todas'">
-            Todos <span class="nfe-tab-count" x-text="tabCount('todas')"></span>
-          </button>
-          <button type="button" class="nfe-tab" :class="{ active: filter === 'revisar' }" @click="filter = 'revisar'">
-            Precisam de atenção <span class="nfe-tab-count" x-text="tabCount('revisar')"></span>
-          </button>
-          <button type="button" class="nfe-tab" :class="{ active: filter === 'reconhecidas' }" @click="filter = 'reconhecidas'">
-            Reconhecidos <span class="nfe-tab-count" x-text="tabCount('reconhecidas')"></span>
-          </button>
-          <button type="button" class="nfe-tab" :class="{ active: filter === 'ignoradas' }" @click="filter = 'ignoradas'">
-            Ignorados <span class="nfe-tab-count" x-text="tabCount('ignoradas')"></span>
-          </button>
-        </div>
-        <span class="toolbar-spacer"></span>
-        <button type="button" class="btn small secondary" @click="criarTodosNovos()" :disabled="newCount === 0"
-                :title="newCount ? 'Marca todos os itens novos para criar' : 'Nenhum item novo'">
-          <span x-text="newCount ? 'Criar todos os novos (' + newCount + ')' : 'Criar todos os novos'"></span>
-        </button>
-        <label class="nfe-markup" title="Markup aplicado sobre o custo para sugerir o preço de venda">
-          <span class="muted text-xs">Markup sugerido</span>
-          <input type="text" inputmode="decimal" class="input nfe-input-sm" x-model="markupPct"
-                 @change="onMarkupChange()" :disabled="!canRun" />
-          <span class="muted text-xs">%</span>
-        </label>
-        <button type="button" class="btn small secondary" @click="applySuggestions()" :disabled="suggestionDiffCount === 0"
-                :title="suggestionDiffCount ? 'Devolve as linhas à sugestão do sistema' : 'Nenhuma linha divergindo da sugestão'">
-          <span x-text="suggestionDiffCount ? 'Aplicar sugestões (' + suggestionDiffCount + ')' : 'Aplicar sugestões'"></span>
-        </button>
+      <div class="nfe-linha">
+        <strong x-text="preview ? ('NF ' + (preview.number || '—') + (preview.serie ? '/' + preview.serie : '')) : ''"></strong>
+        <span :title="preview ? ('CNPJ ' + fmtCnpj(preview.supplier.cnpj)) : ''" x-text="preview ? (preview.supplier.name || '—') : ''"></span>
+        <span class="badge neutral" x-show="preview && !preview.supplier.exists" title="Será cadastrado automaticamente com os dados da nota">fornecedor novo</span>
+        <span class="muted" x-text="preview ? fmtData(preview.issuedAt) : ''"></span>
+        <strong x-text="preview ? brl(preview.totalCents) : ''"></strong>
       </div>
 
-      <%# Progresso da conferência: reforça o status do rodapé e dá noção de quanto falta. %>
-      <div class="nfe-progress" x-show="rows.length" x-cloak>
-        <div class="nfe-progress-track"><span :style="'width:' + progressPct + '%'"></span></div>
-        <span class="muted text-xs" x-text="acceptedCount + ' de ' + rows.length + ' itens marcados para importar'"></span>
-        <span class="muted text-xs" x-show="conflictCount">· <strong x-text="conflictCount"></strong> com conflito a revisar</span>
-        <span class="muted text-xs" x-show="novosTotal">· <strong x-text="novosTotal"></strong> produto(s) novo(s)</span>
+      <div class="nfe-linha">
+        <div class="nfe-tabs" role="tablist">
+          <template x-for="tab in [['todas','Todos'],['revisar','Conferir'],['novos','Novos'],['ignoradas','Ignorados']]" :key="tab[0]">
+            <button type="button" class="nfe-tab" :class="{ active: filter === tab[0] }" @click="filter = tab[0]">
+              <span x-text="tab[1]"></span> <span class="nfe-tab-count" x-text="tabCount(tab[0])"></span>
+            </button>
+          </template>
+        </div>
+        <span class="toolbar-spacer"></span>
+        <label class="nfe-markup" title="Markup aplicado sobre o custo para sugerir o preço de venda">
+          <span class="muted text-xs">Markup</span>
+          <input type="text" inputmode="decimal" class="input nfe-input-sm" x-model="markupPct" @change="onMarkupChange()" :disabled="!canRun" />
+          <span class="muted text-xs">%</span>
+        </label>
+        <select class="input nfe-input-sm" style="width:auto" aria-label="Categoria dos produtos novos"
+                x-show="categories.length && tabCount('novos')" @change="applyCategory($event.target.value)">
+          <option value="">Categoria dos novos…</option>
+          <template x-for="c in categories" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+        </select>
+        <button type="button" class="btn small secondary" x-show="newCount" @click="criarTodosNovos()" x-text="'Criar os novos (' + newCount + ')'"></button>
+        <button type="button" class="btn small secondary" x-show="suggestionDiffCount" @click="applySuggestions()" x-text="'Voltar às sugestões (' + suggestionDiffCount + ')'"></button>
       </div>
 
       <div class="nfe-table-card">
-      <table class="nfe-table">
+      <table class="table-dense nfe-dense" data-cards="off">
         <thead>
-          <tr>
-            <th>#</th>
-            <th>Item da nota</th>
-            <th>Produto no Kuruk / ação</th>
-            <th>Qtd. e conversão</th>
-            <th>Custo</th>
-            <th>Preço de venda</th>
-            <th class="num">Total</th>
-          </tr>
+          <tr><th>#</th><th>Produto</th><th>Ação</th><th>Qtd</th><th>Custo</th><th>Venda</th><th class="num">Margem</th><th class="num">Total</th></tr>
         </thead>
-        <tbody>
           <template x-for="row in visibleRows" :key="row.line">
-            <tr :class="{ 'nfe-ignored': row.action === 'ignore', 'nfe-attention': (row.flags.length > 0 || row.error || rowNeedsConversion(row)) && row.action !== 'ignore' }">
-              <td class="muted" x-text="row.line"></td>
-              <td style="min-width:200px">
-                <div class="nfe-item-head">
-                  <span class="badge nfe-reason" :class="'nfe-reason-' + rowReason(row).tone"
-                        x-show="rowReason(row).label" :title="rowReason(row).hint">
-                    <span x-text="rowReason(row).icon"></span><span x-text="rowReason(row).label"></span>
-                  </span>
-                  <span style="font-weight:600" x-text="row.description"></span>
-                </div>
-                <div class="muted text-xs" x-text="'Cód. ' + row.cProd + (row.ean ? ' · EAN ' + row.ean : '')"></div>
-                <div class="muted text-xs" x-text="[row.ncm && ('NCM ' + row.ncm), row.cfop && ('CFOP ' + row.cfop), row.unit].filter(Boolean).join(' · ')"></div>
-                <div style="margin-top:.2rem">
-                  <template x-for="f in row.flags" :key="f">
-                    <span class="badge nfe-flag" x-text="flagLabel(f)" :title="flagLabel(f)"></span>
-                  </template>
-                  <span class="badge neutral" x-show="row.error" x-text="row.error"></span>
-                  <span class="badge nfe-flag" x-show="row.eanBox" title="EAN da caixa — não vira o código do produto">EAN de caixa</span>
-                </div>
-              </td>
-              <td style="min-width:270px">
-                <div class="nfe-acts">
-                  <button type="button" class="btn small" :class="row.action === 'link' ? 'active' : ''"
-                          @click="setAction(row, 'link')" :disabled="row.kind === 'invalid'">Vincular</button>
-                  <button type="button" class="btn small" :class="row.action === 'create' ? 'active' : ''"
-                          @click="setAction(row, 'create')" :disabled="row.kind === 'invalid'">Criar</button>
-                  <button type="button" class="btn small" :class="row.action === 'ignore' ? 'active danger' : ''"
-                          @click="setAction(row, 'ignore')">Ignorar</button>
-                </div>
-                <div x-show="row.action === 'link' && row.productId" class="text-sm" style="margin-top:.35rem">
-                  <span class="badge ok" x-text="row.productName"></span>
-                  <button type="button" class="btn-link" @click="openSearch(row)">Trocar produto…</button>
-                </div>
-                <div x-show="row.action === 'link' && !row.productId" class="text-sm" style="margin-top:.35rem">
-                  <button type="button" class="btn small secondary" @click="openSearch(row)">Buscar produto…</button>
-                </div>
-                <div x-show="row.action === 'create'" class="text-sm" style="margin-top:.35rem">
-                  <span class="muted text-xs">Novo produto · venda em <strong x-text="row.saleUnit"></strong></span>
-                  <div class="nfe-conv" x-show="categories.length">
-                    <span class="muted text-xs">Categoria</span>
-                    <select class="input nfe-input-sm" style="width:auto" x-model="row.categoryId">
-                      <option value="">Sem categoria</option>
-                      <template x-for="c in categories" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
-                    </select>
+            <tbody :class="{ 'nfe-ignored': row.action === 'ignore' }">
+              <tr>
+                <td data-c="num" :class="rowReason(row).tone === 'danger' ? 'marca perigo' : (rowReason(row).tone === 'warning' ? 'marca aviso' : 'marca')">
+                  <button type="button" class="btn-link" :aria-expanded="!!row.open" :aria-label="'Detalhes da linha ' + row.line"
+                          @click="row.open = !row.open" x-text="row.line + (row.open ? ' ▾' : ' ▸')"></button>
+                </td>
+                <td data-c="prod" class="nfe-prod">
+                  <div class="nfe-prod-linha">
+                    <input type="text" class="input" maxlength="200" x-show="row.action === 'create'" x-model="row.name"
+                           :aria-label="'Nome do produto da linha ' + row.line" :title="row.name" />
+                    <span x-show="row.action === 'link' && row.productId" :title="'Na nota: ' + row.description" x-text="row.productName"></span>
+                    <span x-show="row.action === 'ignore' || (row.action === 'link' && !row.productId)" x-text="row.description"></span>
+                    <button type="button" class="btn small secondary" x-show="row.action === 'link'" @click="openSearch(row)"
+                            x-text="row.productId ? 'Trocar' : 'Buscar'"></button>
+                    <span class="badge nfe-flag" x-show="rowReason(row).label && row.kind !== 'new'" :title="rowReason(row).hint"
+                          x-text="rowReason(row).label === 'Sem vínculo' && row.productId ? 'Confirmar' : rowReason(row).label"></span>
                   </div>
-                </div>
-                <div x-show="row.action === 'ignore'" class="muted text-sm">linha ignorada — não vira compra</div>
-              </td>
-              <td style="min-width:135px">
-                <div class="nfe-qty-line">
-                  <input type="number" min="0" step="any" x-model="row.qty" :disabled="row.action === 'ignore'" class="input nfe-input" />
+                  <div class="muted text-xs" x-show="row.action === 'link' && row.productId && row.productName !== row.description" x-text="'na nota: ' + row.description"></div>
+                </td>
+                <td data-c="acao">
+                  <select class="input nfe-input-sm" style="width:auto" :aria-label="'Ação da linha ' + row.line" x-model="row.action"
+                          @change="setAction(row, $event.target.value)" :disabled="row.kind === 'invalid'">
+                    <option value="link">Vincular</option><option value="create">Criar</option><option value="ignore">Ignorar</option>
+                  </select>
+                </td>
+                <td data-c="qtd" data-l="Qtd" style="white-space:nowrap">
+                  <input type="number" min="0" step="any" x-model="row.qty" :disabled="row.action === 'ignore'" class="input nfe-input-sm nfe-curto" />
                   <span class="muted text-xs" x-text="row.unit || 'un'"></span>
-                </div>
-                <template x-if="row.action !== 'ignore' && (row.conversionUnit || row.conversionSource === 'needs_input')">
-                  <div class="nfe-conv">
-                    <span class="muted text-xs">1 <span x-text="(row.conversionUnit || row.unit || '').toUpperCase()"></span> =</span>
-                    <input type="number" min="0" step="any" class="input nfe-input-sm" x-model="row.conversionQty"
-                           @input="row.conversionManual = true" placeholder="?" />
-                    <span class="muted text-xs" x-text="row.saleUnit"></span>
-                    <div class="text-xs" :class="rowNeedsConversion(row) ? 'error' : 'muted'"
-                         x-text="rowNeedsConversion(row) ? 'informe quantas unidades vêm na embalagem' : ('= ' + fmtQty(rowSaleQty(row)) + ' ' + row.saleUnit)"></div>
-                  </div>
-                </template>
-              </td>
-              <td style="min-width:130px">
-                <input type="text" inputmode="decimal" x-model="row.cost" :disabled="row.action === 'ignore'"
-                       class="input nfe-input" @input="row.cost = maskMoney(row.cost)" />
-                <div class="muted text-xs" x-show="row.action !== 'ignore'"
-                     x-text="'= ' + brl(rowCostSaleCents(row)) + '/' + row.saleUnit"></div>
-              </td>
-              <td style="min-width:140px">
-                <input type="text" inputmode="decimal" x-model="row.price" :disabled="row.action === 'ignore'"
-                       class="input nfe-input" @input="row.price = maskMoney(row.price); row.priceTouched = true" />
-                <div class="text-xs">
+                  <template x-if="row.action !== 'ignore' && (row.conversionUnit || row.conversionSource === 'needs_input')">
+                    <span title="Quantas unidades de venda vêm em cada embalagem da nota">
+                      × <input type="number" min="0" step="any" class="input nfe-input-sm nfe-curto" :class="{ 'nfe-falta': rowNeedsConversion(row) }"
+                               :aria-label="'Unidades por embalagem na linha ' + row.line" x-model="row.conversionQty"
+                               @input="row.conversionManual = true" placeholder="?" />
+                    </span>
+                  </template>
+                </td>
+                <td data-c="custo" data-l="Custo"><input type="text" inputmode="decimal" x-model="row.cost" :disabled="row.action === 'ignore'"
+                           class="input nfe-input-sm nfe-valor" @input="row.cost = maskMoney(row.cost)" /></td>
+                <td data-c="venda" data-l="Venda" style="white-space:nowrap">
+                  <input type="text" inputmode="decimal" x-model="row.price" :disabled="row.action === 'ignore'"
+                         class="input nfe-input-sm nfe-valor" @input="row.price = maskMoney(row.price); row.priceTouched = true" />
                   <button type="button" class="btn-link" x-show="row.action !== 'ignore' && row.suggestedPrice !== row.price"
                           @click="row.price = row.suggestedPrice; row.priceTouched = false"
-                          title="Usar o preço sugerido pelo markup">sugerido <span x-text="row.suggestedPrice"></span></button>
-                </div>
-                <div class="muted text-xs" x-show="margemLabel(row)" x-text="margemLabel(row)"></div>
-              </td>
-              <td class="num" style="min-width:110px">
-                <span x-text="brl(lineTotal(row))"></span>
-              </td>
-            </tr>
+                          :title="'Usar o sugerido: ' + row.suggestedPrice">↺</button>
+                </td>
+                <td data-c="margem" data-l="Margem" class="num muted" x-text="margemLabel(row).replace('margem ', '')"></td>
+                <td data-c="total" data-l="Total" class="num" x-text="brl(lineTotal(row))"></td>
+              </tr>
+              <tr x-show="row.open" class="nfe-detalhe">
+                <td></td>
+                <td colspan="7" class="text-xs">
+                  <span x-text="'Na nota: ' + row.description + ' · Cód. ' + row.cProd + (row.ean ? ' · EAN ' + row.ean : '')"></span>
+                  <span x-text="[row.ncm && (' · NCM ' + row.ncm), row.cfop && (' · CFOP ' + row.cfop)].filter(Boolean).join('')"></span>
+                  <span x-show="row.action !== 'ignore'" x-text="' · ' + fmtQty(rowSaleQty(row)) + ' ' + row.saleUnit + ' a ' + brl(rowCostSaleCents(row))"></span>
+                  <template x-if="row.action === 'create' && categories.length">
+                    <span> · Categoria
+                      <select class="input nfe-input-sm" style="width:auto" x-model="row.categoryId">
+                        <option value="">Sem categoria</option>
+                        <template x-for="c in categories" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+                      </select>
+                    </span>
+                  </template>
+                  <div x-show="rowReason(row).hint && row.action !== 'ignore'" x-text="rowReason(row).hint"></div>
+                  <template x-for="fl in row.flags" :key="fl"><span class="badge nfe-flag" x-text="flagLabel(fl)"></span></template>
+                  <span class="badge neutral" x-show="row.error" x-text="row.error"></span>
+                  <span class="badge nfe-flag" x-show="row.eanBox" title="EAN da caixa — não vira o código do produto">EAN de caixa</span>
+                </td>
+              </tr>
+            </tbody>
           </template>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="6" class="num muted">Total conferido (linhas aceitas)</td>
-            <td class="num" style="font-weight:600" x-text="brl(acceptedTotal)"></td>
-          </tr>
-          <tr>
-            <td colspan="6" class="num muted">Total da nota</td>
-            <td class="num muted" x-text="preview ? brl(preview.totalCents) : ''"></td>
-          </tr>
-        </tfoot>
       </table>
         <div x-show="!visibleRows.length" class="nfe-empty">Nenhuma linha nesta visão.</div>
       </div>
 
       <div class="nfe-footer">
-        <div class="nfe-footer-stats">
-          <span class="nfe-stat"><strong x-text="rows.length"></strong> itens</span>
-          <span class="nfe-stat"><strong x-text="acceptedCount"></strong> aceitos</span>
-          <span class="nfe-stat muted"><strong x-text="ignoredCount"></strong> ignorados</span>
-        </div>
+        <span class="nfe-stat" x-text="acceptedCount + ' de ' + rows.length + ' itens'"></span>
         <div class="nfe-footer-total">
-          <span class="nfe-head-label">Total conferido</span>
+          <span class="nfe-head-label">Total</span>
           <strong x-text="brl(acceptedTotal)"></strong>
-          <span class="muted text-xs" x-text="preview ? ('nota ' + brl(preview.totalCents)) : ''"></span>
+          <span class="muted text-xs" x-text="preview && preview.totalCents === acceptedTotal ? '✓ confere com a nota' : (preview ? 'nota ' + brl(preview.totalCents) : '')"></span>
         </div>
         <span class="error" x-text="commitError"></span>
         <button class="btn secondary" @click="backToUpload()" x-text="editingId ? 'Cancelar edição' : 'Outro arquivo'">Outro arquivo</button>
@@ -306,7 +227,7 @@
           </button>
         </template>
         <p x-show="!searchResults.length && searchQ.trim().length >= 2" class="muted text-xs" style="text-align:center;padding:.75rem">Nenhum produto encontrado.</p>
-        <p x-show="searchQ.trim().length < 2" class="muted text-xs" style="text-align:center;padding:.75rem">Digite ao menos 2 caracteres.</p>
+        <p x-show="!searchResults.length && searchQ.trim().length < 2" class="muted text-xs" style="text-align:center;padding:.75rem">Digite ao menos 2 caracteres.</p>
       </div>
       <div class="actions">
         <button type="button" class="btn secondary" @click="$refs.searchDlg.close()">Cancelar</button>
@@ -340,6 +261,47 @@
   </main>
 
   <style>
+    .nfe-linha { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; margin-bottom: .5rem; }
+    .nfe-dense td { vertical-align: middle; }
+    .nfe-dense .input { min-height: 0; height: 28px; padding: 0 .4rem; margin: 0; font-size: .82rem; }
+    .nfe-dense td.marca { border-left: 3px solid transparent; white-space: nowrap; }
+    .nfe-dense td.marca.aviso { border-left-color: var(--warning-text); }
+    .nfe-dense td.marca.perigo { border-left-color: var(--danger); }
+    .nfe-dense .nfe-prod { width: 100%; max-width: 0; }
+    .nfe-prod-linha { display: flex; align-items: center; gap: .4rem; }
+    .nfe-prod-linha > input { flex: 1; min-width: 0; width: auto; }
+    .nfe-prod-linha > span:not(.badge) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nfe-dense .nfe-curto { width: 3.6rem; display: inline-block; }
+    .nfe-dense .nfe-valor { width: 5.4rem; display: inline-block; }
+    .nfe-dense .nfe-falta { border-color: var(--danger); }
+    .nfe-dense .nfe-ignored td { opacity: .55; }
+    /* O botão de ajuda não pode ficar em cima de "Confirmar importação". */
+    @media (min-width: 601px) { .nfe-footer { padding-right: 5rem !important; } }
+    @media (max-width: 600px) { body:has(.nfe-footer) .fab { bottom: 11rem; } }
+    /* Tablet e celular: cada item vira um cartão, com o nome do campo em cima. */
+    @media (max-width: 900px) {
+      .nfe-table-card { background: transparent; border: 0; overflow: visible; }
+      .nfe-table-card table.nfe-dense, .nfe-table-card table.nfe-dense > tbody { display: block; width: 100%; min-width: 0 !important; }
+      .nfe-table-card table.nfe-dense > thead { display: none; }
+      .nfe-table-card table.nfe-dense > tbody { background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); margin-bottom: .4rem; }
+      .nfe-table-card table.nfe-dense > tbody > tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem .5rem; padding: .4rem .5rem; margin: 0; background: transparent; border: 0; box-shadow: none; }
+      .nfe-table-card table.nfe-dense td { display: block; width: auto; max-width: none; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; position: static; box-shadow: none; white-space: normal; }
+      .nfe-table-card table.nfe-dense td::before { content: attr(data-l); display: block; font-size: .68rem; color: var(--text-muted); }
+      .nfe-table-card td[data-c="num"] { grid-column: 1; }
+      .nfe-table-card td[data-c="prod"] { grid-column: 2 / -1; }
+      .nfe-table-card td[data-c="acao"], .nfe-table-card td[data-c="qtd"] { grid-column: span 2; align-self: end; }
+      .nfe-table-card .nfe-dense td[data-c="acao"] select { width: 100% !important; }
+      .nfe-table-card .nfe-dense .nfe-valor { width: 100%; }
+      .nfe-table-card .nfe-dense td[data-c="venda"] .nfe-valor { width: calc(100% - 1.4rem); }
+      .nfe-table-card table.nfe-dense tr.nfe-detalhe td { grid-column: 1 / -1; }
+      .nfe-table-card table.nfe-dense tr.nfe-detalhe td:first-child { display: none; }
+      .nfe-footer { gap: .4rem; padding: .5rem .6rem; }
+      .nfe-footer > .nfe-stat { display: none; }
+    }
+    @media (max-width: 600px) {
+      .nfe-footer > .btn { flex: 1; padding-inline: .4rem; font-size: .82rem; white-space: nowrap; }
+      .nfe-footer-total { flex-basis: 100%; flex-direction: row; justify-content: flex-end; align-items: baseline; gap: .5rem; }
+    }
     /* Mantém a largura padrão das outras telas (main = 1100px, alinhada ao nav). A
        conferência tem 7 colunas: quando não couber, o card da tabela rola na horizontal
        (overflow-x:auto), em vez de alargar a página inteira. */
@@ -551,6 +513,7 @@
             salePriceCents: this.brlToCents(r.price),
             conversionQty: r.conversionQty === '' || r.conversionQty == null ? null : this.num(r.conversionQty),
             unit: r.saleUnit,
+            name: r.action === 'create' ? r.name : null,
             categoryId: r.action === 'create' && r.categoryId !== '' ? Number(r.categoryId) : null,
           }));
         },
@@ -630,7 +593,7 @@
             this.preview = d;
             this.markupPct = String((d.markupBps ?? 10000) / 100).replace('.', ',');
             this.rows = d.items.map((it) => this.rowFromPreview(it));
-            this.filter = 'revisar';
+            this.filter = this.tabCount('revisar') ? 'revisar' : 'todas';
             this.error = '';
           } finally { this.parsing = false; }
         },
@@ -642,7 +605,7 @@
           const selected = it.candidates.find((c) => c.id === productId) || (it.product && it.product.id === productId ? it.product : null);
           const productName = selected ? selected.name : '';
           return {
-            line: it.line, description: it.description, cProd: it.cProd, ean: it.ean,
+            line: it.line, description: it.description, name: it.description, cProd: it.cProd, ean: it.ean,
             ncm: it.ncm, cfop: it.cfop, unit: it.unit, unitTrib: it.unitTrib,
             flags: it.flags, error: it.error, kind: it.kind,
             candidates: it.candidates || [],
@@ -783,13 +746,13 @@
         },
         async openSearch(row) {
           this.searchOpenRow = row;
-          this.searchQ = ''; this.searchResults = [];
+          this.searchQ = ''; this.searchResults = row.candidates || [];
           this.$refs.searchDlg.showModal();
           this.$nextTick(() => this.$refs.searchInput.focus());
         },
         async doSearch() {
           const q = this.searchQ.trim();
-          if (q.length < 2) { this.searchResults = []; return; }
+          if (q.length < 2) { this.searchResults = this.searchOpenRow?.candidates || []; return; }
           const r = await fetch('/api/nfe/products?q=' + encodeURIComponent(q));
           this.searchResults = r.ok ? await r.json() : [];
         },
@@ -813,18 +776,26 @@
         get suggestionDiffCount() {
           return this.rows.filter((r) => r.action !== r.suggestedAction || r.productId !== r.suggestedProductId).length;
         },
-        get visibleRows() {
-          if (this.filter === 'todas') return this.rows;
-          if (this.filter === 'reconhecidas') return this.rows.filter((r) => r.kind === 'matched');
-          if (this.filter === 'ignoradas') return this.rows.filter((r) => r.action === 'ignore');
-          return this.rows.filter((r) => r.kind !== 'matched');
+        // Critério fixo (não muda enquanto se digita): senão a linha sumiria no meio da correção.
+        needsReview(r) {
+          return !!r.error || r.flags.length > 0 || r.suggestedConversionSource === 'needs_input' || (r.kind !== 'matched' && r.kind !== 'new');
         },
-        tabCount(kind) {
-          if (kind === 'todas') return this.rows.length;
-          if (kind === 'reconhecidas') return this.rows.filter((r) => r.kind === 'matched').length;
-          if (kind === 'ignoradas') return this.rows.filter((r) => r.action === 'ignore').length;
-          return this.rows.filter((r) => r.kind !== 'matched').length;
+        rowsOf(kind) {
+          if (kind === 'revisar') return this.rows.filter((r) => this.needsReview(r));
+          if (kind === 'novos') return this.rows.filter((r) => r.kind === 'new');
+          if (kind === 'ignoradas') return this.rows.filter((r) => r.action === 'ignore');
+          return this.rows;
         },
+        get visibleRows() { return this.rowsOf(this.filter); },
+        tabCount(kind) { return this.rowsOf(kind).length; },
+        applyCategory(id) {
+          for (const row of this.rows) if (row.action === 'create') row.categoryId = id;
+        },
+        fmtData(v) {
+          const [y, m, day] = String(v || '').slice(0, 10).split('-');
+          return day ? day + '/' + m + '/' + y : '—';
+        },
+        fmtCnpj(v) { return String(v || '').replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'); },
         applySuggestions() {
           for (const row of this.rows) {
             row.action = row.suggestedAction;

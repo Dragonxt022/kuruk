@@ -3,7 +3,7 @@ import { settingsRepository } from '../repositories/SettingsRepository';
 import { BUSINESS_TYPE_KEY } from './businessProfile';
 
 /**
- * Ordem e visibilidade dos cards da tela inicial — **preferência da empresa**, não do navegador.
+ * Ordem dos cards da tela inicial — **preferência da empresa**, não do navegador.
  *
  * Antes a ordem vivia em `localStorage` (`HOME_ORDER_KEY`): arrumar os cards no computador da
  * recepção não valia no tablet, no celular na rede local nem no modo navegador, e cada aparelho
@@ -17,7 +17,6 @@ import { BUSINESS_TYPE_KEY } from './businessProfile';
  */
 
 export const CARDS_ORDER_KEY = 'interface.ordem_cards';
-export const CARDS_HIDDEN_KEY = 'interface.cards_ocultos';
 /** Reexportado de `businessProfile` para quem já importava daqui (assistente, etc.). */
 export { BUSINESS_TYPE_KEY };
 
@@ -38,13 +37,8 @@ export function getCardsOrder(): string[] {
   return lerLista(CARDS_ORDER_KEY);
 }
 
-export function getCardsHidden(): string[] {
-  return lerLista(CARDS_HIDDEN_KEY);
-}
-
-export function saveCardsLayout(order: string[], hidden: string[]): void {
+export function saveCardsOrder(order: string[]): void {
   settingsRepository.set(CARDS_ORDER_KEY, JSON.stringify(order.slice(0, 200)));
-  settingsRepository.set(CARDS_HIDDEN_KEY, JSON.stringify(hidden.slice(0, 200)));
 }
 
 /**
@@ -106,13 +100,11 @@ export function homeCardsLocals(req: Request, res: Response, next: NextFunction)
   }
   try {
     res.locals.ordemCards = getCardsOrder();
-    res.locals.cardsOcultos = getCardsHidden();
     const tipo = settingsRepository.get(BUSINESS_TYPE_KEY) ?? '';
     // Sem ordem salva, a sugestão vem do perfil respondido no boas-vindas.
     res.locals.prioridadeCards = res.locals.ordemCards.length ? [] : priorityForBusinessType(tipo);
   } catch {
     res.locals.ordemCards = [];
-    res.locals.cardsOcultos = [];
     res.locals.prioridadeCards = [];
   }
   next();

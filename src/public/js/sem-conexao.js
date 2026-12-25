@@ -55,6 +55,7 @@
     if (overlay) overlay.remove();
     // <dialog> modal: é o único jeito de ficar acima de outro modal já aberto na tela.
     overlay = document.createElement('dialog');
+    overlay.setAttribute('data-sem-x', '');
     overlay.style.cssText = ['position:fixed', 'inset:0', 'width:100%', 'height:100%', 'max-width:none', 'max-height:none',
       'margin:0', 'padding:0', 'border:0', 'border-radius:0', 'transform:none', 'animation:none'].join(' !important;') + ' !important';
     var estilo = document.createElement('style');

@@ -181,6 +181,8 @@ img { max-width: 100%; display: block; }
   color: var(--pedido-accent);
 }
 .pedido-thumb img { width: 100%; height: 100%; object-fit: cover; }
+/* Sem foto, desenho pelo nome do item (js/icone-produto.js). */
+.pedido-thumb.is-icone svg { width: 52%; height: 52%; }
 .pedido-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
 .pedido-item-name { font-weight: 700; font-size: .98rem; }
 .pedido-item-desc { color: var(--pedido-muted); font-size: .82rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

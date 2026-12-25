@@ -33,3 +33,6 @@ coverage/
 
 # Relatórios com dados da loja (scripts/organizar-produtos.ts)
 /relatorios/
+
+# Loja de demonstração permanente (scripts/demo.js)
+demo-data/

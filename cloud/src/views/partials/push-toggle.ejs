@@ -1,0 +1,105 @@
+<%# Liga/desliga o aviso de mensagem de suporte NESTE aparelho. %>
+<div class="card push-card" id="push-card" hidden>
+  <div class="push-text">
+    <strong>Avisos neste aparelho</strong>
+    <span id="push-status"></span>
+  </div>
+  <div class="push-actions">
+    <button type="button" class="btn small" id="push-on" hidden>Ativar avisos</button>
+    <button type="button" class="btn secondary small" id="push-test" hidden>Testar</button>
+    <button type="button" class="btn secondary small" id="push-off" hidden>Desativar</button>
+  </div>
+</div>
+<script>
+  (function () {
+    var card = document.getElementById('push-card');
+    var status = document.getElementById('push-status');
+    var on = document.getElementById('push-on');
+    var test = document.getElementById('push-test');
+    var off = document.getElementById('push-off');
+    card.hidden = false;
+
+    function show(text, active) {
+      status.textContent = text;
+      on.hidden = active !== false;
+      test.hidden = off.hidden = active !== true;
+    }
+
+    var iOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      show(iOS && !installed
+        ? 'No iPhone: toque em Compartilhar, depois "Adicionar à Tela de Início", e abra o Kuruk Suporte pelo ícone.'
+        : 'Este navegador não permite avisos.');
+      return;
+    }
+
+    function post(path, data) {
+      return fetch('/admin/support/push/' + path, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}),
+      }).then(function (r) {
+        if (!r.ok) throw new Error('falha');
+        return r.json();
+      });
+    }
+
+    function bytes(base64) {
+      var raw = atob((base64 + '==='.slice((base64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+      return Uint8Array.from(raw, function (c) { return c.charCodeAt(0); });
+    }
+
+    var ready = navigator.serviceWorker.register('/sw-admin.js', { scope: '/admin/' }).then(function (reg) {
+      if (reg.active) return reg;
+      return new Promise(function (resolve) {
+        var w = reg.installing || reg.waiting;
+        w.addEventListener('statechange', function () { if (w.state === 'activated') resolve(reg); });
+      });
+    });
+
+    function refresh() {
+      ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        if (Notification.permission === 'denied') {
+          show('As notificações estão bloqueadas. Libere nas configurações do navegador.');
+        } else if (sub && Notification.permission === 'granted') {
+          // Regrava a cada visita: cobre banco restaurado ou troca de usuário no aparelho.
+          post('subscribe', sub.toJSON()).catch(function () {});
+          show('Ativados. Você será avisado quando um cliente mandar mensagem.', true);
+        } else {
+          show('Receba no celular quando um cliente mandar mensagem.', false);
+        }
+      }).catch(function () { show('Não foi possível preparar os avisos neste aparelho.'); });
+    }
+
+    on.addEventListener('click', function () {
+      on.disabled = true;
+      Notification.requestPermission().then(function (p) {
+        if (p !== 'granted') return refresh();
+        return Promise.all([ready, fetch('/admin/support/push/key', { credentials: 'same-origin' }).then(function (r) { return r.json(); })])
+          .then(function (res) {
+            return res[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(res[1].publicKey) });
+          })
+          .then(function (sub) { return post('subscribe', sub.toJSON()); })
+          .then(refresh);
+      }).catch(function () { show('Não foi possível ativar. Tente de novo.', false); })
+        .finally(function () { on.disabled = false; });
+    });
+
+    test.addEventListener('click', function () {
+      post('test').then(function (d) {
+        status.textContent = d.sent ? 'Aviso de teste enviado.' : 'O teste não saiu. Desative e ative de novo.';
+      }).catch(function () { status.textContent = 'O teste não saiu. Tente de novo.'; });
+    });
+
+    off.addEventListener('click', function () {
+      ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        if (!sub) return refresh();
+        return post('unsubscribe', { endpoint: sub.endpoint })
+          .then(function () { return sub.unsubscribe(); })
+          .then(refresh);
+      }).catch(function () { status.textContent = 'Não foi possível desativar agora.'; });
+    });
+
+    refresh();
+  })();
+</script>

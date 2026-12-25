@@ -2088,27 +2088,117 @@ details.advanced .advanced-body {
   margin-top: 0.75rem;
 }
 
-/* ─── Dialog ─── */
+/* ─── Dialog ───
+   Padrão visual de TODAS as modais: painel sólido, cabeçalho com divisória, X no canto
+   (inserido por /js/kuruk-ui.js quando a tela não tem o seu) e rodapé fixo com os botões.
+   --dlg-pad é o respiro do painel; cabeçalho e rodapé usam o mesmo valor em negativo
+   para as divisórias irem de borda a borda — quem mudar o padding muda a variável. */
 dialog {
+  --dlg-pad: 1.5rem;
+  --dlg-bg: var(--surface);
   position: fixed;
   inset: 0;
   margin: auto;
-  background: var(--glass-strong);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  background: var(--dlg-bg);
   color: var(--text);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  padding: 1.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: 18px;
+  padding: var(--dlg-pad);
   width: min(520px, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.15);
+  overscroll-behavior: contain;
+  box-shadow:
+    0 24px 64px rgba(15, 16, 22, 0.24),
+    0 4px 14px rgba(15, 16, 22, 0.08);
   animation: dialog-in var(--transition);
+}
+:root[data-theme='dark'] dialog {
+  border-color: var(--border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
 }
 dialog[open] {
   display: flex;
   flex-direction: column;
+}
+
+/* Cabeçalho. Fica preso no topo quando o diálogo inteiro rola. */
+dialog > h1:first-of-type,
+dialog > div:not([class]) > h1:first-child,
+dialog > h2:is(.dialog-heading, .dialog-heading-md):first-of-type {
+  flex-shrink: 0;
+  position: sticky;
+  top: calc(-1 * var(--dlg-pad));
+  z-index: 2;
+  margin: calc(-1 * var(--dlg-pad)) calc(-1 * var(--dlg-pad)) 1rem;
+  padding: 1.1rem 3.75rem 1rem var(--dlg-pad);
+  border-bottom: 1px solid var(--border-light);
+  background: var(--dlg-bg);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Cabeçalhos compostos (ícone + título): a mesma faixa com divisória. */
+dialog > :is(.cc-head, .qr-dialog-head, .kuruk-app-head, .celular-topo) {
+  flex-shrink: 0;
+  margin: calc(-1 * var(--dlg-pad)) calc(-1 * var(--dlg-pad)) 1rem;
+  padding: 1.1rem var(--dlg-pad) 0.9rem;
+  border-bottom: 1px solid var(--border-light);
+}
+dialog > .cc-head {
+  padding-right: 3.75rem;
+}
+dialog > .kuruk-app-head {
+  margin-bottom: 0;
+}
+
+/* Botão de fechar. O automático vai no FIM do HTML (não rouba o foco inicial do primeiro
+   campo) e sobe para o canto com `order`; a margem negativa faz ele não ocupar altura. */
+.dlg-x,
+.dialog-close,
+.modal-close,
+.celular-fechar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+:is(.dlg-x, .dialog-close, .modal-close, .celular-fechar, .pay-close-btn):hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+:is(.dlg-x, .dialog-close, .modal-close, .celular-fechar, .pay-close-btn):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+dialog > .dlg-x {
+  order: -1;
+  align-self: flex-end;
+  position: sticky;
+  top: -8px;
+  z-index: 3;
+  margin: -8px -10px -26px 0;
+}
+/* Diálogos sem padding próprio (o respiro fica no miolo): o X não pode sair pela borda. */
+dialog:is(.md-modal, .kds-ontem-dlg) > .dlg-x {
+  top: 10px;
+  margin: 10px 10px -44px 0;
 }
 @keyframes dialog-in {
   from {
@@ -2131,9 +2221,12 @@ dialog[open] {
   }
 }
 dialog::backdrop {
-  background: rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(20, 20, 28, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+:root[data-theme='dark'] dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
 }
 dialog label {
   display: block;
@@ -2150,8 +2243,8 @@ dialog textarea {
   width: 100%;
   padding: 0.55rem 0.7rem;
   border-radius: 10px;
-  border: 1.5px solid var(--border-light);
-  background: var(--surface-hover);
+  border: 1.5px solid var(--border);
+  background: var(--dlg-bg);
   color: var(--text);
   font-size: 0.95rem;
   font-family: inherit;
@@ -2172,13 +2265,31 @@ dialog textarea:focus {
 }
 dialog .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
   justify-content: flex-end;
   position: sticky;
-  bottom: -1.5rem;
+  bottom: calc(-1 * var(--dlg-pad));
   z-index: 1;
-  /* background: var(--glass-strong); margin-top: 1rem; padding: 1rem 0 0; */
-  border-top: 1px solid var(--glass-border);
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-light);
+  background: var(--dlg-bg);
+}
+/* Rodapé do próprio diálogo (filho direto): divisória de borda a borda. */
+dialog > .actions:not(.actions-center, .actions-inline) {
+  flex-shrink: 0;
+  margin: 1.1rem calc(-1 * var(--dlg-pad)) calc(-1 * var(--dlg-pad));
+  padding: 0.9rem var(--dlg-pad);
+}
+dialog .actions.actions-center {
+  justify-content: center;
+  border-top: 0;
+}
+dialog .actions.actions-inline {
+  position: static;
+  border-top: 0;
+  padding-top: 0;
 }
 /* Dialog com rodapé fixo: o corpo (dialog-body) rola, actions ficam sempre visíveis */
 dialog.dialog-fixed {
@@ -2190,12 +2301,18 @@ dialog.dialog-fixed > .dialog-body {
   overflow-y: auto;
   min-height: 0;
 }
+/* A barra de rolagem encosta na borda do painel, e o anel de foco não é cortado. */
+dialog > .dialog-body:not(.dialog-body-center) {
+  margin-inline: calc(-1 * var(--dlg-pad));
+  padding-inline: var(--dlg-pad);
+}
 dialog.dialog-fixed > .actions {
-  flex-shrink: 0;
   position: static;
-  /* border-top: 1px solid var(--border-light);  */
-  margin-top: 1rem;
-  /* padding-top: 1rem; */
+}
+/* O corpo rolável recebe o foco ao abrir quando não há campo antes dele; o anel em volta
+   da modal inteira parecia um erro de desenho. */
+dialog > .dialog-body:focus-visible {
+  outline: none;
 }
 /* ─── Modal de quantidade (PDV + comandas) ───
    Números grandes e alvos de toque; o teclado físico também funciona via keydown. */
@@ -2697,6 +2814,11 @@ dialog.wizard-dialog {
   padding: 0;
   overflow: hidden;
 }
+/* Cantos mais discretos em todo o assistente. */
+dialog.wizard-dialog { border-radius: var(--radius); }
+.wizard-dialog .choice-card,
+.wizard-dialog .wizard-chip,
+.wizard-dialog .btn { border-radius: var(--radius-sm); }
 .wizard-progress {
   display: flex;
   gap: 0.4rem;
@@ -2726,7 +2848,7 @@ dialog.wizard-dialog {
   min-width: 0;
   box-sizing: border-box;
   padding: 1.75rem 1.75rem 1.5rem;
-  max-height: 60vh;
+  max-height: calc(100dvh - 11rem);
   overflow-y: auto;
 }
 
@@ -2811,21 +2933,96 @@ dialog.wizard-dialog {
 /* Dez ramos numa lista: no tamanho normal o passo viraria uma rolagem longa dentro do
    diálogo, e o botão Continuar sumiria abaixo dela. Cartão menor, sem linha de descrição. */
 .choice-grid-compacto {
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-  gap: 0.45rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 .choice-grid-compacto .choice-card {
-  padding: 0.6rem 0.4rem;
-  gap: 0.3rem;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  gap: 0.6rem;
+  border-radius: var(--radius-sm);
+}
+.choice-grid-compacto .choice-icon {
+  flex-shrink: 0;
+  box-sizing: content-box;
+  padding: 0.45rem;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--primary-bg);
+}
+.choice-grid-compacto .choice-card.selected .choice-icon {
+  background: var(--primary);
+  color: #fff;
 }
 .choice-grid-compacto .choice-label {
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   line-height: 1.2;
 }
-/* O hover levanta o cartão 2px — numa grade apertada dentro de um passo que já rola, isso
-   fazia o cartão de baixo "pular" sob o cursor. */
 .choice-grid-compacto .choice-card:hover {
   transform: none;
+}
+/* No primeiro acesso os passos longos não aparecem, então não esticam os três curtos. */
+.wizard-track.curto > .wizard-step:nth-child(n + 5):not(:nth-child(7)):not(:last-child) {
+  height: 0;
+  padding-block: 0;
+  overflow: hidden;
+}
+/* A tela final tem a altura das outras: o conteúdo fica no meio, sem vazio embaixo. */
+.wizard-step:last-child { display: flex; flex-direction: column; justify-content: center; }
+.wizard-dialog .wizard-payment-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; max-height: none; overflow: visible; }
+.wizard-dialog .wizard-payment-item { padding: .65rem .8rem; border-radius: var(--radius-sm); margin: 0; }
+.wizard-final { position: relative; overflow: hidden; align-items: center; text-align: center; min-height: 22rem; }
+.wizard-final .wizard-icon { width: 96px; height: 96px; flex-shrink: 0; }
+.wizard-final .wizard-icon svg { width: 52px; height: 52px; }
+.wizard-final .wizard-title { font-size: 1.8rem; }
+.wizard-entrar { width: min(22rem, 100%); justify-content: center; padding: 1rem; font-size: 1.1rem; }
+.wizard-confete { position: absolute; inset: 0; pointer-events: none; }
+.wizard-confete i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; background: var(--primary); opacity: 0; }
+.wizard-confete i:nth-child(4n + 2) { background: #f59e0b; }
+.wizard-confete i:nth-child(4n + 3) { background: #22c55e; }
+.wizard-confete i:nth-child(4n) { background: #3b82f6; }
+.wizard-confete i:nth-child(1) { left: 3%; animation-delay: 0ms; }
+.wizard-confete i:nth-child(2) { left: 9%; animation-delay: 420ms; }
+.wizard-confete i:nth-child(3) { left: 15%; animation-delay: 840ms; }
+.wizard-confete i:nth-child(4) { left: 21%; animation-delay: 300ms; }
+.wizard-confete i:nth-child(5) { left: 27%; animation-delay: 720ms; }
+.wizard-confete i:nth-child(6) { left: 33%; animation-delay: 180ms; }
+.wizard-confete i:nth-child(7) { left: 39%; animation-delay: 600ms; }
+.wizard-confete i:nth-child(8) { left: 45%; animation-delay: 60ms; }
+.wizard-confete i:nth-child(9) { left: 51%; animation-delay: 480ms; }
+.wizard-confete i:nth-child(10) { left: 57%; animation-delay: 900ms; }
+.wizard-confete i:nth-child(11) { left: 63%; animation-delay: 360ms; }
+.wizard-confete i:nth-child(12) { left: 69%; animation-delay: 780ms; }
+.wizard-confete i:nth-child(13) { left: 75%; animation-delay: 240ms; }
+.wizard-confete i:nth-child(14) { left: 81%; animation-delay: 660ms; }
+.wizard-confete i:nth-child(15) { left: 87%; animation-delay: 120ms; }
+.wizard-confete i:nth-child(16) { left: 93%; animation-delay: 540ms; }
+.festa .wizard-confete i { animation-name: confete; animation-duration: 1.8s; animation-timing-function: ease-in; animation-iteration-count: 2; }
+.festa .wizard-icon { animation: pulinho 0.9s 0.25s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes confete {
+  0% { opacity: 1; transform: translateY(0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(21rem) rotate(540deg); }
+}
+@keyframes pulinho {
+  0% { transform: scale(0) rotate(-25deg); }
+  60% { transform: scale(1.2) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .festa .wizard-confete i, .festa .wizard-icon { animation: none; }
+}
+/* O assistente nunca rola: em janela baixa são os respiros que encolhem. */
+@media (max-height: 700px) {
+  .wizard-progress { padding-top: 0.9rem; }
+  .wizard-step { padding-top: 1rem; padding-bottom: 0.75rem; }
+  .wizard-subtitle { margin-bottom: 0.75rem; }
+  .choice-grid-compacto { gap: 0.35rem; }
+  .choice-grid-compacto .choice-card { padding-block: 0.3rem; }
+  .choice-grid-compacto .choice-icon { padding: 0.3rem; }
 }
 /* Serve tanto para <button> quanto para <a download> (Produtos → Importar/Exportar):
    daí o text-decoration e o color explícitos, que o <a> traria do estilo de link. */
@@ -5102,6 +5299,23 @@ dialog.msg-dialog[open] {
   height: 100%;
   object-fit: cover;
 }
+/* Produto sem foto: desenho escolhido pelo nome (public/js/icone-produto.js), na cor do tema.
+   Ocupa a miniatura inteira, então serve para qualquer tamanho de quadro (lista, card, carrinho). */
+.produto-icone {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--icon-color, var(--primary));
+  background: var(--primary-bg);
+}
+span.produto-icone > svg {
+  width: 58%;
+  height: 58%;
+  max-width: 64px;
+  max-height: 64px;
+  opacity: 1;
+}
 /* Ícone do tipo de produto (simples/variante/kit/combo/produzido) na coluna do nome. */
 .type-name-wrap {
   display: inline-flex;
@@ -7003,100 +7217,108 @@ dialog.import-dialog > .dialog-body {
 }
 
 /* ─── Aviso de atualização obrigatória (canto inferior direito) ───
-   Fica acima do botão de ajuda (que usa bottom: 24px / ~56px de altura), para os dois
-   conviverem sem sobreposição. O z-index alto o mantém acima do conteúdo e abaixo apenas
-   do toast global. */
+   Pequeno de propósito: avisa sem tapar o trabalho. Fica acima do botão de ajuda (bottom: 24px /
+   ~56px de altura). O z-index alto o mantém acima do conteúdo e abaixo apenas do toast global. */
 .update-prompt {
   position: fixed;
   right: 24px;
   bottom: 92px;
   z-index: 2147483000;
-  width: min(390px, calc(100vw - 32px));
-  padding: 1rem 1.1rem 1.05rem;
+  width: min(280px, calc(100vw - 32px));
+  padding: 0.65rem 0.75rem 0.55rem;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
   animation: update-prompt-in 0.25s ease both;
 }
 .update-prompt-head {
   display: flex;
   align-items: flex-start;
-  gap: 0.7rem;
+  gap: 0.55rem;
 }
 .update-prompt-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-bg);
   color: var(--primary);
 }
 .update-prompt-icon svg {
-  width: 19px;
-  height: 19px;
+  width: 14px;
+  height: 14px;
 }
 .update-prompt-title {
   min-width: 0;
 }
 .update-prompt-title strong {
   display: block;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   line-height: 1.3;
 }
 .update-prompt-title p {
-  margin: 0.15rem 0 0;
-  font-size: 0.8rem;
+  margin: 0.1rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
   color: var(--text-muted);
-}
-.update-prompt-text {
-  margin: 0.7rem 0 0.85rem;
-  font-size: 0.84rem;
-  line-height: 1.45;
-  color: var(--text-secondary);
 }
 .update-prompt-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
-.update-prompt-actions .btn {
-  font-size: 0.84rem;
+.update-prompt-later {
+  border: 0;
+  background: none;
+  padding: 0.3rem 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.update-prompt-later:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.update-prompt-actions .update-prompt-now {
+  font-size: 0.76rem;
+  padding: 0.3rem 0.75rem;
+  min-height: 0;
 }
 .update-prompt-error {
-  margin: 0.6rem 0 0;
-  font-size: 0.8rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
   color: var(--danger-text);
 }
-.update-prompt-text--small {
-  margin: 0.55rem 0 0;
+.update-prompt.update-downloading {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: auto;
+  padding: 0.35rem 0.8rem 0.45rem 0.4rem;
+  border-radius: var(--radius-full);
+  overflow: hidden;
   font-size: 0.76rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 .update-progress-bar {
-  height: 8px;
-  margin-top: 0.85rem;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
   background: var(--border-light);
-  border-radius: 99px;
-  overflow: hidden;
 }
 .update-progress-fill {
   height: 100%;
   background: var(--primary);
-  border-radius: 99px;
   transition: width 0.35s ease;
-}
-.update-progress-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 0.35rem;
-  font-size: 0.73rem;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 .update-install-overlay {
   position: fixed;
@@ -7185,7 +7407,6 @@ dialog.import-dialog > .dialog-body {
   .update-prompt {
     right: 12px;
     bottom: 84px;
-    width: calc(100vw - 24px);
   }
 }
 
@@ -8207,7 +8428,8 @@ button.icon-pack-card:disabled {
     max-width: 100%;
     max-height: calc(100dvh - 8px);
     margin: 0;
-    padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom));
+    --dlg-pad: 1.1rem;
+    padding: var(--dlg-pad) var(--dlg-pad) calc(var(--dlg-pad) + env(safe-area-inset-bottom));
     border-right: 0;
     border-bottom: 0;
     border-left: 0;
@@ -8231,10 +8453,13 @@ button.icon-pack-card:disabled {
     max-height: calc(100dvh - 8px);
   }
   dialog .actions {
-    bottom: calc(-1.1rem - env(safe-area-inset-bottom));
-    flex-wrap: wrap;
+    bottom: calc(-1 * var(--dlg-pad) - env(safe-area-inset-bottom));
     gap: 0.5rem;
     padding-top: 0.8rem;
+  }
+  dialog > .actions:not(.actions-center, .actions-inline) {
+    margin-bottom: calc(-1 * var(--dlg-pad) - env(safe-area-inset-bottom));
+    padding-bottom: calc(0.8rem + env(safe-area-inset-bottom));
   }
   dialog input:not([type='checkbox']):not([type='radio']),
   dialog select,
@@ -8336,7 +8561,7 @@ button.apps-drawer-item strong { font-weight: 700; color: var(--text); }
 dialog.kuruk-app-dlg {
   width: min(460px, calc(100vw - 2rem));
   gap: 0.85rem;
-  padding: 1.25rem;
+  --dlg-pad: 1.25rem;
 }
 .kuruk-app-head {
   display: flex;
@@ -8746,4 +8971,71 @@ dialog.dialog-auto > .dialog-body { flex: 0 1 auto; }
   }
   dialog.dialog-fixed.dialog-auto { max-height: calc(100dvh - 8px); }
   .prod-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0.55rem; }
+}
+
+/* Tabela densa: muitos itens em pouco espaço (sacola, condicional). */
+table.table-dense { box-shadow: none; }
+table.table-dense th, table.table-dense td { padding: 0.25rem 0.5rem; font-size: 0.85rem; }
+table.table-dense th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+table.table-dense .num { text-align: right; white-space: nowrap; }
+.table-dense-wrap { max-height: calc(100dvh - 17rem); overflow-y: auto; }
+.table-dense .btn { padding: 0.15rem 0.55rem; font-size: 0.78rem; min-height: 0; }
+.table-dense tr.devolvida td { opacity: 0.55; }
+.table-dense .seg { display: inline-flex; gap: 0.25rem; align-items: center; }
+@media (pointer: coarse) { .table-dense .btn { padding: 0.5rem 0.7rem; } }
+.dlg-rodape { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+.dlg-rodape > strong { margin-right: auto; }
+.cond-saida { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1rem; align-items: start; }
+@media (max-width: 720px) { .cond-saida { grid-template-columns: 1fr; } }
+/* "Cliente voltou" no celular: preço e quantidade levada saem; o valor continua. */
+@media (max-width: 600px) {
+  dialog .table-dense-wrap th:nth-child(2):nth-last-child(4), dialog .table-dense-wrap td:nth-child(2):nth-last-child(4),
+  dialog .table-dense-wrap th:nth-child(3):nth-last-child(3), dialog .table-dense-wrap td:nth-child(3):nth-last-child(3) { display: none; }
+}
+/* Nome sem espaços não pode empurrar quantidade e valor para fora da tabela. */
+table.table-dense td:not(.num) { overflow-wrap: anywhere; }
+table.table-dense .btn, table.table-dense .badge { overflow-wrap: normal; }
+
+/* Condicional: resumo do que está na rua e lista clicável. */
+.cond-resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 0.75rem; }
+.cond-resumo > div { background: var(--surface, #fff); border: 1px solid var(--border-light); border-radius: 10px; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; }
+.cond-resumo span { font-size: 0.75rem; }
+.cond-resumo strong { font-size: 1.25rem; }
+.cond-resumo .alerta strong { color: var(--danger-text, #c0392b); }
+table.cond-lista tr.clicavel { cursor: pointer; }
+table.cond-lista tr.atrasada td:first-child { box-shadow: inset 3px 0 var(--danger-text, #c0392b); }
+@media (max-width: 600px) { .cond-resumo { grid-template-columns: repeat(2, 1fr); } }
+.cond-resumo ~ .toolbar input[type="search"] { flex: 1 1 240px; max-width: 340px; width: auto; margin: 0; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface, #fff); color: inherit; font: inherit; font-size: 0.9rem; }
+@media (max-width: 600px) {
+  .cond-resumo ~ .toolbar .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; width: 100%; }
+  .cond-resumo ~ .toolbar input[type="search"] { max-width: none; flex-basis: 0; min-width: 0; }
+}
+/* Condicional no celular: resumo numa faixa, abas numa linha e um cartão curto por sacola. */
+@media (max-width: 600px) {
+  .cond-resumo { grid-template-columns: auto auto 1fr auto; gap: 0; background: var(--surface, #fff); border: 1px solid var(--border-light); border-radius: 10px; }
+  .cond-resumo > div { border: 0; border-radius: 0; background: none; padding: 0.4rem 0.55rem; }
+  .cond-resumo span { font-size: 0.65rem; }
+  .cond-resumo > div:first-child span { font-size: 0; }
+  .cond-resumo > div:first-child span::after { content: 'Sacolas'; font-size: 0.65rem; }
+  .cond-resumo strong { font-size: 0.95rem; white-space: nowrap; }
+  .cond-resumo ~ .toolbar .seg { display: flex; flex-wrap: nowrap; gap: 0.25rem; }
+  .cond-resumo ~ .toolbar .seg .btn { flex: 1 1 auto; padding: 0.4rem 0.3rem; font-size: 0.75rem; white-space: nowrap; }
+  table.cond-lista, table.cond-lista tbody { display: block; background: none; min-width: 0 !important; }
+  table.cond-lista thead { display: none; }
+  table.cond-lista tbody tr { display: grid; grid-template-columns: auto auto 1fr auto; grid-template-areas: 'nome nome nome total' 'num pecas prazo prazo' 'acoes acoes acoes acoes'; gap: 0.15rem 0.5rem; align-items: center; background: var(--surface, #fff); border: 1px solid var(--border-light); border-radius: 10px; padding: 0.55rem 0.65rem; margin-bottom: 0.45rem; }
+  table.cond-lista tbody tr.atrasada { border-left: 3px solid var(--danger-text, #c0392b); }
+  table.cond-lista tbody td { display: block; border: 0; padding: 0; box-shadow: none !important; text-align: left; font-size: 0.8rem; }
+  table.cond-lista td:nth-child(1) { grid-area: num; color: var(--text-muted); }
+  table.cond-lista td:nth-child(1)::before { content: '#'; }
+  table.cond-lista td:nth-child(2) { grid-area: nome; font-size: 0.9rem; min-width: 0; }
+  table.cond-lista td:nth-child(2) .muted { display: none; }
+  table.cond-lista td:nth-child(3) { grid-area: pecas; color: var(--text-muted); }
+  table.cond-lista td:nth-child(3)::after { content: ' pç'; }
+  table.cond-lista td:nth-child(4) { grid-area: total; font-weight: 700; font-size: 0.9rem; text-align: right; }
+  table.cond-lista td:nth-child(5) { grid-area: prazo; text-align: right; }
+  table.cond-lista td:nth-child(6) { grid-area: acoes; display: flex; gap: 0.35rem; margin-top: 0.35rem; }
+  table.cond-lista td:nth-child(6) .btn { flex: 1; justify-content: center; text-align: center; padding: 0.4rem 0; }
+  table.cond-lista tbody tr:not(.atrasada):not(.clicavel) td:nth-child(6) .btn { flex: 0 0 auto; padding-inline: 1rem; }
+  table.cond-lista tbody tr:has(td[colspan]) { display: block; }
+  main:has(.cond-lista) { padding-bottom: 6rem; }
 }

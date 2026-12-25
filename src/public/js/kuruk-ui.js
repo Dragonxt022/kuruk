@@ -20,6 +20,41 @@
 (function () {
   'use strict';
 
+  // ── X de fechar em todas as modais ─────────────────────────────────────────
+  // Faz exatamente o que o Esc já faz (evento `cancel`, que a tela pode vetar, e depois
+  // close). Ficam de fora as que não se fecham por Esc de propósito, as que já têm o seu
+  // X e as perguntas centralizadas, que se respondem pelos botões.
+  var SEM_X =
+    '[data-sem-x], [closedby="none"], .wizard-dialog, .envio-dlg, .msg-dialog, .pay-modal';
+  var JA_TEM =
+    '[aria-label="Fechar"], [title="Fechar"], .dialog-close, .modal-close, .celular-fechar, .dialog-body-center';
+
+  function colocarX(dlg) {
+    if (dlg.matches(SEM_X) || dlg.querySelector(JA_TEM) || !dlg.querySelector('h1, h2')) return;
+    var botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'dlg-x';
+    botao.title = 'Fechar';
+    botao.setAttribute('aria-label', 'Fechar');
+    botao.innerHTML =
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    botao.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (dlg.dispatchEvent(new Event('cancel', { cancelable: true }))) dlg.close();
+    });
+    dlg.appendChild(botao);
+  }
+
+  if (window.HTMLDialogElement) {
+    var showModalNativo = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () {
+      try {
+        colocarX(this);
+      } catch {}
+      return showModalNativo.apply(this, arguments);
+    };
+  }
+
   var VENDOR = '/vendor/';
   var cache = {};
 

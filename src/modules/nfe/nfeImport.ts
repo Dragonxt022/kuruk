@@ -58,6 +58,8 @@ export interface NfeDecision {
   unit?: string | null;
   /** Categoria do produto novo (só para action='create'). */
   categoryId?: number | null;
+  /** Nome do produto novo (só para action='create'). Vazio = descrição da nota. */
+  name?: string | null;
 }
 
 export interface NfePreviewItem {
@@ -507,6 +509,7 @@ interface ValidatedLine {
   salePriceCents: number | null;
   conversionQty: number | null;
   unit: string | null;
+  name: string;
   categoryId: number | null;
 }
 
@@ -544,6 +547,7 @@ function validateDecisions(doc: NfeParsed, decisions: NfeDecision[]): Map<number
     validated.set(line, {
       item, action: d.action, productId: d.productId ?? null, qty, unitCostCents,
       salePriceCents, conversionQty, unit: d.unit ? String(d.unit) : null,
+      name: (d.name ? String(d.name).trim().slice(0, 200) : '') || item.description.trim(),
       categoryId: d.categoryId != null && Number.isInteger(Number(d.categoryId)) && Number(d.categoryId) > 0 ? Number(d.categoryId) : null,
     });
   }
@@ -667,7 +671,7 @@ export function applyImportCore(
               : null;
             const fiscal = fiscalPrefillFromItem(item);
             productId = productRepository.create({
-              name: item.description.trim(),
+              name: v.name,
               sku: null,
               barcode: primaryEan,
               category_id: v.categoryId,
@@ -699,7 +703,7 @@ export function applyImportCore(
             if (item.ean) createdByEan.set(item.ean, productId);
             createdByNameUnit.set(nameKey, productId);
             createdProducts.set(productId, {
-              id: productId, name: item.description.trim(), sku: null, barcode: primaryEan,
+              id: productId, name: v.name, sku: null, barcode: primaryEan,
               unit: plan.saleUnit, ncm: fiscal.ncm, cest: fiscal.cest, csosn: fiscal.csosn,
               cst: fiscal.cst, origem: fiscal.origem, unitFiscal: fiscal.unit_fiscal,
               costCents: 0, priceCents: salePriceCents,
@@ -707,7 +711,7 @@ export function applyImportCore(
               controla_lote: item.rastros.length ? 1 : 0,
             });
             audit(req, 'criar', 'product', productId, null, {
-              origem: 'importacao_nfe', nome: item.description.trim(), ean: primaryEan,
+              origem: 'importacao_nfe', nome: v.name, ean: primaryEan,
               preco_cents: salePriceCents, unidade: plan.saleUnit,
             });
           }

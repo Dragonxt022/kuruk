@@ -1,0 +1,17 @@
+<%# PWA do painel: manifest (instalar na tela inicial) e service worker dos avisos. O link
+    vai para o <head> por script porque os estilos são compartilhados com páginas públicas. %>
+<script>
+  (function () {
+    function head(tag, attrs) {
+      var el = document.createElement(tag);
+      Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+      document.head.appendChild(el);
+    }
+    head('link', { rel: 'manifest', href: '/manifest-admin.webmanifest' });
+    head('link', { rel: 'apple-touch-icon', href: '/img/apple-touch-icon.png' });
+    head('meta', { name: 'apple-mobile-web-app-title', content: 'Kuruk Suporte' });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw-admin.js', { scope: '/admin/' }).catch(function () {});
+    }
+  })();
+</script>

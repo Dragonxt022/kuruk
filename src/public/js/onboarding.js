@@ -167,6 +167,7 @@ function onboardingWizard() {
     featuresTouched: false,
     loading: false,
     error: '',
+    canConfigure: true,
     result: null,
 
     async checkFirstRun() {
@@ -189,7 +190,10 @@ function onboardingWizard() {
       await this.resetAndLoad();
     },
     async resetAndLoad() {
-      this.step = 0;
+      // No primeiro acesso são só três perguntas (ramo, nome e uso); o resto fica no
+      // padrão do ramo. Ao reabrir por Configurações o assistente continua completo.
+      this.step = this.mode === 'first-run' ? 1 : 0;
+      this.canConfigure = true;
       this.error = '';
       this.businessError = '';
       this.result = null;
@@ -228,6 +232,7 @@ function onboardingWizard() {
       }
       try {
         const r = await fetch('/api/onboarding/payment-methods');
+        if (r.status === 403) this.canConfigure = false;
         if (r.ok) {
           this.paymentMethods = await r.json();
           this.answers.activePaymentMethodIds = this.paymentMethods.filter((p) => p.active).map((p) => p.id);
@@ -268,11 +273,12 @@ function onboardingWizard() {
     },
     next() {
       if (this.step >= this.totalSteps - 1) return;
-      this.step++;
+      // Primeiro acesso: do "onde vai usar" (3) vai direto ao pagamento (6).
+      this.step = this.mode === 'first-run' && this.step === 3 ? 6 : this.step + 1;
       if (this.step === this.STEP_FEATURES && !this.featuresTouched) this.applyRecommendedFeatures();
       this.$nextTick(() => this.resetScroll());
     },
-    back() { if (this.step > 0) { this.step--; this.$nextTick(() => this.resetScroll()); } },
+    back() { if (this.step > (this.mode === 'first-run' ? 1 : 0)) { this.step = this.mode === 'first-run' && this.step === 6 ? 3 : this.step - 1; this.$nextTick(() => this.resetScroll()); } },
 
     // Passo dos recursos — nomeado porque `next()` e a view precisam dele e um número
     // solto aqui vira bug silencioso na próxima vez que um passo for inserido no meio.
@@ -287,7 +293,8 @@ function onboardingWizard() {
       return true;
     },
     applyRecommendedFeatures() {
-      this.featureKeys = this.features.filter((f) => this.featureRecommended(f)).map((f) => f.key);
+      // O que já está ligado (ex.: módulo ativado no painel) continua marcado.
+      this.featureKeys = this.features.filter((f) => f.enabled || this.featureRecommended(f)).map((f) => f.key);
     },
     toggleFeature(key) {
       this.featuresTouched = true;
@@ -309,12 +316,12 @@ function onboardingWizard() {
     chooseBranch(b) {
       this.answers.businessType = b;
       if (this.mode === 'first-run' && !this.colorTouched) this.applyBranchColor(b);
-      setTimeout(() => this.next(), 260);
+      setTimeout(() => { if (this.step === 1) this.next(); }, 260);
     },
 
     chooseUsage(v) {
       this.answers.usage = v;
-      setTimeout(() => this.next(), 260);
+      setTimeout(() => { if (this.step === 3) this.next(); }, 260);
     },
 
     /** Passo 2 (nome/porte): o nome é o mínimo — o ramo já veio no passo 1. */
@@ -399,6 +406,7 @@ function onboardingWizard() {
     },
 
     async finish(createDemoData, resetDemoData = false) {
+      if (this.mode === 'first-run' && !this.featuresTouched) this.applyRecommendedFeatures();
       if (!this.answers.usage || !this.answers.businessType) {
         this.error = 'Volte e responda as perguntas anteriores.';
         return;

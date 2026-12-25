@@ -76,13 +76,15 @@ export function saveVisibleModules(ids: string[]): void {
  * Ids de módulo que devem ficar OCULTOS dado o conjunto de módulos instalados.
  * Só considera ids que existem de fato — assim um módulo desinstalado não polui a lista.
  */
-export function hiddenModuleIds(allModuleIds: string[]): string[] {
+export function hiddenModuleIds(allModuleIds: string[], chosenByAdmin = false): string[] {
   const todos = new Set(allModuleIds);
   const override = getVisibleModulesOverride();
   if (override) {
     const visiveis = new Set(override);
     return allModuleIds.filter((id) => !visiveis.has(id));
   }
+  // Lista de módulos definida no painel: o que foi liberado aparece, seja qual for o ramo.
+  if (chosenByAdmin) return [];
   return HIDDEN_BY_PROFILE[getBusinessProfile()].filter((id) => todos.has(id));
 }
 

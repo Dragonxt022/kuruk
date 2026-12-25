@@ -89,6 +89,14 @@
 
         <!-- Orçamento reaberto: diferente da comanda, a busca de produtos CONTINUA visível —
              poder acrescentar item ao reabrir é justamente o ponto de montar orçamento no PDV. -->
+        <div x-show="slots[activeSlot].condicionalId" x-cloak style="display:flex;align-items:center;gap:.5rem;padding:.6rem .9rem;margin-bottom:.75rem;border-radius:var(--radius);border:1.5px solid var(--primary)">
+          <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+            <strong x-text="'Acerto da condicional #' + slots[activeSlot].condicionalId"></strong>
+            <span x-show="condResumo().voltam" :title="condResumo().voltam" x-text="' · volta: ' + condResumo().voltam"></span>
+            <span style="color:var(--danger);font-weight:600" x-show="condResumo().extras" :title="condResumo().extras" x-text="' · a mais: ' + condResumo().extras"></span>
+          </span>
+          <button type="button" class="btn secondary" @click="resetActiveSlot()">Cancelar acerto</button>
+        </div>
         <div class="pdv-quote-banner" x-show="slots[activeSlot].quoteId" x-cloak style="display:flex;align-items:center;gap:.5rem;padding:.6rem .9rem;margin-bottom:.75rem;border-radius:var(--radius);background:var(--warning-bg,#fff8e6);border:1.5px solid var(--warning-text,#b7791f)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
           <span x-text="'Orçamento #' + slots[activeSlot].quoteId + (slots[activeSlot].quoteLabel ? (' — ' + slots[activeSlot].quoteLabel) : '')" style="flex:1;font-weight:600"></span>
@@ -127,7 +135,7 @@
                    @click="add(p)" @mouseenter="highlightIdx = idx">
                 <span class="pdv-result-thumb">
                   <img x-show="p.image_url" :src="p.image_url" alt="" />
-                  <template x-if="!p.image_url"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></template>
+                  <template x-if="!p.image_url && iconeProduto(p.name, p.category)"><span class="produto-icone" x-html="iconeProduto(p.name, p.category)"></span></template><template x-if="!p.image_url && !iconeProduto(p.name, p.category)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></template>
                 </span>
                 <span class="name">
                   <span x-text="p.name"></span>
@@ -191,13 +199,13 @@
             <div class="cart-line" :class="{ 'cart-line-complement': i.lineGroupUuid && idx > 0 && cart[idx - 1]?.lineGroupUuid === i.lineGroupUuid }">
               <div class="cart-line-thumb">
                 <img x-show="i.image_url" :src="i.image_url" alt="" />
-                <template x-if="!i.image_url">
+                <template x-if="!i.image_url && iconeProduto(i.name, i.category)"><span class="produto-icone" x-html="iconeProduto(i.name, i.category)"></span></template><template x-if="!i.image_url && !iconeProduto(i.name, i.category)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
                 </template>
               </div>
               <div>
                 <div class="prod-name" style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
-                  <span x-text="i.name"></span>
+                  <span x-text="i.name" :title="i.name"></span>
                   <span class="kitchen-tag" :class="{ sent: i.kitchenSent === true }"
                         x-show="i.goesToKitchen" x-cloak x-text="kitchenStatusLabel(i)"></span>
                 </div>
@@ -257,17 +265,17 @@
 
           <div class="pdv-scroll-body">
           <div class="pdv-totals">
-            <div class="pdv-total-row">
+            <div class="pdv-total-row" :class="{ zero: !discountCents && !surchargeCents }">
               <span class="label">Subtotal</span>
               <span class="value" x-text="brl(subtotal())"></span>
             </div>
-            <div class="pdv-total-row discount" x-show="discountCents > 0">
+            <div class="pdv-total-row discount" :class="{ zero: !discountCents }">
               <span class="label">Desconto</span>
-              <span class="value" x-text="'−' + brl(discountCents)"></span>
+              <span class="value" x-text="(discountCents ? '−' : '') + brl(discountCents)"></span>
             </div>
-            <div class="pdv-total-row surcharge" x-show="surchargeCents > 0">
+            <div class="pdv-total-row surcharge" :class="{ zero: !surchargeCents }">
               <span class="label">Acréscimo</span>
-              <span class="value" x-text="'+' + brl(surchargeCents)"></span>
+              <span class="value" x-text="(surchargeCents ? '+' : '') + brl(surchargeCents)"></span>
             </div>
             <div class="pdv-total-row final">
               <span class="label">Total</span>
@@ -279,16 +287,16 @@
               os valores aparecem zerados em vez de sumir — o espaço vazio não
               lembrava o operador de que a etapa de pagamento existia. %>
           <div class="pdv-payment-summary">
-            <div class="pdv-total-row paid">
+            <div class="pdv-total-row paid" :class="{ zero: !paidSum() }">
               <span class="label">Pago</span>
               <span class="value" x-text="brl(paidSum())"></span>
             </div>
             <div class="pdv-total-row remaining"
-                 :class="{ settled: remaining() === 0 && paidSum() > 0, over: remaining() < 0 }">
+                 :class="{ settled: remaining() === 0 && paidSum() > 0, over: remaining() < 0, zero: !payments.length }">
               <span class="label" x-text="remaining() < 0 ? 'Excedente' : 'Restante'"></span>
               <span class="value" x-text="brl(Math.abs(remaining()))"></span>
             </div>
-            <div class="pdv-total-row change" x-show="changeDue() > 0" x-cloak>
+            <div class="pdv-total-row change" :class="{ zero: !changeDue() }">
               <span class="label">Troco</span>
               <span class="value" x-text="brl(changeDue())"></span>
             </div>
@@ -304,42 +312,6 @@
                   <span class="pdv-pay-value" x-text="brl(p.amountCents)"></span>
                 </div>
               </template>
-              <p class="pdv-pay-empty" x-show="!payments.length">
-                Nenhum pagamento registrado.
-              </p>
-            </div>
-          </div>
-
-          <div class="pdv-sale-info">
-            <div class="pdv-sale-info-head">
-              <span>Detalhes da venda</span>
-              <span class="pdv-sale-chip" x-text="slots[activeSlot].label || ('Venda ' + String(activeSlot + 1).padStart(2, '0'))"></span>
-            </div>
-            <div class="pdv-meta-grid">
-              <div class="pdv-meta">
-                <span class="pdv-meta-icon" style="--meta-color:#3DA5F4">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-                </span>
-                <div><small>Itens</small><strong x-text="cart.length"></strong></div>
-              </div>
-              <div class="pdv-meta">
-                <span class="pdv-meta-icon" style="--meta-color:#8B7CF6">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                </span>
-                <div><small>Cliente</small><strong x-text="customerName || 'Consumidor'"></strong></div>
-              </div>
-              <div class="pdv-meta">
-                <span class="pdv-meta-icon" style="--meta-color:#F5A623">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                </span>
-                <div><small>Operador</small><strong><%= user.username %></strong></div>
-              </div>
-              <div class="pdv-meta">
-                <span class="pdv-meta-icon" style="--meta-color:#34D399">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                </span>
-                <div><small>Pagamento</small><strong x-text="!payments.length ? '—' : (remaining() === 0 ? 'Concluído' : 'Parcial')"></strong></div>
-              </div>
             </div>
           </div>
 
@@ -355,32 +327,40 @@
           <div class="pdv-actions" id="tour-pdv-acoes">
             <button type="button" class="pdv-action" style="--action-color:#3DA5F4" @click="printLast()"
                     :disabled="!lastSaleId" title="Imprimir última venda (F11)" aria-label="Imprimir última venda">
-              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span><span class="pdv-action-label">Imprimir</span>
             </button>
             <%# Calculadora: F3 estava livre entre os atalhos do PDV, e conferir troco ou
                 somar algo à parte é conta que o operador hoje faz no papel ou no celular. %>
             <button type="button" class="pdv-action" style="--action-color:#94A3B8" @click="abrirCalculadora()"
                     title="Calculadora (F3)" aria-label="Abrir calculadora">
-              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11"/><line x1="12" y1="11" x2="12" y2="11"/><line x1="16" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="8" y2="15"/><line x1="12" y1="15" x2="12" y2="15"/><line x1="16" y1="15" x2="16" y2="19"/><line x1="8" y1="19" x2="12" y2="19"/></svg></span>
+              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11"/><line x1="12" y1="11" x2="12" y2="11"/><line x1="16" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="8" y2="15"/><line x1="12" y1="15" x2="12" y2="15"/><line x1="16" y1="15" x2="16" y2="19"/><line x1="8" y1="19" x2="12" y2="19"/></svg></span><span class="pdv-action-label">Calculadora</span>
             </button>
             <button type="button" class="pdv-action" style="--action-color:#F2542D" @click="clearCart()" title="Limpar carrinho (F9)" aria-label="Limpar carrinho">
-              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><span class="pdv-action-label">Limpar</span>
             </button>
             <% if (user.permissions.has('store.quotes.create')) { %>
             <button type="button" class="pdv-action" style="--action-color:#8B7CF6" @click="openQuoteDlg()"
                     :disabled="!cart.length" title="Salvar como orçamento (F6)" aria-label="Salvar como orçamento">
-              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span>
+              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span><span class="pdv-action-label">Orçamento</span>
             </button>
             <% } %>
             <% if (user.permissions.has('store.sales.discount')) { %>
             <button type="button" class="pdv-action" style="--action-color:#F5C344" @click="openValue('acrescimo')" title="Acréscimo (F7)" aria-label="Aplicar acréscimo">
-              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="pdv-action-label">Acréscimo</span>
             </button>
             <button type="button" class="pdv-action" style="--action-color:#34D399" @click="openValue('desconto')" title="Desconto (F4)" aria-label="Aplicar desconto">
-              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></span>
+              <span class="pdv-action-icon"><svg viewBox="0 0 24 24"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></span><span class="pdv-action-label">Desconto</span>
             </button>
             <% } %>
           </div>
+
+          <% if (condicionalOn) { %>
+          <button type="button" class="pdv-kitchen-btn pdv-condicional-btn" x-show="!slots[activeSlot].condicionalId" @click="openCondicional()"
+                  :title="cart.length ? 'O cliente vai levar estas peças para provar' : 'Ver condicionais em aberto'">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span x-text="cart.length ? 'Levar para provar (condicional)' : 'Condicionais em aberto'"></span>
+          </button>
+          <% } %>
 
           <div class="pdv-error" x-show="error" x-text="error"></div>
 
@@ -500,11 +480,11 @@
         <span class="muted text-sm" x-text="browseFiltered().length + (browseFiltered().length === 1 ? ' produto' : ' produtos')"></span>
         <div class="prod-view-toggle" role="group" aria-label="Modo de visualização">
           <button type="button" class="prod-view-btn" :class="{ active: productView === 'grid' }"
-                  @click="productView = 'grid'" title="Ver em grade" aria-label="Ver em grade">
+                  @click="productView = 'grid'; localStorage.setItem('kuruk:pdv:catalogo', 'grid')" title="Ver em grade" aria-label="Ver em grade">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           </button>
           <button type="button" class="prod-view-btn" :class="{ active: productView === 'list' }"
-                  @click="productView = 'list'" title="Ver em lista" aria-label="Ver em lista">
+                  @click="productView = 'list'; localStorage.setItem('kuruk:pdv:catalogo', 'list')" title="Ver em lista" aria-label="Ver em lista">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
           </button>
         </div>
@@ -512,10 +492,10 @@
 
       <div class="prod-grid" x-show="productView === 'grid'">
         <template x-for="p in browseFiltered()" :key="p.id">
-          <button type="button" class="prod-card" @click="add(p).then(() => $refs.browse.close())">
+          <button type="button" class="prod-card" @click="add(p)">
             <span class="prod-thumb">
               <img x-show="p.image_url" :src="p.image_url" alt="" loading="lazy" />
-              <template x-if="!p.image_url">
+              <template x-if="!p.image_url && iconeProduto(p.name, p.category)"><span class="produto-icone" x-html="iconeProduto(p.name, p.category)"></span></template><template x-if="!p.image_url && !iconeProduto(p.name, p.category)">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               </template>
             </span>
@@ -534,29 +514,25 @@
       </div>
 
       <div class="pdv-browse-list" x-show="productView === 'list'" x-cloak>
-        <template x-for="p in browseFiltered()" :key="p.id">
-          <div class="pdv-result" @click="add(p).then(() => $refs.browse.close())">
-            <span class="pdv-result-thumb">
-              <img x-show="p.image_url" :src="p.image_url" alt="" />
-              <template x-if="!p.image_url"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></template>
-            </span>
-            <span class="name">
-              <span x-text="p.name"></span>
-              <span class="kitchen-tag" x-show="p.goes_to_kitchen" x-cloak>Cozinha</span>
-            </span>
-            <span class="price" x-text="brl(p.price_cents)"></span>
-            <span class="stock" :class="{ low: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 && p.stock_qty >= 0, negative: p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0 }"
-                  x-show="p.track_stock && KURUK_ESTOQUE_ATIVO" x-text="'Est: ' + fmtQty(p.stock_qty)"></span>
-          </div>
-        </template>
+        <table class="table-dense">
+          <thead><tr><th>Produto</th><th>Categoria</th><th class="num">Estoque</th><th class="num">Preço</th><th class="num">Na venda</th></tr></thead>
+          <tbody>
+            <template x-for="p in browseFiltered()" :key="p.id">
+              <tr class="clicavel" tabindex="0" @click="add(p)" @keydown.enter.prevent="add(p)">
+                <td><span x-text="p.name"></span> <span class="kitchen-tag" x-show="p.goes_to_kitchen" x-cloak>Cozinha</span></td>
+                <td class="muted" x-text="p.category || ''"></td>
+                <td class="num" :style="p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 ? 'color:var(--danger)' : ''"
+                    x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? fmtQty(p.stock_qty) : '—'"></td>
+                <td class="num" x-text="brl(p.price_cents)"></td>
+                <td class="num"><strong x-show="qtyInCart(p.id)" x-text="'✓ ' + fmtQty(qtyInCart(p.id))"></strong></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
         <p class="pdv-empty" x-show="!browseFiltered().length">Nenhum produto encontrado.</p>
       </div>
-      <p class="muted text-xs kbd-hint" style="margin-top:.5rem">Clique num item para adicioná-lo ao carrinho, ou só consulte o preço/estoque aqui.</p>
       <div class="actions">
-        <button class="btn secondary" @click="$refs.browse.close()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
-          Fechar<span class="kbd-hint">(Esc)</span>
-        </button>
+        <button class="btn" @click="$refs.browse.close()">Concluir<span class="kbd-hint">(Esc)</span></button>
       </div>
     </dialog>
 
@@ -882,7 +858,7 @@
           <button type="button" class="pay-cash-chip pay-cash-chip--clear" x-show="pay.received" x-cloak
                   @click="pay.received = ''">Limpar</button>
         </div>
-        <div class="pay-cash-feedback" :class="'is-' + cashFeedbackKind()" aria-live="polite">
+        <div class="pay-cash-feedback" x-show="cashFeedbackKind() !== 'exact'" :class="'is-' + cashFeedbackKind()" aria-live="polite">
           <span x-text="cashFeedbackLabel()"></span>
           <strong x-show="cashFeedbackValue() > 0" x-text="brl(cashFeedbackValue())"></strong>
           <span class="pay-cash-check" x-show="cashFeedbackKind() === 'exact'">✓</span>
@@ -975,7 +951,8 @@
       <%# A ação de lançar o pagamento fica FORA dos painéis para existir uma só, com o
           rótulo da modalidade. Em "a prazo" e fidelidade quem conduz é o diálogo próprio. %>
       <button type="button" class="pay-add-btn" x-show="showsAddButton()" x-cloak
-              :disabled="!canAddPayment()" @click="addPayment()" x-text="addLabel()"></button>
+              :disabled="!canAddPayment() || saving" @click="closesSale() ? quickClose() : addPayment()"
+              x-text="closesSale() ? 'Receber e finalizar' : addLabel()"></button>
 
       <%# Pagamento parcial não fecha a modal: o restante já vem preenchido no campo
           acima e basta escolher a próxima forma para continuar. %>
@@ -1176,6 +1153,74 @@
       </div>
     </dialog>
 
+    <% if (condicionalOn) { %>
+    <dialog x-ref="condDlg" class="cond-dlg" style="width:min(860px,94vw)">
+      <h1>Levar para provar <span class="badge neutral" x-text="condPecas()"></span></h1>
+      <div class="cond-saida">
+      <div class="table-dense-wrap">
+        <table class="table-dense cond-pecas">
+          <thead><tr><th>Peça</th><th class="num">Qtd</th><th class="num">Valor</th></tr></thead>
+          <tbody>
+            <template x-for="(i, n) in cart" :key="'ci' + n">
+              <tr><td x-text="i.name"></td><td class="num" x-text="fmtQty(i.qty)"></td><td class="num" x-text="brl(Math.round(i.price_cents * i.qty))"></td></tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div class="cond-dados">
+        <div>
+          <label for="cond-cliente">Cliente</label>
+          <input id="cond-cliente" x-ref="condCliente" type="text" x-model="condForm.term" @input.debounce.250ms="searchCondCustomer()"
+                 placeholder="Nome, telefone ou CPF" autocomplete="off" :class="{ escolhido: condForm.customerId }" />
+          <div class="pdv-customer-list" x-show="condForm.results.length" style="position:static">
+            <template x-for="c in condForm.results" :key="'cc' + c.id">
+              <button type="button" @click="pickCondCustomer(c)">
+                <span x-text="c.name"></span><span class="muted text-xs" x-text="c.phone || c.document || ''"></span>
+              </button>
+            </template>
+          </div>
+          <p class="hint" x-show="condForm.customerId" x-text="'✓ ' + (condForm.phone || 'cliente escolhido')"></p>
+          <div class="cond-novo" x-show="!condForm.customerId && condForm.term.trim().length >= 2">
+            <input type="text" inputmode="tel" x-model="condForm.newPhone" @input="condForm.newPhone = maskPhone(condForm.newPhone)"
+                   @keydown.enter.prevent="newCondCustomer()" placeholder="Telefone do novo cliente" aria-label="Telefone do novo cliente" />
+            <button type="button" class="btn secondary" @click="newCondCustomer()" :disabled="condForm.saving">+ Cadastrar</button>
+          </div>
+        </div>
+        <div>
+          <label>Voltar até</label>
+          <div class="cond-prazos">
+            <template x-for="d in [[1,'Amanhã'],[2,'2 dias'],[3,'3 dias'],[7,'7 dias']]" :key="d[0]">
+              <button type="button" class="btn" :class="{ secondary: condForm.dueDate !== condData(d[0]) }"
+                      :aria-pressed="condForm.dueDate === condData(d[0])" @click="condForm.dueDate = condData(d[0])" x-text="d[1]"></button>
+            </template>
+          </div>
+          <input type="date" x-model="condForm.dueDate" aria-label="Data para voltar" />
+        </div>
+        <input type="text" x-model="condForm.notes" maxlength="500" placeholder="Observação (opcional)" aria-label="Observação" />
+      </div>
+      </div>
+      <div class="error" x-text="condForm.error"></div>
+      <div class="actions cond-rodape">
+        <a class="btn secondary" href="/app/condicional">Ver em aberto</a>
+        <span class="cond-total"><span class="muted">Total</span> <strong x-text="brl(subtotal())"></strong></span>
+        <button type="button" class="btn secondary" @click="$refs.condDlg.close()">Cancelar</button>
+        <button type="button" class="btn" @click="saveCondicional()" :disabled="condForm.saving || !condForm.customerId"
+                x-text="condForm.customerId ? 'Registrar saída' : 'Escolha o cliente'"></button>
+      </div>
+    </dialog>
+    <dialog x-ref="condDoneDlg" style="width:min(420px,94vw);text-align:center">
+      <h1>Saída registrada</h1>
+      <p x-text="'Condicional #' + condDone.id + ' · ' + condDone.name"></p>
+      <p class="hint" x-text="condDone.summary"></p>
+      <p><strong x-text="'Voltar até ' + condDone.due"></strong></p>
+      <div class="actions" style="justify-content:center">
+        <button type="button" class="btn secondary" @click="$refs.condDoneDlg.close()">Sem imprimir</button>
+        <a class="btn secondary" x-show="condDone.whatsapp" :href="condDone.whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+        <button type="button" class="btn" @click="printCondicional()">Imprimir</button>
+      </div>
+    </dialog>
+    <% } %>
+
     <% if (user.permissions.has('store.quotes.create')) { %>
     <!-- ─── MODAL: Salvar carrinho como orçamento ─── -->
     <dialog x-ref="quoteDlg" style="width:min(460px,94vw)">
@@ -1319,8 +1364,6 @@
             Nova venda<span class="kbd-hint">(Enter)</span>
           </button>
         </div>
-        <p class="done-sale-hint kbd-hint"
-           x-text="doneSale.printMode === 'ask' ? 'Bipar o próximo produto fecha sem imprimir.' : 'Ou já bipe o próximo produto.'"></p>
       </div>
     </dialog>
   </main>
@@ -1337,7 +1380,7 @@
         // Vendas simultâneas (até 4 "guichês" no mesmo PDV — atender outro cliente sem
         // perder o carrinho do anterior) + persistência em localStorage (sobrevive a
         // navegar pra outra tela e voltar, ou recarregar a página sem querer).
-        slots: [{ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null }],
+        slots: [{ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, condicionalId: null, label: null }],
         justClosedComandaId: null,
         // Código bipado que serve para mais de uma variação, com a lista de escolha aberta.
         choiceCode: '',
@@ -1389,7 +1432,7 @@
         // Vem do servidor (pages.ts): operador de caixa não lê /api/settings.
         kitchenAutoSend: <%- JSON.stringify(locals.kitchenAutoSend === true) %>,
         pinInput: '', pinError: '', pendingRemoveIdx: null,
-        browseQ: '', browseResults: [], browseCategories: [], browseCategoryId: '', productView: 'grid',
+        browseQ: '', browseResults: [], browseCategories: [], browseCategoryId: '', productView: localStorage.getItem('kuruk:pdv:catalogo') || 'list',
         openRegisterForm: { opening: '', error: '' },
         customerBalances: {}, lastSaleHasCarne: false,
         doneSale: { id: null, itemCount: 0, totalCents: 0, changeCents: 0, payments: [], customer: '', printMode: 'ask' },
@@ -1402,6 +1445,8 @@
         // Ponte com o processo principal (só existe no Electron — ver preload.ts).
         hwScale: !!(window.kuruk && window.kuruk.hardware),
         quoteForm: { validUntil: '', notes: '', error: '', saving: false },
+        condForm: { term: '', results: [], customerId: null, dueDate: '', notes: '', error: '', saving: false, newPhone: '', phone: '' },
+        condDone: { id: '', name: '', due: '', summary: '', whatsapp: '' },
 
         // ─── Complementos ───
         openComplementDlg(product, groups) {
@@ -1577,7 +1622,7 @@
         },
         addSlot() {
           if (this.slots.length >= 4) return;
-          this.slots.push({ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null });
+          this.slots.push({ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, condicionalId: null, label: null });
           this.activeSlot = this.slots.length - 1;
           this.persistSlots();
           this.focusSearch();
@@ -1676,6 +1721,8 @@
           window.addEventListener('focus', () => this.syncComanda());
           const quoteIdParam = params.get('quoteId');
           if (quoteIdParam) await this.loadQuote(Number(quoteIdParam));
+          const condParam = params.get('condicionalId');
+          if (condParam) await this.loadCondicional(Number(condParam), params.get('ficou') || '');
           if (this.customerId) this.loadCustomerBalances();
           this.focusSearch();
           this.$watch('slots', () => this.persistSlots());
@@ -1814,7 +1861,7 @@
           }
           const needsNewSlot = this.slots[this.activeSlot].cart.length > 0 || this.slots[this.activeSlot].comandaId;
           if (needsNewSlot) {
-            this.slots.push({ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null });
+            this.slots.push({ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, condicionalId: null, label: null });
             this.activeSlot = this.slots.length - 1;
           }
           this.slots[this.activeSlot] = {
@@ -1886,7 +1933,7 @@
           this.persistSlots();
         },
         resetActiveSlot() {
-          this.slots[this.activeSlot] = { cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null };
+          this.slots[this.activeSlot] = { cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, condicionalId: null, label: null };
           this.customerBalances = {};
           this.pay.editingBackup = null;
           this.persistSlots();
@@ -1957,7 +2004,7 @@
           }));
           const slot = this.slots[this.activeSlot];
           if (slot.cart.length || slot.comandaId || slot.quoteId) {
-            this.slots.push({ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, label: null });
+            this.slots.push({ cart: [], payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null, customerId: '', customerName: '', comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, condicionalId: null, label: null });
             this.activeSlot = this.slots.length - 1;
           }
           this.slots[this.activeSlot] = {
@@ -1975,8 +2022,131 @@
           this.persistSlots();
           if (this.customerId) this.loadCustomerBalances();
         },
+        // ─── Condicional ↔ PDV ───
+        openCondicional() {
+          if (!this.cart.length) { window.location.href = '/app/condicional'; return; }
+          const slot = this.slots[this.activeSlot];
+          if (slot.comandaId || slot.quoteId) { showToast('Mesa e orçamento não viram condicional.', 'error'); return; }
+          if (this.payments.length) { showToast('Remova os pagamentos: na condicional nada é pago agora.', 'error'); return; }
+          this.condForm = {
+            term: this.customerId ? this.customerName : '', results: [], customerId: this.customerId || null,
+            dueDate: this.condData(2), notes: '', error: '', saving: false, newPhone: '', phone: '',
+          };
+          this.$refs.condDlg.showModal();
+          if (!this.condForm.customerId) this.$nextTick(() => this.$refs.condCliente.focus());
+        },
+        condData(days) {
+          const d = new Date(); d.setDate(d.getDate() + days);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        },
+        condPecas() {
+          const n = Math.round(this.cart.reduce((s, i) => s + i.qty, 0) * 1000) / 1000;
+          return n + (n === 1 ? ' peça' : ' peças');
+        },
+        pickCondCustomer(c) {
+          this.condForm.customerId = c.id; this.condForm.term = c.name; this.condForm.phone = c.phone || '';
+          this.condForm.results = []; this.condForm.error = '';
+        },
+        async newCondCustomer() {
+          const name = this.condForm.term.trim();
+          if (!name || this.condForm.saving) return;
+          this.condForm.saving = true; this.condForm.error = '';
+          const r = await fetch('/api/commercial/customers', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, phone: this.condForm.newPhone || undefined }),
+          });
+          this.condForm.saving = false;
+          if (!r.ok) { this.condForm.error = (await r.json()).error ?? 'Erro ao cadastrar.'; return; }
+          const d = await r.json();
+          this.pickCondCustomer({ id: d.id, name, phone: this.condForm.newPhone });
+        },
+        async searchCondCustomer() {
+          this.condForm.customerId = null;
+          const term = this.condForm.term.trim();
+          if (term.length < 2) { this.condForm.results = []; return; }
+          const r = await fetch('/api/commercial/customers?limit=6&active=1&q=' + encodeURIComponent(term));
+          if (r.ok) this.condForm.results = await r.json();
+        },
+        async saveCondicional() {
+          if (this.condForm.saving || !this.condForm.customerId) return;
+          this.condForm.saving = true; this.condForm.error = '';
+          const r = await fetch('/api/condicional', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              customerId: this.condForm.customerId, dueDate: this.condForm.dueDate, notes: this.condForm.notes || undefined,
+              items: this.cart.map((i) => ({ productId: i.productId, qty: i.qty })),
+            }),
+          });
+          this.condForm.saving = false;
+          if (!r.ok) { this.condForm.error = (await r.json()).error ?? 'Erro ao registrar a condicional.'; return; }
+          const d = await r.json();
+          const [y, m, day] = this.condForm.dueDate.split('-');
+          const due = `${day}/${m}/${y}`;
+          const name = this.condForm.term;
+          let phone = String(this.condForm.phone || '').replace(/\D/g, '');
+          if (phone && phone.length <= 11) phone = '55' + phone;
+          const text = `Olá, ${name}! As peças da condicional #${d.id} estão com você até ${due}.`;
+          this.condDone = {
+            id: d.id, name, due,
+            summary: this.cart.length + (this.cart.length === 1 ? ' peça · ' : ' peças · ') + this.brl(this.subtotal()),
+            whatsapp: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : '',
+          };
+          this.$refs.condDlg.close();
+          this.resetActiveSlot();
+          this.$refs.condDoneDlg.showModal();
+        },
+        printCondicional() {
+          window.open(`/app/condicional/${this.condDone.id}/imprimir`, '_blank', 'width=800,height=900');
+          this.$refs.condDoneDlg.close();
+        },
+        // Compara o carrinho do acerto com o que saiu na sacola.
+        condResumo() {
+          const slot = this.slots[this.activeSlot];
+          const taken = slot.condicionalId ? slot.condTaken : null;
+          if (!taken) return { voltam: '', extras: '' };
+          const names = new Map(), diff = new Map();
+          for (const i of taken) { names.set(i.productId, i.name); diff.set(i.productId, (diff.get(i.productId) || 0) + i.qty); }
+          for (const i of this.cart) { names.set(i.productId, i.name); diff.set(i.productId, (diff.get(i.productId) || 0) - i.qty); }
+          const list = (sign) => [...diff].filter(([, q]) => q * sign > 0.0001)
+            .map(([id, q]) => `${Math.round(Math.abs(q) * 1000) / 1000}× ${names.get(id)}`).join(', ');
+          return { voltam: list(1), extras: list(-1) };
+        },
+        // "ficou" = posição da peça na sacola:quantidade, escolhido na tela de condicionais.
+        async loadCondicional(id, ficou) {
+          const r = await fetch(`/api/condicional/${id}`);
+          if (!r.ok) { showToast('Condicional não encontrada.', 'error'); return; }
+          const c = await r.json();
+          if (c.status !== 'aberto') { showToast('Esta condicional já foi encerrada.', 'error'); return; }
+          const kept = new Map(ficou.split(',').filter(Boolean).map((pair) => pair.split(':').map(Number)));
+          const cart = c.items.flatMap((i, idx) => {
+            const qty = Math.min(kept.get(idx) || 0, i.qty);
+            return qty > 0 ? [{
+              productId: i.product_id, name: i.product_name, price_cents: i.unit_price_cents, qty,
+              unit: i.unit || 'un', sku: i.sku || null, image_url: i.image_url || null,
+              lineGroupUuid: null, notes: null, priceLocked: true, goesToKitchen: false,
+            }] : [];
+          });
+          if (!cart.length) return;
+          const open = this.slots.findIndex((s) => s.condicionalId === id);
+          if (open >= 0) this.activeSlot = open;
+          else if (this.slots[this.activeSlot].cart.length || this.slots[this.activeSlot].comandaId || this.slots[this.activeSlot].quoteId) {
+            this.slots.push({ cart: [], payments: [], label: null });
+            this.activeSlot = this.slots.length - 1;
+          }
+          this.slots[this.activeSlot] = {
+            cart, payments: [], clientRequestId: '', discountCents: 0, surchargeCents: 0, discountReason: '', lastSaleId: null,
+            customerId: c.customer_id, customerName: c.customer_name,
+            comandaId: null, tableLabel: null, quoteId: null, quoteLabel: null, condicionalId: id, label: null,
+            condTaken: c.items.map((i) => ({ productId: i.product_id, name: i.product_name, qty: i.qty })),
+          };
+          // Recarregar a página não pode reabrir o acerto depois de finalizado.
+          history.replaceState(null, '', '/app/store/pdv');
+          this.persistSlots();
+          this.loadCustomerBalances();
+        },
         openQuoteDlg() {
           if (!this.cart.length) return;
+          if (this.slots[this.activeSlot].condicionalId) return;
           this.quoteForm.error = ''; this.quoteForm.saving = false;
           this.$refs.quoteDlg.showModal();
         },
@@ -2165,6 +2335,9 @@
           const r = await fetch('/api/commercial/products' + qs);
           if (r.ok) this.browseResults = await r.json();
         },
+        qtyInCart(id) {
+          return this.cart.reduce((s, i) => s + (i.productId === id ? i.qty : 0), 0);
+        },
         browseFiltered() {
           if (!this.browseCategoryId) return this.browseResults;
           return this.browseResults.filter((p) => p.category_id === this.browseCategoryId);
@@ -2309,7 +2482,7 @@
           if (!this.cart.length) return;
           // Preço congelado: na comanda (congelado no pedido) e no orçamento (o cliente
           // recebeu um papel com o valor). Re-resolver aqui apagaria o preço cotado.
-          if (this.slots[this.activeSlot].comandaId || this.slots[this.activeSlot].quoteId) return;
+          if (this.slots[this.activeSlot].comandaId || this.slots[this.activeSlot].quoteId || this.slots[this.activeSlot].condicionalId) return;
           // Complementos têm preço próprio do grupo (`price_override_cents`); re-resolver
           // por productId trocaria pelo catálogo e sumiria com o adicional do total.
           const lines = this.cart.filter((i) => !i.priceLocked);
@@ -2483,11 +2656,11 @@
         // ao concluir, o servidor adota os tickets para o id real da venda.
         hasKitchenItems() {
           const slot = this.slots[this.activeSlot];
-          return !slot.comandaId && !slot.quoteId && this.cart.some((i) => i.goesToKitchen);
+          return !slot.comandaId && !slot.quoteId && !slot.condicionalId && this.cart.some((i) => i.goesToKitchen);
         },
         hasKitchenPending() {
           const slot = this.slots[this.activeSlot];
-          return !slot.comandaId && !slot.quoteId
+          return !slot.comandaId && !slot.quoteId && !slot.condicionalId
             && this.cart.some((i) => i.goesToKitchen && i.kitchenSent !== true);
         },
         kitchenSendLabel() {
@@ -2854,6 +3027,11 @@
           if (type !== 'dinheiro' && raw > rest) return false;
           if (type === 'credito_loja' && Math.min(raw, rest) > (this.customerBalances.storeCreditCents || 0)) return false;
           return true;
+        },
+        // O valor digitado quita a venda? Então um clique só recebe e finaliza.
+        closesSale() {
+          const raw = this.cents(this.selectedType() === 'dinheiro' ? this.pay.received : this.pay.amount);
+          return this.remaining() > 0 && raw >= this.remaining();
         },
         addLabel() {
           const type = this.selectedType();
@@ -3585,7 +3763,8 @@
           await this.syncComanda();
           if (this.saving || !this.canConfirm()) return;
           this.saving = true; this.payError = ''; this.error = '';
-          const directSale = !this.slots[this.activeSlot].comandaId && !this.slots[this.activeSlot].quoteId;
+          const condicionalId = this.slots[this.activeSlot].condicionalId;
+          const directSale = !this.slots[this.activeSlot].comandaId && !this.slots[this.activeSlot].quoteId && !condicionalId;
           // Garante que os itens de cozinha já saíram antes de a venda existir. Se o
           // envio falhar, não fecha a venda: o operador precisa saber que a cozinha
           // não recebeu o pedido. Só faz isso quando o envio automático está ligado
@@ -3674,6 +3853,8 @@
                 clientRequestId,
               }),
             });
+          } else if (condicionalId) {
+            r = await fetch(`/api/condicional/${condicionalId}/acerto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(commonBody) });
           } else {
             r = await fetch('/api/store/sales', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(commonBody) });
           }
@@ -3709,6 +3890,7 @@
               this.slots[this.activeSlot].quoteLabel = null;
               this.quoteForm = { validUntil: '', notes: '', error: '', saving: false };
             }
+            this.slots[this.activeSlot].condicionalId = null;
             this.slots[this.activeSlot].kitchenDraftId = null;
             this.slots[this.activeSlot].skipKitchen = false;
             this.persistSlots();

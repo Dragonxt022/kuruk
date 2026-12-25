@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" href="/logo_kuruk-icon.png">
   <%- include('partials/styles') %>
   <link rel="stylesheet" href="/css/cardapio.css">
+  <script src="/js/icone-produto.js"></script>
   <%
     // Paleta de acento por categoria — determinística (hash simples do nome), pra cada
     // categoria sempre cair na mesma cor/ícone entre visitas, sem precisar de dado extra.
@@ -190,6 +191,25 @@
           });
         }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
         cats.forEach(function (c) { observer.observe(c); });
+      }
+
+      // Item sem foto: desenho pelo nome (ou categoria) do item, na cor do site — ver
+      // js/icone-produto.js. Sem correspondência confiável o item fica como sempre foi.
+      if (window.KurukIconeProduto) {
+        cats.forEach(function (cat) {
+          var titulo = cat.querySelector('.menu-category-head h2');
+          var categoria = titulo ? titulo.textContent : '';
+          [].slice.call(cat.querySelectorAll('.menu-item:not(.has-thumb)')).forEach(function (it) {
+            var nome = it.querySelector('.menu-item-name');
+            var svg = window.KurukIconeProduto.icone(nome ? nome.textContent : '', categoria);
+            if (!svg) return;
+            var caixa = document.createElement('div');
+            caixa.className = 'menu-item-thumb menu-item-icone';
+            caixa.innerHTML = svg; // SVG fixo do mapa; o nome do item nunca entra nele
+            it.insertBefore(caixa, it.firstChild);
+            it.classList.add('has-thumb');
+          });
+        });
       }
 
       // botão flutuante "voltar ao topo"

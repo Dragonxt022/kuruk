@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <%- include('partials/theme-init') %>
+  <title>Kuruk — Condicional</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" type="image/png" href="/logo_kuruk-icon.png" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script nonce="<%= cspNonce %>" defer src="/vendor/alpine.min.js"></script>
+  <script nonce="<%= cspNonce %>" src="/js/datetime.js"></script>
+</head>
+<body>
+  <%- include('partials/nav', { user, page: '/app/condicional' }) %>
+  <main x-data="condicionalPage()" x-init="load()">
+    <h1><%- svgIcon('bag', 20, 20) %>Condicional</h1>
+    <div class="cond-resumo" x-show="status === 'aberto' && rows.length">
+      <div><span class="muted">Sacolas na rua</span><strong x-text="rows.length"></strong></div>
+      <div><span class="muted">Peças</span><strong x-text="soma(rows, 'pieces')"></strong></div>
+      <div><span class="muted">Valor</span><strong x-text="brl(soma(rows, 'total_cents'))"></strong></div>
+      <div :class="{ alerta: atrasadas() }"><span class="muted">Atrasadas</span><strong x-text="atrasadas()"></strong></div>
+    </div>
+    <div class="toolbar">
+      <span class="seg" role="group" aria-label="Situação">
+        <template x-for="s in [['aberto','Em aberto'],['finalizado','Viraram venda'],['devolvido','Devolvidas'],['','Todas']]" :key="s[0]">
+          <button type="button" class="btn" :class="{ secondary: status !== s[0] }" :aria-pressed="status === s[0]" @click="status = s[0]; load()" x-text="s[1]"></button>
+        </template>
+      </span>
+      <input type="search" x-model="q" placeholder="Buscar cliente, telefone ou número" aria-label="Buscar cliente, telefone ou número" />
+      <a class="btn" href="/app/store/pdv" title="Monte a sacola no caixa e use “Levar para provar”" style="margin-left:auto">+ Nova</a>
+    </div>
+    <table class="table-dense cond-lista" data-cards="off">
+      <thead><tr><th>#</th><th>Cliente</th><th class="num">Peças</th><th class="num">Total</th><th>Voltar até</th><th></th></tr></thead>
+      <tbody>
+        <template x-for="c in filtered()" :key="c.id">
+          <tr :class="{ atrasada: late(c), clicavel: c.status === 'aberto' }" @click="if (c.status === 'aberto' && !$event.target.closest('a,button')) open(c)">
+            <td x-text="c.id"></td>
+            <td><strong x-text="c.customer_name"></strong> <span class="muted text-xs" x-text="c.customer_phone || ''"></span></td>
+            <td class="num" x-text="c.pieces"></td>
+            <td class="num" x-text="brl(c.total_cents)"></td>
+            <td>
+              <span x-text="fmtDate(c.due_date)"></span>
+              <span class="badge" :class="late(c) ? 'off' : (c.status === 'aberto' ? 'badge-info' : 'ok')" x-text="prazo(c)"></span>
+            </td>
+            <td class="text-right" style="white-space:nowrap">
+              <button type="button" class="btn" x-show="c.status === 'aberto'" @click="open(c)">Acertar</button>
+              <a class="btn secondary" x-show="c.status === 'aberto' && c.customer_phone" :href="whatsapp(c)" target="_blank" rel="noopener">WhatsApp</a>
+              <button type="button" class="btn secondary" @click="print(c)">Imprimir</button>
+            </td>
+          </tr>
+        </template>
+        <tr x-show="!filtered().length"><td colspan="6"><%- include('partials/empty-state', { message: 'Nenhuma condicional aqui.' }) %></td></tr>
+      </tbody>
+    </table>
+
+    <dialog x-ref="dlg" style="width:min(820px,94vw)">
+      <h1 x-text="current ? ('Condicional #' + current.id + ' — ' + current.customer_name) : ''"></h1>
+      <input type="text" x-ref="scan" x-model="scan" placeholder="Bipe a peça devolvida" aria-label="Código de barras da peça devolvida"
+             @keydown.enter.prevent="scanReturn()" />
+      <div class="table-dense-wrap">
+        <table class="table-dense">
+          <thead><tr><th>Peça</th><th class="num">Preço</th><th class="num">Levou</th><th>Ficou ou devolveu</th><th class="num">Valor</th></tr></thead>
+          <tbody>
+            <template x-for="(i, idx) in lines" :key="idx">
+              <tr :class="{ devolvida: !kept(i) }">
+                <td x-text="i.product_name"></td>
+                <td class="num" x-text="brl(i.unit_price_cents)"></td>
+                <td class="num" x-text="i.qty"></td>
+                <td>
+                  <template x-if="i.qty <= 1">
+                    <span class="seg">
+                      <button type="button" class="btn" :class="{ secondary: !kept(i) }" :aria-pressed="kept(i) > 0" @click="i.kept = i.qty">Ficou</button>
+                      <button type="button" class="btn" :class="{ secondary: kept(i) }" :aria-pressed="!kept(i)" @click="i.kept = 0">Devolveu</button>
+                    </span>
+                  </template>
+                  <template x-if="i.qty > 1">
+                    <span class="seg">
+                      <button type="button" class="btn secondary" :aria-label="'Menos uma ' + i.product_name" @click="i.kept = Math.max(0, kept(i) - 1)">−</button>
+                      <span x-text="'ficou ' + kept(i)"></span>
+                      <button type="button" class="btn secondary" :aria-label="'Mais uma ' + i.product_name" @click="i.kept = Math.min(i.qty, kept(i) + 1)">+</button>
+                    </span>
+                  </template>
+                </td>
+                <td class="num" x-text="kept(i) ? brl(Math.round(i.unit_price_cents * kept(i))) : '—'"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div class="error" x-text="error"></div>
+      <div class="dlg-rodape">
+        <strong x-text="'Fica ' + pieces(true) + ' · ' + brl(keptTotal()) + ' | devolve ' + pieces(false)"></strong>
+        <button type="button" class="btn secondary" @click="returnAll()" :disabled="saving">Devolveu tudo</button>
+        <button type="button" class="btn" @click="charge()" :disabled="!keptTotal()">Cobrar no PDV</button>
+      </div>
+    </dialog>
+  </main>
+  <script nonce="<%= cspNonce %>">
+    function condicionalPage() {
+      return {
+        rows: [], status: 'aberto', q: '', current: null, lines: [], scan: '', error: '', saving: false,
+        brl(c) { return window.brl(c); },
+        fmtDate(d) { const [y, m, day] = String(d || '').slice(0, 10).split('-'); return day ? `${day}/${m}/${y}` : '—'; },
+        today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
+        late(c) { return c.status === 'aberto' && c.due_date < this.today(); },
+        label(c) { return this.late(c) ? 'Atrasada' : ({ aberto: 'Em aberto', finalizado: 'Virou venda', devolvido: 'Devolvida' })[c.status]; },
+        soma(list, key) { return Math.round(list.reduce((s, c) => s + Number(c[key] || 0), 0) * 1000) / 1000; },
+        atrasadas() { return this.rows.filter((c) => this.late(c)).length; },
+        prazo(c) {
+          if (c.status !== 'aberto') return this.label(c);
+          const dias = Math.round((new Date(String(c.due_date).slice(0, 10) + 'T12:00') - new Date(this.today() + 'T12:00')) / 864e5);
+          if (dias < 0) return dias === -1 ? 'atrasou ontem' : `atrasada há ${-dias} dias`;
+          return dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`;
+        },
+        filtered() {
+          const term = this.q.trim().toLowerCase();
+          const found = term ? this.rows.filter((c) => [c.customer_name, c.customer_phone, c.id].some((v) => String(v || '').toLowerCase().includes(term))) : this.rows;
+          // Atrasadas primeiro e, nas abertas, a que vence antes.
+          return [...found].sort((a, b) => Number(this.late(b)) - Number(this.late(a))
+            || (this.status === 'aberto' ? String(a.due_date).localeCompare(String(b.due_date)) : 0));
+        },
+        async load() {
+          const r = await fetch('/api/condicional?status=' + encodeURIComponent(this.status));
+          if (r.ok) this.rows = await r.json(); else showToast((await r.json()).error, 'error');
+        },
+        print(c) { window.open(`/app/condicional/${c.id}/imprimir`, '_blank', 'width=800,height=900'); },
+        whatsapp(c) {
+          let phone = String(c.customer_phone || '').replace(/\D/g, '');
+          if (phone.length <= 11) phone = '55' + phone;
+          const text = `Olá, ${c.customer_name}! As peças da condicional #${c.id} estão com você até ${this.fmtDate(c.due_date)}. Qualquer dúvida é só chamar.`;
+          return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+        },
+        async open(c) {
+          const r = await fetch('/api/condicional/' + c.id);
+          if (!r.ok) { showToast((await r.json()).error, 'error'); return; }
+          this.current = await r.json();
+          // Começa com tudo "ficou": o operador bipa o que voltou.
+          this.lines = this.current.items.map((i) => ({ ...i, kept: i.qty }));
+          this.scan = ''; this.error = '';
+          this.$refs.dlg.showModal();
+          this.$nextTick(() => this.$refs.scan.focus());
+        },
+        scanReturn() {
+          const code = this.scan.trim().toLowerCase();
+          this.scan = '';
+          if (!code) return;
+          const line = this.lines.find((i) => i.kept > 0 && [i.barcode, i.sku].some((v) => String(v || '').toLowerCase() === code));
+          if (!line) { this.error = 'Esse código não está na sacola (ou já foi devolvido).'; return; }
+          this.error = '';
+          line.kept = Math.max(0, Math.round((line.kept - 1) * 1000) / 1000);
+          showToast('Devolvido: ' + line.product_name, 'success');
+        },
+        kept(i) { return Math.min(Math.max(Number(i.kept) || 0, 0), i.qty); },
+        pieces(keptOnes) {
+          const n = Math.round(this.lines.reduce((s, i) => s + (keptOnes ? this.kept(i) : i.qty - this.kept(i)), 0) * 1000) / 1000;
+          return n + (n === 1 ? ' peça' : ' peças');
+        },
+        keptTotal() { return this.lines.reduce((s, i) => s + Math.round(i.unit_price_cents * this.kept(i)), 0); },
+        async returnAll() {
+          if (!await window.confirmDlg(`O cliente devolveu TODAS as peças da condicional #${this.current.id}?`)) return;
+          this.saving = true;
+          const r = await fetch(`/api/condicional/${this.current.id}/devolver`, { method: 'POST' });
+          this.saving = false;
+          if (!r.ok) { this.error = (await r.json()).error; return; }
+          this.$refs.dlg.close();
+          showToast('Peças de volta ao estoque.', 'success');
+          this.load();
+        },
+        charge() {
+          const ficou = this.lines.map((i, idx) => [idx, this.kept(i)]).filter(([, qty]) => qty > 0)
+            .map(([idx, qty]) => `${idx}:${qty}`).join(',');
+          window.location.href = `/app/store/pdv?condicionalId=${this.current.id}&ficou=${encodeURIComponent(ficou)}`;
+        },
+      };
+    }
+  </script>
+</body>
+</html>

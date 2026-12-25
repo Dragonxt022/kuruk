@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Condicional #<%= condicional.id %></title>
+  <style>
+    * { margin: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; font-size: 13px; color: #000; background: #fff;
+      max-width: 190mm; margin: 0 auto; padding: 12mm; }
+    h1 { font-size: 20px; margin-bottom: 2px; }
+    h2 { font-size: 15px; margin: 14px 0 6px; }
+    .muted { color: #555; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; }
+    th { background: #f2f2f2; font-size: 12px; }
+    .right { text-align: right; }
+    .total { font-size: 16px; font-weight: bold; }
+    @media print { .no-print { display: none; } }
+    .no-print { text-align: center; margin-top: 16px; }
+    .no-print button { padding: 8px 16px; font-size: 13px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <% function fmtDateTime(raw) {
+    if (!raw) return '—';
+    const d = new Date(String(raw).replace(' ', 'T').replace(/(\.\d+)?$/, '') + 'Z');
+    if (isNaN(d.getTime())) return String(raw);
+    return d.toLocaleString('pt-BR', { timeZone: appTimezone, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+  } %>
+  <% function fmtDate(raw) {
+    if (!raw) return '—';
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw));
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(raw);
+  } %>
+  <h1><%= company.name %></h1>
+  <% if (company.document) { %><p class="muted"><%= company.document %></p><% } %>
+  <% if (company.address) { %><p class="muted"><%= company.address %></p><% } %>
+  <p class="muted">Comprovante de condicional — documento sem valor fiscal</p>
+
+  <h2>Condicional nº <%= condicional.id %></h2>
+  <p>Saída: <%= fmtDateTime(condicional.created_at) %></p>
+  <p>Cliente: <%= condicional.customer_name %><% if (condicional.customer_phone) { %> — <%= condicional.customer_phone %><% } %></p>
+  <p><strong>Devolver ou acertar até: <%= fmtDate(condicional.due_date) %></strong></p>
+
+  <table>
+    <thead><tr><th>Peça</th><th class="right">Qtd</th><th class="right">Preço un.</th><th class="right">Total</th></tr></thead>
+    <tbody>
+      <% condicional.items.forEach(function (i) { %>
+        <tr>
+          <td><%= i.product_name %></td>
+          <td class="right"><%= fmtQty(i.qty) %></td>
+          <td class="right"><%= brl(i.unit_price_cents) %></td>
+          <td class="right"><%= brl(i.total_cents) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+    <tfoot>
+      <tr class="total"><td colspan="3" class="right">TOTAL DAS PEÇAS</td><td class="right"><%= brl(condicional.total_cents) %></td></tr>
+    </tfoot>
+  </table>
+
+  <% if (condicional.notes) { %><p style="margin-top:10px"><strong>Observações:</strong> <%= condicional.notes %></p><% } %>
+  <p style="margin-top:16px">Declaro que recebi as peças acima para provar. Vou devolvê-las na mesma condição, com etiqueta, até a data indicada; o que eu não devolver será cobrado pelos valores acima.</p>
+  <p style="margin-top:40px">_______________________________________<br /><%= condicional.customer_name %></p>
+
+  <div class="no-print">
+    <button id="btn-imprimir">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir
+    </button>
+    <button id="btn-fechar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+      Fechar
+    </button>
+  </div>
+  <script nonce="<%= cspNonce %>">window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+  <script nonce="<%= cspNonce %>">
+    // Por addEventListener: a CSP recusa `onclick="..."` no HTML (nonce vale para a tag
+    // `script`, não para atributo de evento) e os botões ficariam sem reação nenhuma.
+    document.getElementById('btn-imprimir')?.addEventListener('click', function () { window.print(); });
+    document.getElementById('btn-fechar')?.addEventListener('click', function () { window.close(); });
+  </script>
+</body>
+</html>

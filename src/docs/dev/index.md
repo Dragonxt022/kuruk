@@ -17,6 +17,8 @@ Regras de negócio por módulo, para suporte e treinamento de agentes de IA. É 
 | --- | --- |
 | [Estoque](/admin/documentacao?doc=estoque) | Produtos, saldo/ledger, lotes, FIFO, validade, custo/CMV, compras, NF-e |
 | [Vendas / PDV](/admin/documentacao?doc=vendas) | Venda, pagamentos, cancelamento, devolução, orçamentos |
+| [Condicional](/admin/documentacao?doc=condicional) | Cliente leva peças para provar em casa: saída, acerto e devolução |
+| [Módulos, recursos e tela inicial](/admin/documentacao?doc=modulos) | Ativação automática de módulos, atalhos do início e como reexibir |
 | [Financeiro](/admin/documentacao?doc=financeiro) | Caixa, contas a pagar/receber, formas de pagamento, convênios |
 | [Fiscal](/admin/documentacao?doc=fiscal) | NFC-e, certificado, prontidão, emissão e cancelamento |
 | [Comercial](/admin/documentacao?doc=comercial) | Clientes, fornecedores, categorias, listas de preço |
@@ -68,8 +70,8 @@ compra / NF-e  ─►  estoque (ledger + lotes)  ─►  venda  ─►  caixa
   editados direto. `stock_qty` não sincroniza — é recalculado.
 - **Retrocompatibilidade**: mudanças são aditivas; comportamento novo entra por configuração
   com padrão que preserva o que já existia.
-- **Recursos (capabilities)**: módulos/funcionalidades opcionais nascem desligados e são
-  ativados em Configurações › Recursos.
+- **Recursos (capabilities)**: funcionalidades opcionais nascem desligadas; quando o módulo é
+  liberado no painel elas ligam sozinhas (ver `modulos.md`). Ajuste em Configurações › Recursos.
 - **Abertura por usuário**: `user_startup` guarda, por usuário, um módulo e a opção de tela
   cheia para abrir o Kuruk direto nele. Configurada em Usuários › Editar, desligada por
   padrão e revalidada contra as permissões do usuário a cada abertura; não sincroniza.

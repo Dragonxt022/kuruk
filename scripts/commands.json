@@ -4,6 +4,11 @@
     "pre": "node scripts/ensure-native-abi.js node",
     "run": "tsx src/dev.ts"
   },
+  "demo": {
+    "description": "Loja de demonstração permanente (porta 3871)",
+    "pre": "node scripts/ensure-native-abi.js node",
+    "run": "node scripts/demo.js"
+  },
   "dev:electron": {
     "description": "App Electron completo",
     "pre": "node scripts/ensure-native-abi.js electron && tsc -p tsconfig.json && node scripts/copy-build-assets.js",
@@ -329,9 +334,21 @@
     "description": "Testes: todo ramo do assistente de boas-vindas completa o primeiro acesso",
     "run": "node scripts/test-isolated.js src/tests/onboarding-ramos.ts"
   },
+  "test:condicional": {
+    "description": "Condicional e ativação automática de módulos",
+    "run": "node scripts/test-isolated.js src/tests/condicional.ts"
+  },
   "test:home-cards": {
     "description": "Testes: ordem dos cards da tela inicial (preferência da empresa, vale em qualquer navegador)",
     "run": "node scripts/test-isolated.js src/tests/home-cards.ts"
+  },
+  "test:icones-produto": {
+    "description": "Testes: ícone do produto sem foto (mapa de palavras, plural, prioridade e falsos positivos)",
+    "run": "node scripts/test-isolated.js src/tests/icones-produto.ts"
+  },
+  "test:dicas": {
+    "description": "Testes: dicas contextuais (toda tela tem dica; permissões, recursos e histórico por usuário)",
+    "run": "node scripts/test-isolated.js src/tests/dicas.ts"
   },
   "test:icones-citados": {
     "description": "Testes: ícones citados pelos módulos x arquivos do pacote (o ícone errado não dá erro no console)",

@@ -1077,6 +1077,7 @@
 </div>
 <div id="toast-container" popover="manual"></div>
 <%- include('partials/update-prompt') %>
+<% if (user) { %><%- include('tips') %><% } %>
 <script nonce="<%= cspNonce %>">
 (function(){
   // Fechamento animado de dialog: o fecha-de-verdade só acontece depois que a animação

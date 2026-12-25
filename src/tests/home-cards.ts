@@ -93,7 +93,7 @@ async function main(): Promise<void> {
       applyPriority(cards, ['/app/odonto'])[0].href === '/app/odonto/agenda');
 
     // ── API: permissao e persistencia ──────────────────────────────────────
-    const inicial = await unwrap<{ ordem: string[]; ocultos: string[] }>(await api(ROTA, {}, admin!));
+    const inicial = await unwrap<{ ordem: string[] }>(await api(ROTA, {}, admin!));
     check('comeca sem ordem salva', inicial.ordem.length === 0, JSON.stringify(inicial));
 
     check('corpo invalido -> 400', (await api(ROTA, {
@@ -102,13 +102,12 @@ async function main(): Promise<void> {
 
     const ORDEM = ['/admin/cobrancas', '/app/odonto/painel', '/app/pdv'];
     const salvo = await api(ROTA, {
-      method: 'PUT', body: JSON.stringify({ ordem: ORDEM, ocultos: ['/admin/backup'] }),
+      method: 'PUT', body: JSON.stringify({ ordem: ORDEM }),
     }, admin!);
     check('admin salva a ordem (200)', salvo.status === 200, String(salvo.status));
 
-    const lido = await unwrap<{ ordem: string[]; ocultos: string[] }>(await api(ROTA, {}, admin!));
+    const lido = await unwrap<{ ordem: string[] }>(await api(ROTA, {}, admin!));
     check('a ordem volta igual', lido.ordem.join(',') === ORDEM.join(','), lido.ordem.join(','));
-    check('os cards ocultos tambem ficam salvos', lido.ocultos.join(',') === '/admin/backup');
 
     // ── O requisito: OUTRO navegador/sessao enxerga a mesma ordem ──────────
     const roleRecepcao = await unwrap<{ id: number; slug: string }>(
@@ -143,6 +142,7 @@ async function main(): Promise<void> {
     check('o card "Mais" descreve a segunda camada',
       /Usu.rios, cargos, auditoria, backup, cobran/i.test(paginaAdmin));
     check('o atalho do card existe (icone no hover)', paginaAdmin.includes('card-more'));
+    check('nao existe mais o olho de ocultar atalho', !paginaAdmin.includes('card-hide') && !paginaAdmin.includes('hideCard'));
     check('quem tem settings.edit pode arrastar',
       paginaAdmin.includes('const PODE_ARRUMAR_CARDS = true'));
     check('quem nao tem ve a ordem da empresa sem poder mexer',

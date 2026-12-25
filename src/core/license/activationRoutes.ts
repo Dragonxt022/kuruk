@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getCloudServerUrl } from '../config/cloud';
 import { validateBody } from '../../shared/validateBody';
 import { activateLicenseSchema, requestTrialSchema } from '../../shared/schemas';
 import { activateLicense, requestTrial, isActivated } from './service';
@@ -15,6 +16,20 @@ router.get('/ativacao', (_req, res) => {
     return;
   }
   res.render('activation', { error: null });
+});
+
+/** Planos à venda, para a tela de ativação. Sem nuvem, a lista vem vazia e a tela usa o texto fixo. */
+router.get('/api/activation/plans', async (_req, res) => {
+  const url = getCloudServerUrl();
+  try {
+    if (!url) throw new Error('nuvem não configurada');
+    const r = await fetch(`${url.replace(/\/$/, '')}/api/public/plans`, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error(String(r.status));
+    const body = (await r.json()) as { plans?: unknown };
+    res.json({ plans: Array.isArray(body.plans) ? body.plans : [] });
+  } catch {
+    res.json({ plans: [] });
+  }
 });
 
 router.post('/api/activation/activate', validateBody(activateLicenseSchema), async (req, res) => {

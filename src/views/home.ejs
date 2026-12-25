@@ -177,16 +177,6 @@
       .home-celular { width: 42px; height: 42px; padding: 0; }
       .home-celular span { display: none; }
     }
-    .card-hide {
-      position: absolute; top: 40px; right: 8px; z-index: 3;
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 26px; height: 26px; border: 1px solid var(--border-light); border-radius: 8px;
-      background: var(--surface); color: var(--muted); cursor: pointer;
-      opacity: 0; transition: opacity var(--transition), color var(--transition), border-color var(--transition);
-    }
-    .app-card:hover .card-hide, .app-card:focus-within .card-hide { opacity: 1; }
-    .card-hide:hover { color: var(--primary); border-color: var(--primary); }
-    @media (hover: none) { .card-hide { opacity: .75; } }
     .mod-toggle {
       display: flex; align-items: center; gap: .55rem; padding: .5rem .6rem;
       border: 1px solid var(--border-light); border-radius: 10px; margin-bottom: .4rem;
@@ -194,12 +184,6 @@
     }
     .mod-toggle:hover { background: var(--surface-hover); }
     .mod-toggle input { width: 16px; height: 16px; }
-    /* No celular o card é pequeno: o botão de ocultar sobe para o canto e encolhe, senão
-       fica por cima do ícone. Como ele aparece em todos os cards e o toque é impreciso,
-       some de vez — ocultar atalhos continua disponível em "Personalizar". */
-    @media (max-width: 640px) {
-      .card-hide { display: none; }
-    }
   </style>
 </head>
 <body>
@@ -219,8 +203,10 @@
             <h1>Crie seu acesso</h1>
             <p class="setup-intro">Este é o primeiro acesso deste computador. Escolha seu usuário e senha — é com eles que você vai entrar daqui pra frente.</p>
             <form @submit.prevent="completeFirstRun">
-              <label for="setup-name">Seu nome</label>
-              <input id="setup-name" type="text" x-model="setupName" autocomplete="name" x-ref="setupName" maxlength="80" />
+              <div x-show="!nameFromTrial">
+                <label for="setup-name">Seu nome</label>
+                <input id="setup-name" type="text" x-model="setupName" autocomplete="name" x-ref="setupName" maxlength="80" />
+              </div>
               <label for="setup-user">Usuário (para entrar)</label>
               <input id="setup-user" type="text" x-model="setupUser" autocomplete="username" maxlength="32"
                      placeholder="ex.: maria" />
@@ -547,7 +533,7 @@
     <div class="app-grid" x-ref="grid">
       <template x-for="a in apps" :key="a.href">
         <div class="app-card drag-enabled" :data-href="a.href"
-           x-show="matches(a.label) && !isHidden(a.href)"
+           x-show="matches(a.label)"
            :class="[dragId === a.href ? 'dragging' : '', dropOverId === a.href ? 'drop-target' : '']"
            @pointerdown="podeArrumarCards && onCardPointerDown($event, a)">
           <a class="card-link" :href="a.href" :aria-label="a.label" draggable="false"></a>
@@ -559,12 +545,6 @@
                   @click.prevent.stop="mostrarTudo()">
             <span x-html="iconSvg('more')"></span>
           </button>
-          <% if (user && user.permissions.has('settings.edit')) { %>
-          <button type="button" class="card-hide" x-show="!isHidden(a.href)" title="Ocultar do início"
-                  @pointerdown.stop @click.prevent.stop="hideCard(a)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-          </button>
-          <% } %>
         </div>
       </template>
       <%
@@ -686,10 +666,6 @@
         <p class="hint" x-show="!modulesTodos.length">Nenhum módulo contratado para personalizar.</p>
       </div>
       <div class="actions">
-        <button class="btn secondary" x-show="hiddenHrefs.length" x-cloak style="margin-right:auto"
-                @click="restaurarCards()">
-          <%- svgIcon('refresh-cw', 15, 15) %>Restaurar cards ocultos (<span x-text="hiddenHrefs.length"></span>)
-        </button>
         <button class="btn secondary" @click="$refs.dlgPersonalizar.close()">Cancelar</button>
         <button class="btn" @click="salvarModulos()" :disabled="salvandoModulos"
                 x-text="salvandoModulos ? 'Salvando…' : 'Salvar'"></button>
@@ -720,7 +696,6 @@
     // `PRIORIDADE_CARDS` só é usada enquanto ninguém salvou uma ordem (vem do perfil do boas-vindas).
     const ORDEM_CARDS = <%- JSON.stringify(typeof ordemCards !== 'undefined' ? ordemCards : []) %>;
     const PRIORIDADE_CARDS = <%- JSON.stringify(typeof prioridadeCards !== 'undefined' ? prioridadeCards : []) %>;
-    const CARDS_OCULTOS = <%- JSON.stringify(typeof cardsOcultos !== 'undefined' ? cardsOcultos : []) %>;
     const MODULES_TODOS = <%- JSON.stringify(typeof modulesTodosSeed !== 'undefined' ? modulesTodosSeed : []) %>;
     const MODULOS_OCULTOS = <%- JSON.stringify(typeof modulosOcultos !== 'undefined' ? modulosOcultos : []) %>;
     const PODE_ARRUMAR_CARDS = <%= user && user.permissions.has('settings.edit') ? 'true' : 'false' %>;
@@ -744,6 +719,7 @@
         // sair da criação do acesso para o login e precisa conseguir voltar depois.
         firstRun: false,
         firstRunPending: false,
+        nameFromTrial: false,
         setupName: '',
         setupUser: '',
         setupPass: '',
@@ -763,8 +739,6 @@
         podeArrumarCards: PODE_ARRUMAR_CARDS,
         dragId: null,
         dropOverId: null,
-        // Cards que a empresa ocultou manualmente (por href) + os módulos do perfil.
-        hiddenHrefs: CARDS_OCULTOS.slice(),
         modulesTodos: MODULES_TODOS.slice(),
         modulosOcultos: MODULOS_OCULTOS.slice(),
         moduleSel: {},
@@ -778,8 +752,6 @@
           try { localStorage.setItem('kuruk-dash-chart-hidden', this.chartHidden ? '1' : '0'); } catch {}
         },
         iconSvg(name) { return SVG_ICONS[name] || ''; },
-
-        isHidden(href) { return this.hiddenHrefs.indexOf(href) !== -1; },
 
         // A ordem NÃO mora mais no navegador: vem do servidor (`settings`), igual à cor de
         // destaque e ao logo. Assim a arrumação vale no computador da loja, no tablet, no celular
@@ -810,28 +782,16 @@
             .map((x) => x.it);
         },
         saveOrder() { return this.saveLayout(); },
-        /** Grava ordem + ocultos juntos (a preferência é da empresa, vale em qualquer aparelho). */
+        /** Grava a ordem (a preferência é da empresa, vale em qualquer aparelho). */
         async saveLayout() {
           if (!this.podeArrumarCards) return;
           try {
             await fetch('/api/settings/interface/cards', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ordem: this.apps.map((a) => a.href), ocultos: this.hiddenHrefs }),
+              body: JSON.stringify({ ordem: this.apps.map((a) => a.href) }),
             });
           } catch {}
-        },
-        async hideCard(a) {
-          if (!this.podeArrumarCards) return;
-          if (!this.isHidden(a.href)) this.hiddenHrefs.push(a.href);
-          await this.saveLayout();
-        },
-        /** Traz de volta TODOS os cards ocultos — o card nunca fica escondido para sempre. */
-        async restaurarCards() {
-          if (!this.podeArrumarCards || !this.hiddenHrefs.length) return;
-          this.hiddenHrefs = [];
-          await this.saveLayout();
-          showToast('Cards restaurados no início.', 'success');
         },
         abrirPersonalizar() {
           const sel = {};
@@ -1060,6 +1020,8 @@
             const d = await r.json();
             this.firstRunPending = !!(d.pending ?? d.data?.pending);
             this.firstRun = this.firstRunPending;
+            const nome = d.suggestedName ?? d.data?.suggestedName;
+            if (nome) { this.setupName = nome.slice(0, 80); this.nameFromTrial = true; }
             if (this.firstRun) this.$nextTick(() => { if (this.$refs.setupName) this.$refs.setupName.focus(); });
           } catch (e) { /* offline: segue com o login normal */ }
         },

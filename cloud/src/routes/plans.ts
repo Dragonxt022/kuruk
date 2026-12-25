@@ -4,6 +4,7 @@ import { requireAdminAuth } from '../adminAuth';
 import { parseAmountCents } from '../format';
 import {
   createPlan,
+  getCommercialPlans,
   getPlanDefinitions,
   getPlanPromos,
   loadPlanCatalog,
@@ -143,6 +144,15 @@ router.post('/plans/:key/seal/remove', requireAdminAuth, async (req, res) => {
  * cliente (e na página de assinatura) sem sessão de administrador.
  */
 export const publicPlanSealsRouter = Router();
+
+/** Catálogo de venda, sem sessão: a tela de ativação do app mostra os planos antes do teste. */
+publicPlanSealsRouter.get('/api/public/plans', (_req, res) => {
+  res.json({
+    plans: getCommercialPlans().map((p) => ({
+      key: p.key, label: p.label, description: p.description, priceCents: p.priceCents, maxDevices: p.maxDevices,
+    })),
+  });
+});
 
 publicPlanSealsRouter.get('/planos/selos/:file', (req, res) => {
   const file = String(req.params.file);

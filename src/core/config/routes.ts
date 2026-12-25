@@ -19,7 +19,7 @@ import { restartSyncScheduler } from '../sync/scheduler';
 import { ICON_PACK_SETTING, getSelectedPackId, iconPackCover, installIconPack, saveIconPackCover, invalidateIconPackCache, listIconPacks } from '../icons/service';
 import { cloudAuthHeaders, cloudBaseUrl } from '../catalog/submissionQueue';
 import { createLogger } from '../logger';
-import { getCardsOrder, getCardsHidden, saveCardsLayout } from './homeCards';
+import { getCardsOrder, saveCardsOrder } from './homeCards';
 import { getVisibleModulesOverride, saveVisibleModules } from './businessProfile';
 import { describeHttps } from './httpsCert';
 import { z } from 'zod';
@@ -29,7 +29,6 @@ const log = createLogger('reset');
 /** Corpo da preferência de cards: lista de `href` (a ordem) e a lista dos que ficam no "Mais". */
 const cardsLayoutSchema = z.object({
   ordem: z.array(z.string().min(1).max(200)).max(200).optional(),
-  ocultos: z.array(z.string().min(1).max(200)).max(200).optional(),
 });
 
 /** Módulos que a empresa escolheu mostrar (override do padrão do ramo). */
@@ -569,15 +568,14 @@ router.put('/:key', requirePermission('settings.edit'), validateBody(setSettingS
  * aparelho mostrava uma ordem diferente.
  */
 router.get('/interface/cards', requirePermission('settings.view'), (_req, res) => {
-  res.json({ success: true, data: { ordem: getCardsOrder(), ocultos: getCardsHidden() } });
+  res.json({ success: true, data: { ordem: getCardsOrder() } });
 });
 
 router.put('/interface/cards', requirePermission('settings.edit'), validateBody(cardsLayoutSchema), (req, res) => {
   const ordem = req.body.ordem ?? [];
-  const ocultos = req.body.ocultos ?? [];
-  saveCardsLayout(ordem, ocultos);
-  audit(req, 'editar', 'interface_cards', 'home', null, { ordem: ordem.length, ocultos: ocultos.length });
-  res.json({ success: true, data: { ordem: getCardsOrder(), ocultos: getCardsHidden() } });
+  saveCardsOrder(ordem);
+  audit(req, 'editar', 'interface_cards', 'home', null, { ordem: ordem.length });
+  res.json({ success: true, data: { ordem: getCardsOrder() } });
 });
 
 /**

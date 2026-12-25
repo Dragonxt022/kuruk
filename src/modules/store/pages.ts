@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { getService } from '../../core/services/registry';
 import { assertAuth } from '../../shared/auth';
 import { settingsRepository } from '../../core/repositories/SettingsRepository';
+import { hasCapability } from '../../core/capabilities/service';
 import type { FinanceReceivablesService } from '../finance/setup';
 import { saleRepository, salePaymentRepository } from './repositories/SaleRepository';
 import { quoteRepository } from './repositories/QuoteRepository';
@@ -34,6 +35,7 @@ router.get('/pdv', (req, res) => {
   res.render('store-pdv', {
     user: req.user,
     kitchenAutoSend: settingsRepository.getBool('pdv.cozinha_envio_automatico', false),
+    condicionalOn: hasCapability('condicional.vendas'),
   });
 });
 router.get('/vendas', page('store-sales', 'store.sales.view'));

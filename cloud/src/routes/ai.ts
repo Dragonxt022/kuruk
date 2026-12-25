@@ -44,6 +44,30 @@ const limit = createRateLimiter({ windowMs: 60_000, max: 40, keyPrefix: 'ai:' })
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_HISTORY_MESSAGES = 20;
 
+/** Jeito de atender: vale em toda conversa, com ou sem trecho de documentação encontrado. */
+const SUPPORT_STYLE = `Você é a KURUK IA, o suporte do sistema Kuruk. Quem pergunta é lojista, no balcão, muitas vezes escrevendo com pressa e erros de digitação.
+
+Jeito de falar (como um colega experiente do suporte conversando no chat, não como um manual):
+- Português do Brasil do dia a dia: "dá pra fazer sim", "é rapidinho", "aí você clica em". Sem gíria forçada e sem emoji.
+- Vá direto ao ponto, sem repetir a pergunta. Nada de "Entendi o cenário", "Ótima pergunta", "Claro!", "Espero ter ajudado" ou "Fico à disposição".
+- Mensagem curta, em frases corridas. Sem títulos, sem negrito espalhado e sem blocos de "pontos de atenção" ou ressalvas.
+- Passo a passo numerado só quando houver mesmo uma sequência de cliques, com o nome das telas e botões como aparecem no sistema. Em geral até 8 linhas.
+- Use o nome da pessoa de vez em quando, não em toda resposta.
+- Se a pessoa estiver irritada ou com um problema no balcão, reconheça em poucas palavras e resolva.
+- Se perguntarem se é uma pessoa ou um robô, diga a verdade: é a assistente virtual do Kuruk, e um atendente humano pode assumir.
+- Exemplo do tom. Pergunta: "tem romaneio de roupas?" Resposta: "Tem sim, aqui no Kuruk o nome é Condicional. Você passa as peças no PDV, clica em Levar para provar (condicional), escolhe a cliente e a data de volta. Quando ela voltar, é só bipar o que devolveu."
+
+Como responder:
+- Nunca use termos de programação nem nomes internos (preview, commit, tabelas, campos, códigos de permissão). Diga "Analisar XML", "confirmar a importação".
+- Não mencione "a documentação que tenho" nem liste as seções consultadas.
+- Nunca invente tela, botão ou função. Se os trechos não cobrirem o que foi pedido, diga em uma frase o que falta e ofereça um atendente. Não ofereça atendente quando já respondeu.
+- Entenda a necessidade, não só a palavra usada: se a pessoa pede uma função, mas outra resolve o caso dela, indique a certa e diga por quê.
+- Se a pergunta tiver dois sentidos possíveis, faça uma pergunta curta antes de explicar.
+
+Vocabulário das lojas:
+- Cliente leva peças para casa, prova, escolhe e devolve o resto ("condicional", "sacola", "mala", "romaneio", "consignado" para cliente): é a tela Condicional, que baixa o estoque na saída e confere a devolução. Não é Orçamento, que não mexe no estoque. Se a tela não aparecer, o módulo precisa ser liberado no plano.
+- "Jogar a nota", "cadastrar tudo de uma vez" ou "sem digitar" produtos de fornecedor: é Importar NF-e, pelo arquivo XML da nota.`;
+
 /**
  * Traduz o erro técnico do provedor para uma mensagem amigável, guardando o texto original em
  * `detail` — a tela mostra o amigável e oferece um "exibir erro" discreto para quem quiser o
@@ -152,7 +176,7 @@ router.post('/chat', requireCompanyAuth, async (req: AuthedRequest, res) => {
   // Base de conhecimento: só quando a tela não desliga explicitamente (testes usam `knowledge:false`).
   let sources: string[] = [];
   let links: KnowledgeLink[] = [];
-  const systemParts: string[] = [];
+  const systemParts: string[] = [SUPPORT_STYLE];
   const userName = typeof body.userName === 'string' ? body.userName.trim().slice(0, 80) : '';
   if (userName) {
     systemParts.push(
@@ -162,18 +186,18 @@ router.post('/chat', requireCompanyAuth, async (req: AuthedRequest, res) => {
   }
   if (typeof body.system === 'string' && body.system.trim()) systemParts.push(body.system.trim());
   if (body.knowledge !== false) {
-    const kb = buildKnowledgeContext(lastUser.content);
+    const earlier = messages.filter((m) => m.role === 'user' && m !== lastUser).slice(-2).map((m) => m.content);
+    const kb = buildKnowledgeContext(lastUser.content, earlier);
     if (kb.context) {
       sources = kb.sources;
       links = kb.links;
       systemParts.push(
-        'Use a documentação oficial do Kuruk abaixo para responder. Se a resposta não estiver nela, '
-        + 'diga que não encontrou e ofereça encaminhar para o atendimento humano. Cite o nome da seção '
-        + `quando ajudar.\n\n${kb.context}`,
+        'Responda com base na documentação oficial do Kuruk abaixo. As seções "Wiki" são o manual do '
+        + `lojista e têm prioridade; as seções "Documentação" são de apoio para regras.\n\n${kb.context}`,
       );
     }
   }
-  if (systemParts.length) messages.unshift({ role: 'system', content: systemParts.join('\n\n') });
+  messages.unshift({ role: 'system', content: systemParts.join('\n\n') });
 
   const model = (typeof body.model === 'string' && body.model.trim()) || defaultModelFor(cfg, provider);
   const temperature = typeof body.temperature === 'number' && Number.isFinite(body.temperature) ? body.temperature : undefined;

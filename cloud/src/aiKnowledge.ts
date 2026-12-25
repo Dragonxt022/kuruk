@@ -79,6 +79,7 @@ const WIKI_ROUTES: Record<string, KnowledgeLink> = {
   pdv: { label: 'Abrir PDV', route: '/app/store/pdv' },
   vendas: { label: 'Abrir Vendas', route: '/app/store/vendas' },
   orcamentos: { label: 'Abrir Orçamentos', route: '/app/store/orcamentos' },
+  condicional: { label: 'Abrir Condicional', route: '/app/condicional', capability: 'condicional.vendas' },
   'mesas-comandas': { label: 'Abrir Mesas', route: '/app/comandas/mesas', capability: 'comandas.mesas' },
   'modo-garcom': { label: 'Abrir Mesas', route: '/app/comandas/mesas', capability: 'comandas.mesas' },
   'pedido-qr-mesa': { label: 'Abrir Mesas', route: '/app/comandas/mesas', capability: 'comandas.mesas' },
@@ -98,6 +99,8 @@ const DOC_ROUTES: Record<string, KnowledgeLink> = {
   comercial: { label: 'Abrir Comercial', route: '/app/commercial/produtos' },
   estoque: { label: 'Abrir Estoque', route: '/app/commercial/lotes' },
   vendas: { label: 'Abrir PDV', route: '/app/store/pdv' },
+  condicional: { label: 'Abrir Condicional', route: '/app/condicional', capability: 'condicional.vendas' },
+  modulos: { label: 'Ir para o início', route: '/' },
   financeiro: { label: 'Abrir Financeiro', route: '/app/finance/caixa' },
   fiscal: { label: 'Abrir Fiscal', route: '/app/fiscal/notas' },
   comandas: { label: 'Abrir Mesas', route: '/app/comandas/mesas', capability: 'comandas.mesas' },
@@ -117,11 +120,49 @@ function normalize(text: string): string {
     .toLowerCase();
 }
 
+/**
+ * Radical simples do português: junta "importo", "importar" e "importação", e singular com
+ * plural. Só corta quando sobram 4 letras ou mais, para não embaralhar palavras curtas.
+ */
+function stem(term: string): string {
+  const singular = term.length > 4 ? term.replace(/s$/, '') : term;
+  const root = singular.replace(/(acao|acoes|coes|ando|ar|er|ir|ou|a|o|e)$/, '');
+  return root.length >= 4 ? root : singular;
+}
+
 function tokenize(text: string): string[] {
   return normalize(text)
+    .replace(/\bnf-e\b/g, 'nfe')
     .split(/[^a-z0-9]+/)
-    .filter((t) => t.length >= 3 && !STOPWORDS.has(t));
+    .filter((t) => t.length >= 3 && !STOPWORDS.has(t))
+    .map(stem);
 }
+
+/**
+ * Como o lojista fala → como o Kuruk chama. Sem isto "romaneio" não acha nada e "a cliente
+ * vai levar para casa" cai em Orçamentos, que não baixa estoque. Os padrões rodam sobre o
+ * texto já normalizado (minúsculas, sem acento).
+ */
+const SYNONYMS: { match: RegExp; add: string }[] = [
+  {
+    match: /romaneio|consigna|sacola|\bmala\b|condiciona|provar|experimentar|(levar?|levou|levando)\b.{0,60}\b(casa|escolher|provar)/,
+    add: 'condicional provar casa devolveu',
+  },
+  {
+    match: /\bxml\b|nota.{0,40}fornecedor|fornecedor.{0,40}nota|(import\w*|entrada).{0,30}\bnota|(sem|nao).{0,20}digita|cadastr\w*.{0,30}(de uma vez|duma vez|em massa)|(de uma vez|duma vez).{0,30}cadastr/,
+    add: 'importar nfe xml fornecedor',
+  },
+];
+
+function expandQuery(text: string): string {
+  const plain = normalize(text);
+  return [text, ...SYNONYMS.filter((s) => s.match.test(plain)).map((s) => s.add)].join(' ');
+}
+
+/** O manual do lojista (wiki) vale mais que o documento técnico para quem pergunta no chat. */
+const WIKI_WEIGHT = 1.3;
+/** Peso das perguntas anteriores: mantêm o assunto sem atropelar a pergunta atual. */
+const HISTORY_WEIGHT = 0.4;
 
 function decodeEntities(s: string): string {
   return s
@@ -198,6 +239,8 @@ function chunksFromDevDocs(): IndexedChunk[] {
     const parts = md.split(/\n(?=##\s)/);
     for (const part of parts) {
       const heading = /^##\s+(.+)$/m.exec(part)?.[1]?.trim();
+      // Caminhos de código não ajudam o lojista e ainda fazem a IA falar em "programês".
+      if (heading === 'Arquivos-chave') continue;
       const label = heading ? `Documentação › ${docTitle} › ${heading}` : `Documentação › ${docTitle}`;
       const chunk = makeChunk(label, part, docLink);
       if (chunk) out.push(chunk);
@@ -267,9 +310,12 @@ export interface KnowledgeHit {
  * Retorna os trechos mais relevantes para a pergunta. Vazio quando nada casa — aí o modelo
  * responde sem contexto, como antes.
  */
-export function searchKnowledge(query: string, limit = 4): KnowledgeHit[] {
+export function searchKnowledge(query: string, limit = 4, history: string[] = []): KnowledgeHit[] {
   const idx = getIndex();
-  const queryTerms = [...new Set(tokenize(query))];
+  const weights = new Map<string, number>();
+  for (const t of tokenize(expandQuery(history.join(' ')))) weights.set(t, HISTORY_WEIGHT);
+  for (const t of tokenize(expandQuery(query))) weights.set(t, 1);
+  const queryTerms = [...weights.keys()];
   if (!queryTerms.length || !idx.chunks.length) return [];
 
   const N = idx.chunks.length;
@@ -280,15 +326,18 @@ export function searchKnowledge(query: string, limit = 4): KnowledgeHit[] {
 
   for (const chunk of idx.chunks) {
     let score = 0;
+    const sourceTerms = new Set(tokenize(chunk.source));
     for (const term of queryTerms) {
+      const weight = weights.get(term)!;
       const tf = chunk.terms.get(term);
       if (!tf) continue;
       const df = idx.df.get(term) ?? 0;
       const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
-      score += idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (chunk.length / avgLen))));
+      score += weight * idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (chunk.length / avgLen))));
       // Termo no rótulo da origem pesa mais (ex.: "clientes" na seção de Clientes).
-      if (normalize(chunk.source).includes(term)) score += idf * 0.8;
+      if (sourceTerms.has(term)) score += weight * idf * 0.8;
     }
+    if (chunk.source.startsWith('Wiki')) score *= WIKI_WEIGHT;
     if (score > 0) scored.push({ source: chunk.source, text: chunk.text, score, link: chunk.link });
   }
 
@@ -296,8 +345,8 @@ export function searchKnowledge(query: string, limit = 4): KnowledgeHit[] {
 }
 
 /** Monta o bloco de contexto que entra no prompt de sistema. Vazio se nada foi encontrado. */
-export function buildKnowledgeContext(query: string, limit = 4): { context: string; sources: string[]; links: KnowledgeLink[] } {
-  const hits = searchKnowledge(query, limit);
+export function buildKnowledgeContext(query: string, history: string[] = [], limit = 4): { context: string; sources: string[]; links: KnowledgeLink[] } {
+  const hits = searchKnowledge(query, limit, history);
   if (!hits.length) return { context: '', sources: [], links: [] };
   const context = hits.map((h) => `### ${h.source}\n${h.text}`).join('\n\n');
   // Botões de navegação: um por rota, na ordem de relevância dos trechos.

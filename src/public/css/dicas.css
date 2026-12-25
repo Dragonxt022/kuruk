@@ -1,0 +1,70 @@
+/* Dicas contextuais (public/js/dicas.js). Cartão flutuante, sem véu: não bloqueia a tela. */
+.dica-lampada { position: relative; }
+.dica-lampada[aria-expanded='true'] { color: var(--primary); }
+.dica-lampada .dica-ponto {
+  position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--primary); box-shadow: 0 0 0 2px var(--surface);
+  animation: dica-pulso 1.6s ease-out 3;
+}
+.dica-cartao {
+  position: fixed; z-index: 88; width: min(270px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--header-height) - 24px); overflow-y: auto;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-light);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: .6rem .75rem .45rem;
+  animation: dica-entra 260ms var(--ease-out);
+}
+.dica-cartao.automatica { left: 16px; bottom: 16px; }
+.dica-cartao.pedida { right: 16px; top: calc(var(--header-height) + 8px); }
+/* Com o menu lateral fixo (telas largas), o cartão fica ao lado dele, não por cima. */
+@media (min-width: 1080px) {
+  :root[data-interface='sidebar'] .dica-cartao.automatica { left: calc(var(--sidebar-effective-width) + 16px); }
+}
+.dica-fechar {
+  position: absolute; top: .25rem; right: .25rem; border: 0; background: none; color: var(--text-muted);
+  cursor: pointer; width: 24px; height: 24px; border-radius: var(--radius-sm); font-size: 1.05rem; line-height: 1;
+}
+.dica-fechar:hover { background: var(--surface-hover); color: var(--text); }
+.dica-cartao.faixa {
+  display: flex; align-items: center; gap: .25rem; width: auto; max-width: min(300px, calc(100vw - 24px));
+  padding: .2rem .3rem .2rem .7rem; border-radius: var(--radius-full);
+}
+.dica-cartao.faixa .dica-fechar { position: static; flex: none; }
+.dica-espiar {
+  display: flex; align-items: center; gap: .4rem; min-width: 0; border: 0; background: none; padding: .2rem 0;
+  cursor: pointer; font: inherit; font-size: .82rem; color: var(--text-secondary);
+}
+.dica-espiar:hover { color: var(--text); }
+.dica-espiar svg { flex: none; width: 15px; height: 15px; color: var(--primary); }
+.dica-espiar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dica-titulo { margin: 0 1.4rem .2rem 0; font-size: .86rem; font-family: var(--font-display); }
+.dica-texto { margin: 0; font-size: .8rem; line-height: 1.45; color: var(--text-secondary); }
+.dica-link { display: inline-block; margin-top: .3rem; font-size: .8rem; font-weight: 600; color: var(--primary); }
+.dica-botao {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+  border-radius: var(--radius-full); padding: .25rem .65rem; font: inherit; font-size: .76rem; font-weight: 600;
+}
+.dica-botao:hover { background: var(--surface-hover); }
+.dica-botao.principal { background: var(--primary-btn); border-color: var(--primary-btn); color: var(--on-primary); }
+.dica-botao.principal:hover { background: var(--primary-btn-hover); }
+.dica-acoes { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+.dica-rodape {
+  display: flex; gap: .7rem; align-items: center; margin-top: .4rem; padding-top: .3rem;
+  border-top: 1px solid var(--border-light);
+}
+.dica-rodape button {
+  border: 0; background: none; padding: .15rem 0; cursor: pointer; font: inherit; font-size: .72rem;
+  color: var(--text-muted);
+}
+.dica-rodape button:hover { color: var(--text); text-decoration: underline; }
+.dica-rodape .dica-proxima { margin-left: auto; font-size: .8rem; font-weight: 700; color: var(--primary); }
+
+@media (max-width: 820px) {
+  .dica-cartao.pedida { right: 12px; }
+}
+@keyframes dica-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes dica-pulso { 0% { box-shadow: 0 0 0 0 var(--primary); } 100% { box-shadow: 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .dica-cartao, .dica-lampada .dica-ponto { animation: none; }
+}
+:root[data-lite='1'] .dica-cartao { box-shadow: none; }
+@media print { .dica-cartao, .dica-lampada { display: none !important; } }
