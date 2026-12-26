@@ -15,10 +15,10 @@
   <main x-data="condicionalPage()" x-init="load()">
     <h1><%- svgIcon('bag', 20, 20) %>Condicional</h1>
     <div class="cond-resumo" x-show="status === 'aberto' && rows.length">
-      <div><span class="muted">Sacolas na rua</span><strong x-text="rows.length"></strong></div>
-      <div><span class="muted">Peças</span><strong x-text="soma(rows, 'pieces')"></strong></div>
-      <div><span class="muted">Valor</span><strong x-text="brl(soma(rows, 'total_cents'))"></strong></div>
-      <div :class="{ alerta: atrasadas() }"><span class="muted">Atrasadas</span><strong x-text="atrasadas()"></strong></div>
+      <div><span class="muted"><%- svgIcon('bag', 14, 14) %> Sacolas na rua</span><strong x-text="rows.length"></strong></div>
+      <div><span class="muted"><%- svgIcon('tag', 14, 14) %> Peças</span><strong x-text="soma(rows, 'pieces')"></strong></div>
+      <div><span class="muted"><%- svgIcon('dollar-sign', 14, 14) %> Valor</span><strong x-text="brl(soma(rows, 'total_cents'))"></strong></div>
+      <div :class="{ alerta: atrasadas() }"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Atrasadas</span><strong x-text="atrasadas()"></strong></div>
     </div>
     <div class="toolbar">
       <span class="seg" role="group" aria-label="Situação">
@@ -27,7 +27,7 @@
         </template>
       </span>
       <input type="search" x-model="q" placeholder="Buscar cliente, telefone ou número" aria-label="Buscar cliente, telefone ou número" />
-      <a class="btn" href="/app/store/pdv" title="Monte a sacola no caixa e use “Levar para provar”" style="margin-left:auto">+ Nova</a>
+      <a class="btn" href="/app/store/pdv" title="Monte a sacola no caixa e use “Levar para provar”" style="margin-left:auto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova</a>
     </div>
     <table class="table-dense cond-lista" data-cards="off">
       <thead><tr><th>#</th><th>Cliente</th><th class="num">Peças</th><th class="num">Total</th><th>Voltar até</th><th></th></tr></thead>
@@ -43,9 +43,9 @@
               <span class="badge" :class="late(c) ? 'off' : (c.status === 'aberto' ? 'badge-info' : 'ok')" x-text="prazo(c)"></span>
             </td>
             <td class="text-right" style="white-space:nowrap">
-              <button type="button" class="btn" x-show="c.status === 'aberto'" @click="open(c)">Acertar</button>
-              <a class="btn secondary" x-show="c.status === 'aberto' && c.customer_phone" :href="whatsapp(c)" target="_blank" rel="noopener">WhatsApp</a>
-              <button type="button" class="btn secondary" @click="print(c)">Imprimir</button>
+              <button type="button" class="btn" x-show="c.status === 'aberto'" @click="open(c)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Acertar</button>
+              <a class="btn secondary" x-show="c.status === 'aberto' && c.customer_phone" :href="whatsapp(c)" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5Z"/></svg>WhatsApp</a>
+              <button type="button" class="btn secondary" @click="print(c)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Imprimir</button>
             </td>
           </tr>
         </template>
@@ -53,7 +53,7 @@
       </tbody>
     </table>
 
-    <dialog x-ref="dlg" style="width:min(820px,94vw)">
+    <dialog x-ref="dlg" class="cond-acerto" style="width:min(820px,94vw)">
       <h1 x-text="current ? ('Condicional #' + current.id + ' — ' + current.customer_name) : ''"></h1>
       <input type="text" x-ref="scan" x-model="scan" placeholder="Bipe a peça devolvida" aria-label="Código de barras da peça devolvida"
              @keydown.enter.prevent="scanReturn()" />
@@ -67,19 +67,11 @@
                 <td class="num" x-text="brl(i.unit_price_cents)"></td>
                 <td class="num" x-text="i.qty"></td>
                 <td>
-                  <template x-if="i.qty <= 1">
-                    <span class="seg">
-                      <button type="button" class="btn" :class="{ secondary: !kept(i) }" :aria-pressed="kept(i) > 0" @click="i.kept = i.qty">Ficou</button>
-                      <button type="button" class="btn" :class="{ secondary: kept(i) }" :aria-pressed="!kept(i)" @click="i.kept = 0">Devolveu</button>
-                    </span>
-                  </template>
-                  <template x-if="i.qty > 1">
-                    <span class="seg">
-                      <button type="button" class="btn secondary" :aria-label="'Menos uma ' + i.product_name" @click="i.kept = Math.max(0, kept(i) - 1)">−</button>
-                      <span x-text="'ficou ' + kept(i)"></span>
-                      <button type="button" class="btn secondary" :aria-label="'Mais uma ' + i.product_name" @click="i.kept = Math.min(i.qty, kept(i) + 1)">+</button>
-                    </span>
-                  </template>
+                  <span class="seg cond-qtd">
+                    <button type="button" class="btn secondary" :disabled="!kept(i)" :aria-label="'Devolveu uma ' + i.product_name" title="Devolveu" @click="i.kept = Math.max(0, kept(i) - 1)">−</button>
+                    <span :class="{ zero: !kept(i) }" x-text="kept(i) ? 'ficou ' + kept(i) : 'devolveu'"></span>
+                    <button type="button" class="btn secondary" :disabled="kept(i) >= i.qty" :aria-label="'Ficou com mais uma ' + i.product_name" title="Ficou" @click="i.kept = Math.min(i.qty, kept(i) + 1)">+</button>
+                  </span>
                 </td>
                 <td class="num" x-text="kept(i) ? brl(Math.round(i.unit_price_cents * kept(i))) : '—'"></td>
               </tr>
@@ -89,9 +81,12 @@
       </div>
       <div class="error" x-text="error"></div>
       <div class="dlg-rodape">
-        <strong x-text="'Fica ' + pieces(true) + ' · ' + brl(keptTotal()) + ' | devolve ' + pieces(false)"></strong>
-        <button type="button" class="btn secondary" @click="returnAll()" :disabled="saving">Devolveu tudo</button>
-        <button type="button" class="btn" @click="charge()" :disabled="!keptTotal()">Cobrar no PDV</button>
+        <div class="cond-total">
+          <span class="muted" x-text="'Fica ' + pieces(true) + ' · devolve ' + pieces(false)"></span>
+          <strong x-text="brl(keptTotal())"></strong>
+        </div>
+        <button type="button" class="btn secondary" @click="returnAll()" :disabled="saving"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Devolveu tudo</button>
+        <button type="button" class="btn" @click="charge()" :disabled="!keptTotal()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 7H6"/></svg>Cobrar no PDV</button>
       </div>
     </dialog>
   </main>

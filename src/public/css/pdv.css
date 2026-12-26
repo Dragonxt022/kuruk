@@ -3134,3 +3134,12 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
   display: inline-block; min-width: 3.2rem; padding: 0.1rem 0.6rem; border-radius: 999px;
   background: var(--primary); color: #fff; font-size: 1rem; line-height: 1.4; text-align: center; white-space: nowrap;
 }
+
+/* Total numa linha só, mesmo com milhares: a letra cabe na largura da coluna. */
+.pdv-right .pdv-card { container-type: inline-size; }
+@media (min-width: 900px) {
+  .pdv-right .pdv-card .pdv-scroll-body .pdv-totals .pdv-total-row.final .value { white-space: nowrap; font-size: min(4.2rem, calc(165cqi / var(--letras, 8))); }
+  .pdv-right .pdv-card .btn-finalize { font-size: min(1.2rem, 6cqi); white-space: nowrap; }
+  .pdv-footer-shortcuts { flex: 1 1 0; container-type: inline-size; }
+  .pdv-footer-shortcuts > span { font-size: min(0.76rem, 1.05cqi); white-space: nowrap; }
+}

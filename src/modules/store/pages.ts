@@ -9,13 +9,14 @@ import { quoteRepository } from './repositories/QuoteRepository';
 
 const router = Router();
 
-interface CompanyInfo { name: string; document: string | null; address: string | null }
+interface CompanyInfo { name: string; document: string | null; address: string | null; phone: string | null }
 
 function companyInfo(): CompanyInfo {
   const name = settingsRepository.get('empresa.nome') || 'Kuruk';
   const document = settingsRepository.get('empresa.documento');
   const address = settingsRepository.get('empresa.endereco');
-  return { name, document, address };
+  const phone = settingsRepository.get('empresa.telefone');
+  return { name, document, address, phone };
 }
 
 function page(view: string, permission: string) {

@@ -25,6 +25,7 @@
     <h1><%= company.name %></h1>
     <% if (company.document) { %><p class="muted"><%= company.document %></p><% } %>
     <% if (company.address) { %><p class="muted"><%= company.address %></p><% } %>
+    <% if (company.phone) { %><p class="muted">Tel. <%= company.phone %></p><% } %>
     <p class="muted">Cupom não fiscal</p>
   </div>
   <hr />
@@ -49,7 +50,9 @@
     <% }) %>
   </table>
   <hr />
+  <% const totalPecas = Math.round(items.reduce(function (s, i) { return s + Number(i.qty); }, 0) * 1000) / 1000; %>
   <table>
+    <tr><td>Qtd. de itens</td><td class="right"><%= fmtQty(totalPecas) %></td></tr>
     <tr><td>Subtotal</td><td class="right"><%= brl(sale.subtotal_cents) %></td></tr>
     <% if (sale.discount_cents > 0) { %>
       <tr><td>Desconto</td><td class="right">-<%= brl(sale.discount_cents) %></td></tr>
@@ -99,6 +102,7 @@
     cupom.push(centro(company.name));
     if (company.document) cupom.push(centro(company.document));
     if (company.address) cupom.push(centro(company.address));
+    if (company.phone) cupom.push(centro('Tel. ' + company.phone));
     cupom.push(centro('Cupom nao fiscal'));
     cupom.push(separador);
     cupom.push(linha('Venda #' + sale.id, fmtDateTime(sale.created_at)));
@@ -111,6 +115,7 @@
       cupom.push(linha('  ' + i.qty + ' x ' + brl(i.unit_price_cents), brl(i.total_cents)));
     });
     cupom.push(separador);
+    cupom.push(linha('Qtd. de itens', fmtQty(totalPecas)));
     cupom.push(linha('Subtotal', brl(sale.subtotal_cents)));
     if (sale.discount_cents > 0) cupom.push(linha('Desconto', '-' + brl(sale.discount_cents)));
     if (sale.surcharge_cents > 0) cupom.push(linha('Acrescimo', '+' + brl(sale.surcharge_cents)));

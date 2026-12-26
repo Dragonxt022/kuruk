@@ -89,8 +89,8 @@
 
         <!-- Orçamento reaberto: diferente da comanda, a busca de produtos CONTINUA visível —
              poder acrescentar item ao reabrir é justamente o ponto de montar orçamento no PDV. -->
-        <div x-show="slots[activeSlot].condicionalId" x-cloak style="display:flex;align-items:center;gap:.5rem;padding:.6rem .9rem;margin-bottom:.75rem;border-radius:var(--radius);border:1.5px solid var(--primary)">
-          <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        <div x-show="slots[activeSlot].condicionalId" x-cloak style="display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;padding:.8rem 1rem;margin-bottom:.75rem;border-radius:var(--radius);border:1.5px solid var(--primary)">
+          <span style="flex:1;min-width:16rem;line-height:1.5">
             <strong x-text="'Acerto da condicional #' + slots[activeSlot].condicionalId"></strong>
             <span x-show="condResumo().voltam" :title="condResumo().voltam" x-text="' · volta: ' + condResumo().voltam"></span>
             <span style="color:var(--danger);font-weight:600" x-show="condResumo().extras" :title="condResumo().extras" x-text="' · a mais: ' + condResumo().extras"></span>
@@ -279,7 +279,7 @@
             </div>
             <div class="pdv-total-row final">
               <span class="label">Total</span>
-              <span class="value" x-text="brl(total())"></span>
+              <span class="value" :style="'--letras:' + brl(total()).length" x-text="brl(total())"></span>
             </div>
           </div>
 
@@ -2088,7 +2088,7 @@
           const text = `Olá, ${name}! As peças da condicional #${d.id} estão com você até ${due}.`;
           this.condDone = {
             id: d.id, name, due,
-            summary: this.cart.length + (this.cart.length === 1 ? ' peça · ' : ' peças · ') + this.brl(this.subtotal()),
+            summary: this.condPecas() + ' · ' + this.brl(this.subtotal()),
             whatsapp: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : '',
           };
           this.$refs.condDlg.close();
