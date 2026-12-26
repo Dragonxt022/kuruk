@@ -77,10 +77,14 @@ function resolveLineUnitPrice(
   return pricing.resolvePrice(productId, qty, comanda.customer_id).unitCents;
 }
 
+function isFractional(productId: number): boolean {
+  const p = comandaRepository.rawOne('SELECT unit FROM products WHERE id = ?', productId) as { unit: string | null } | undefined;
+  return ['kg', 'g', 'L', 'ml'].includes(String(p?.unit ?? '').trim());
+}
+
 /** Peso e volume com 3 casas, a precisão da venda: sem isto a mesa e o caixa diferem em centavos. */
 function normalizeQty(productId: number, qty: number): number {
-  const p = comandaRepository.rawOne('SELECT unit FROM products WHERE id = ?', productId) as { unit: string | null } | undefined;
-  return ['kg', 'g', 'L', 'ml'].includes(String(p?.unit ?? '').trim()) ? Math.round(qty * 1000) / 1000 : qty;
+  return isFractional(productId) ? Math.round(qty * 1000) / 1000 : qty;
 }
 
 export function openComanda(
@@ -307,6 +311,26 @@ function mirrorLineToKitchen(req: Request, comandaId: number, itemId: number, li
   return results.find((r) => r === 'ja_em_producao') ?? results.find((r) => r === 'atualizado') ?? 'nao_enviado';
 }
 
+/**
+ * Os adicionais acompanham o principal: 2 X-Burger levam 2 Bacon. Vale para principal vendido por
+ * unidade; numa pesagem o adicional é o daquela porção. Devolve as novas quantidades.
+ */
+function adicionaisQueAcompanham(
+  comandaId: number, item: { id: number; product_id: number; line_group_uuid: string | null }, novaQty: number,
+): { id: number; qty: number }[] {
+  if (!item.line_group_uuid) return [];
+  if (comandaItemRepository.lineGroupBaseId(comandaId, item.line_group_uuid) !== item.id) return [];
+  const linhas = comandaItemRepository.listActiveByComanda(comandaId) as unknown as ComandaItemRow[];
+  const principal = linhas.find((l) => l.id === item.id);
+  if (!principal || isFractional(item.product_id) || !(principal.qty > 0)) return [];
+  return linhas
+    .filter((l) => l.lineGroupUuid === item.line_group_uuid && l.id !== item.id)
+    .map((l) => {
+      const q = (l.qty * novaQty) / principal.qty;
+      return { id: l.id, qty: Number.isInteger(l.qty) ? Math.max(1, Math.round(q)) : Math.round(q * 1000) / 1000 };
+    });
+}
+
 /** Muda a quantidade de um item lançado e devolve se a cozinha ficou sabendo. */
 export function updateItemQty(req: Request, comandaId: number, itemId: number, qty: number): { ok: true; kitchen: KitchenItemSync } | { ok: false; error: string } {
   assertAuth(req);
@@ -323,12 +347,19 @@ export function updateItemQty(req: Request, comandaId: number, itemId: number, q
   const unitPriceCents = resolveLineUnitPrice(
     pricing, comanda, item.product_id, qty, item.line_group_uuid, item.id,
   );
+  // Lidos antes de gravar: a proporção é sobre a quantidade antiga do principal.
+  const adicionais = adicionaisQueAcompanham(comandaId, item, qty);
   comandaItemRepository.update(itemId, { qty, unit_price_cents: unitPriceCents });
+  for (const a of adicionais) comandaItemRepository.update(a.id, { qty: a.qty });
   audit(req, 'editar_qtd_item_comanda', 'comanda_item', itemId, null, { qty, unitPriceCents });
   comandaRepository.setReadyForPayment(comandaId, false);
   let kitchen: KitchenItemSync = 'nao_enviado';
   try {
     kitchen = mirrorLineToKitchen(req, comandaId, itemId, item.line_group_uuid);
+    for (const a of adicionais) {
+      const r = mirrorLineToKitchen(req, comandaId, a.id, item.line_group_uuid);
+      if (kitchen !== 'ja_em_producao' && r !== 'nao_enviado') kitchen = r;
+    }
   } catch { /* best-effort: a conta já está certa */ }
   return { ok: true, kitchen };
 }

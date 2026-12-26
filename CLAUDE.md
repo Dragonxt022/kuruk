@@ -11,7 +11,7 @@
 - **Produto por peso/volume (kg, g, L, ml) pede o peso antes de entrar na venda.** Nunca lançar "1" sozinho: o preço é por quilo (R$ 65/kg viraria R$ 65 de sorvete).
 - **Pesagem nunca soma.** Cada pesagem é uma linha própria (PDV, Mesas, cupom, devolução). Só item por unidade inteira pode agrupar.
 - **Complemento depende do item principal.** Removendo o principal, os complementos saem juntos. Complemento não fica solto na venda.
-- **Os adicionais acompanham a quantidade do principal** (2 X-Burger levam 2 Bacon). Confirmada em 25/12/2026; **ainda não implementada** (ver `doc/defeitos-pdv-mesas.md`, C5).
+- **Os adicionais acompanham a quantidade do principal** (2 X-Burger levam 2 Bacon). Vale no PDV, nas Mesas e no pedido por QR, para principal vendido por unidade (numa pesagem, o adicional é o daquela porção).
 - **Adicional não entra como item avulso** (sem preço próprio ou cadastrado como complemento): só dentro de um produto principal.
 - **Clicar no produto do carrinho** (ou em "+ Complementos") reabre a modal para alterar os complementos.
 - **Dá para desfazer um lançamento** direto na lista "Adicionar produtos", sem sair dela.

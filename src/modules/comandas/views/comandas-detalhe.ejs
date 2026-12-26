@@ -1914,7 +1914,8 @@
             await post(p.id, qty, lineGroupUuid);
             for (const g of this.complementDlg.groups) {
               for (const sel of (this.complementDlg.selections[g.group_id]||[])) {
-                await post(sel.product_id, sel.qty||1, lineGroupUuid);
+                // Adicional é escolhido por unidade: 2 X-Burger levam 2 Bacon.
+                await post(sel.product_id, (sel.qty||1) * (this.isFractionalUnit(p.unit) ? 1 : qty), lineGroupUuid);
               }
             }
             this.$refs.complementDlg.close();

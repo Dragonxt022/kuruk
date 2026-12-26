@@ -310,13 +310,13 @@ orderApi.post('/:token/orders', async (req, res) => {
       const gKey = group.groupUuid ?? group.name;
       if (!selectedByGroup.has(gKey)) selectedByGroup.set(gKey, new Set());
       selectedByGroup.get(gKey)!.add(compUuid);
+      // O cliente escolhe por unidade; os adicionais acompanham o item (2 lanches, 2 bacons).
       complements.push({
         productUuid: compUuid,
         name: option.name,
-        qty: compQty,
+        qty: compQty * qty,
         unitPriceCents: option.priceCents,
       });
-      totalCents += option.priceCents * compQty;
     }
     for (const group of item.complements) {
       const selected = selectedByGroup.get(group.groupUuid ?? group.name)?.size ?? 0;
@@ -331,6 +331,7 @@ orderApi.post('/:token/orders', async (req, res) => {
     }
 
     totalCents += item.priceCents * qty;
+    for (const c of complements) totalCents += c.unitPriceCents * c.qty;
     normalizedItems.push({
       productUuid: item.productUuid,
       name: item.name,

@@ -150,7 +150,7 @@ function resolveLines(rawItems: unknown): { ok: true; lines: ResolvedLine[] } | 
       selectedByGroup.get(group.group_uuid)!.add(comp.id);
       complements.push({
         productId: comp.id,
-        qty: Math.min(10, Math.max(1, Math.round(Number(c?.qty) || 1))),
+        qty: Math.min(200, Math.max(1, Math.round(Number(c?.qty) || 1))),
         unitPriceCents: Number.isFinite(Number(c?.unitPriceCents))
           ? Math.max(0, Math.round(Number(c?.unitPriceCents)))
           : null,

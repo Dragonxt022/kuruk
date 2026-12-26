@@ -242,6 +242,23 @@ async function main() {
   check('mesa fica ocupada ao receber a comanda sem mesa', statusAfterVincular.find((t) => t.id === tableC.id)?.status === 'ocupada');
   await api(`/api/comandas/comandas/${semMesaComanda.id}/cancel`, { method: 'POST' }, admin!);
 
+  // ─── Os adicionais acompanham a quantidade do principal ───
+  const comAdic = await unwrap<{ id: number }>(await api('/api/comandas/comandas', { method: 'POST', body: JSON.stringify({}) }, admin!));
+  const lancar = async (productId: number, qty: number) => unwrap<{ id: number }>(await api(`/api/comandas/comandas/${comAdic.id}/items`, {
+    method: 'POST', body: JSON.stringify({ productId, qty, lineGroupUuid: 'grupo-adicional' }),
+  }, admin!));
+  const lanche = await lancar(suco.id, 1);
+  const extra = await lancar(hamburguer.id, 2);
+  const mudar = (itemId: number, qty: number) => api(`/api/comandas/comandas/${comAdic.id}/items/${itemId}/qty`, { method: 'PUT', body: JSON.stringify({ qty }) }, admin!);
+  const qtds = async () => (await unwrap<{ items: ComandaItem[] }>(await api(`/api/comandas/comandas/${comAdic.id}`, {}, admin!))).items.map((i) => i.qty).join(',');
+  await mudar(lanche.id, 3);
+  check('3 lanches levam 6 adicionais', (await qtds()) === '3,6', await qtds());
+  await mudar(lanche.id, 1);
+  check('voltando a 1 lanche, 2 adicionais', (await qtds()) === '1,2', await qtds());
+  await mudar(extra.id, 1);
+  check('mudar só o adicional não mexe no principal', (await qtds()) === '1,1', await qtds());
+  await api(`/api/comandas/comandas/${comAdic.id}/cancel`, { method: 'POST' }, admin!);
+
   // ─── Gating: desliga a capability de novo ───
   check('desliga comandas.mesas', (await api('/api/core/capabilities/comandas.mesas', { method: 'PUT', body: JSON.stringify({ enabled: false }) }, admin!)).status === 200);
   check('capability desligada: tables -> 403 de novo', (await api('/api/comandas/tables', {}, admin!)).status === 403);

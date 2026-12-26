@@ -225,12 +225,13 @@
     if (!body) return;
     var rows = (order.items || []).map(function (item) {
       var complements = (item.complements || []).map(function (c) {
-        return '<div class="pedido-detail-complement">+ ' + (Number(c.qty) || 1) + '× ' + esc(c.name) +
-          '<span>' + brl(Number(c.unitPriceCents) * (Number(c.qty) || 1)) + '</span></div>';
+        var n = (Number(c.qty) || 1) * (Number(item.qty) || 1);
+        return '<div class="pedido-detail-complement">+ ' + n + '× ' + esc(c.name) +
+          '<span>' + brl(Number(c.unitPriceCents) * n) + '</span></div>';
       }).join('');
       var total = Number(item.unitPriceCents) * (Number(item.qty) || 1);
       (item.complements || []).forEach(function (c) {
-        total += Number(c.unitPriceCents) * (Number(c.qty) || 1);
+        total += Number(c.unitPriceCents) * (Number(c.qty) || 1) * (Number(item.qty) || 1);
       });
       return '<div class="pedido-detail-item">' +
         '<div class="pedido-detail-line"><strong>' + (Number(item.qty) || 1) + '× ' + esc(item.name) + '</strong>' +
@@ -712,7 +713,7 @@
 
   function lineTotal(line) {
     var total = line.priceCents * line.qty;
-    (line.complements || []).forEach(function (c) { total += c.priceCents * c.qty; });
+    (line.complements || []).forEach(function (c) { total += c.priceCents * c.qty * line.qty; });
     return total;
   }
   function cartCount() {
@@ -735,7 +736,7 @@
       cartBody.innerHTML = '<p class="pedido-cart-empty">Seu pedido está vazio.</p>';
     } else {
       cartBody.innerHTML = state.cart.map(function (line, idx) {
-        var comps = (line.complements || []).map(function (c) { return c.qty + '× ' + esc(c.name); }).join(', ');
+        var comps = (line.complements || []).map(function (c) { return (c.qty * line.qty) + '× ' + esc(c.name); }).join(', ');
         return '<div class="pedido-cart-line">' +
           '<div class="pedido-cart-line-main">' +
           '<div class="pedido-cart-line-name">' + esc(line.name) +

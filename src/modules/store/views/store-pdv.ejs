@@ -1492,13 +1492,13 @@
           const r = await fetch(`/api/commercial/products/${line.productId}/complement-groups`);
           const groups = r.ok ? await r.json() : [];
           if (!groups.length) return;
-          this.openComplementDlg({ id: line.productId, name: line.name }, groups);
+          this.openComplementDlg({ id: line.productId, name: line.name, unit: line.unit }, groups);
           this.complementDlg.editing = line;
           this.complementDlg.mainNotes = line.notes || '';
           for (const atual of this.complementosDe(line)) {
             const g = groups.find((gr) => gr.items.some((it) => it.product_id === atual.productId));
             const item = g && g.items.find((it) => it.product_id === atual.productId);
-            if (item) this.complementDlg.selections[g.group_id].push({ ...item, qty: atual.qty });
+            if (item) this.complementDlg.selections[g.group_id].push({ ...item, qty: atual.qty / this.porPrincipal(line.unit, line.qty) });
           }
         },
         ehComplemento(idx) {
@@ -1509,11 +1509,23 @@
           if (!line.lineGroupUuid) return [];
           return this.cart.filter((l) => l !== line && l.lineGroupUuid === line.lineGroupUuid);
         },
+        // Quantas vezes cada adicional entra: a quantidade do principal, se for por unidade.
+        porPrincipal(unit, qty) { return this.isFractionalUnit(unit) ? 1 : (Number(qty) || 1); },
+        // Antes de mudar a quantidade do principal, os adicionais dele mudam junto.
+        acompanharAdicionais(line, novaQty) {
+          if (this.isFractionalUnit(line.unit) || !(line.qty > 0) || this.ehComplemento(this.cart.indexOf(line))) return;
+          for (const c of this.complementosDe(line)) {
+            const q = (c.qty * novaQty) / line.qty;
+            c.qty = Number.isInteger(c.qty) ? Math.max(1, Math.round(q)) : Math.round(q * 1000) / 1000;
+          }
+        },
         saveComplementEdit(line) {
           const antigos = this.complementosDe(line);
+          const vezes = this.porPrincipal(line.unit, line.qty);
+          const totalDe = (s) => Math.round((s.qty || 1) * vezes * 1000) / 1000;
           const escolhidos = Object.values(this.complementDlg.selections).flat();
           // Tirar ou diminuir um adicional é remover item: com PIN ligado, só pelo "×".
-          const tirou = antigos.some((a) => !escolhidos.some((s) => s.product_id === a.productId && (s.qty || 1) >= a.qty));
+          const tirou = antigos.some((a) => !escolhidos.some((s) => s.product_id === a.productId && totalDe(s) >= a.qty));
           if (tirou && this.pinRequiredForRemove()) {
             this.complementDlg.errors = { _general: 'Para tirar um adicional, use o × da linha dele (pede o PIN).' };
             return;
@@ -1525,9 +1537,9 @@
           const inicio = this.cart.length;
           for (const sel of escolhidos) {
             // Adicional que não mudou mantém a linha (preço e situação na cozinha).
-            const igual = antigos.find((a) => a.productId === sel.product_id && a.qty === (sel.qty || 1));
+            const igual = antigos.find((a) => a.productId === sel.product_id && a.qty === totalDe(sel));
             if (igual) { igual.notes = notes; this.cart.push(igual); }
-            else this.addToCart(this.complementoComoProduto(sel), sel.qty || 1, line.lineGroupUuid, notes, true);
+            else this.addToCart(this.complementoComoProduto(sel), totalDe(sel), line.lineGroupUuid, notes, true);
           }
           const novos = this.cart.splice(inicio);
           this.cart.splice(this.cart.indexOf(line) + 1, 0, ...novos);
@@ -1590,7 +1602,7 @@
           // Adiciona cada complemento selecionado
           for (const g of this.complementDlg.groups) {
             for (const sel of this.complementDlg.selections[g.group_id]) {
-              const qty = sel.qty || 1;
+              const qty = (sel.qty || 1) * this.porPrincipal(p.unit, this._complementQty || 1);
               const complementProduct = this.complementoComoProduto(sel);
               // priceLocked: o preço do complemento vem do grupo (override/catálogo) e
               // não pode ser sobrescrito pelo repriceCart com o preço de catálogo do
@@ -2107,6 +2119,7 @@
           return this._comandaQueue;
         },
         setComandaQty(line, qty) {
+          this.acompanharAdicionais(line, qty);
           line.qty = qty;
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           return this.changeComanda('PUT', line.id + '/qty', { qty });
@@ -2581,7 +2594,7 @@
           const r = await fetch(`/api/commercial/products/${p.id}/complement-groups`);
           const groups = r.ok ? await r.json() : [];
           if (groups.length > 0) {
-            this._complementQty = this.isFractionalUnit(p.unit) ? qty : 1;
+            this._complementQty = qty;
             this.openComplementDlg(p, groups);
             return;
           }
@@ -2662,6 +2675,7 @@
           const step = this.qtyUnitStep(i.unit);
           const qty = Math.round((Number(i.qty) + step) * 1000) / 1000;
           if (this.slots[this.activeSlot].comandaId) return this.setComandaQty(i, qty);
+          this.acompanharAdicionais(i, qty);
           i.qty = qty;
           this.persistSlots();
           this.repriceCart();
@@ -2673,6 +2687,7 @@
           const min = this.isFractionalUnit(i.unit) ? 0.001 : 1;
           const qty = Math.max(min, Math.round((Number(i.qty) - step) * 1000) / 1000);
           if (this.slots[this.activeSlot].comandaId) return this.setComandaQty(i, qty);
+          this.acompanharAdicionais(i, qty);
           i.qty = qty;
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
@@ -2824,6 +2839,7 @@
             this.setComandaQty(item, nova);
             return;
           }
+          this.acompanharAdicionais(item, nova);
           item.qty = nova;
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
