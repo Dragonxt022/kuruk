@@ -3129,3 +3129,8 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
   .pdv-right .pdv-card .pdv-scroll-body .pdv-totals .pdv-total-row.final { margin-top: auto; }
   .pdv-right .pdv-card .pdv-scroll-body .pdv-payment-summary { flex: 0 0 auto; margin-bottom: auto; }
 }
+/* Quantidade já lançada na venda: selo cheio, para saltar aos olhos na lista. */
+.pdv-browse-list .pdv-na-venda {
+  display: inline-block; min-width: 3.2rem; padding: 0.1rem 0.6rem; border-radius: 999px;
+  background: var(--primary); color: #fff; font-size: 1rem; line-height: 1.4; text-align: center; white-space: nowrap;
+}
