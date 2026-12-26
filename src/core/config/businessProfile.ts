@@ -29,7 +29,7 @@ export function profileForBusinessType(tipo: string): BusinessProfile {
   const t = String(tipo ?? '').toLowerCase();
   if (/odonto|dent|clinic|sa[uú]de|consult[oó]rio/.test(t)) return 'odontologia';
   if (/restaurante|lanchonete|\bbar\b|pizza|food|delivery|a[cç]a[ií]|caf[eé]|doceria|sorvet|padaria|cozinha|bistr/.test(t)) return 'food';
-  if (/merc|supermerc|emporio|emp[oó]rio|hortifruti|a[cç]ougue|farmacia|farm[áa]cia|drogaria|perfum|loja|varejo|moda|roupa|cal[cç]ado|presente|papelaria|\bpet\b|material/.test(t)) return 'varejo';
+  if (/merc|supermerc|emporio|emp[oó]rio|hortifruti|a[cç]ougue|farmacia|farm[áa]cia|drogaria|perfum|loja|varejo|moda|roupa|cal[cç]ado|presente|papelaria|\bpet\b|pet ?shop|conveni|adega|bebida|material/.test(t)) return 'varejo';
   if (/oficina|assist[eê]ncia|servic|sal[aã]o|barbearia|est[eé]tica/.test(t)) return 'servicos';
   return 'generico';
 }
@@ -68,8 +68,9 @@ export function getVisibleModulesOverride(): string[] | null {
   }
 }
 
-export function saveVisibleModules(ids: string[]): void {
-  settingsRepository.set(VISIBLE_MODULES_KEY, JSON.stringify(ids.slice(0, 200)));
+/** `null` apaga a escolha da empresa e volta ao padrão do ramo. */
+export function saveVisibleModules(ids: string[] | null): void {
+  settingsRepository.set(VISIBLE_MODULES_KEY, JSON.stringify(ids && ids.slice(0, 200)));
 }
 
 /**

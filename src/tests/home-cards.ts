@@ -20,6 +20,7 @@ import { createServer } from '../core/server';
 import { resetTestDb, activateTestLicense } from './resetTestDb';
 import { unwrap } from './testUtils';
 import { applyPriority, applySavedOrder, priorityForBusinessType } from '../core/config/homeCards';
+import { profileForBusinessType } from '../core/config/businessProfile';
 
 const PORT = Number(process.env.KURUK_PORT ?? 3852);
 const base = `http://localhost:${PORT}`;
@@ -72,21 +73,28 @@ async function main(): Promise<void> {
 
     // ── Unidade: ordem salva e sugestao pelo perfil ────────────────────────
     const cards = [
-      { href: '/app/pdv' }, { href: '/app/produtos' }, { href: '/app/odonto/agenda' },
+      { href: '/app/store/pdv' }, { href: '/app/commercial/produtos' }, { href: '/app/odonto/agenda' },
     ];
     check('ordem salva e respeitada',
-      applySavedOrder(cards, ['/app/odonto/agenda', '/app/pdv']).map((c) => c.href).join(',')
-        === '/app/odonto/agenda,/app/pdv,/app/produtos');
+      applySavedOrder(cards, ['/app/odonto/agenda', '/app/store/pdv']).map((c) => c.href).join(',')
+        === '/app/odonto/agenda,/app/store/pdv,/app/commercial/produtos');
     check('href novo (modulo ligado depois) vai para o fim',
-      applySavedOrder(cards, ['/app/produtos'])[0].href === '/app/produtos');
+      applySavedOrder(cards, ['/app/commercial/produtos'])[0].href === '/app/commercial/produtos');
     check('href que nao existe mais e ignorado sem perder card',
-      applySavedOrder(cards, ['/app/inexistente', '/app/pdv']).length === 3);
+      applySavedOrder(cards, ['/app/inexistente', '/app/store/pdv']).length === 3);
     check('lista vazia nao mexe na ordem do servidor',
-      applySavedOrder(cards, []).map((c) => c.href).join(',') === '/app/pdv,/app/produtos,/app/odonto/agenda');
+      applySavedOrder(cards, []).map((c) => c.href).join(',') === '/app/store/pdv,/app/commercial/produtos,/app/odonto/agenda');
     check('perfil de odontologia prioriza o consultorio',
       priorityForBusinessType('Consultorio odontologico')[0] === '/app/odonto');
     check('perfil de mercadinho prioriza o PDV',
-      priorityForBusinessType('Mercadinho do bairro')[0] === '/app/pdv');
+      priorityForBusinessType('Mercadinho do bairro')[0] === '/app/store/pdv');
+    // A prioridade so funciona se apontar para telas que existem no menu de algum modulo.
+    const menu = (app.locals.moduleMenu as { href: string }[]).map((i) => i.href);
+    const ramos = ['odontologia', 'mercado', 'farmacia', 'restaurante', 'padaria', 'roupas', 'servicos', 'conveniencia', 'adega', 'petshop', 'sorveteria'];
+    const orfaos = ramos.flatMap((r) => priorityForBusinessType(r).filter((p) => !menu.some((h) => h.startsWith(p))).map((p) => `${r}:${p}`));
+    check('toda prioridade por ramo casa com um card', orfaos.length === 0, orfaos.join(' '));
+    check('conveniencia, adega e petshop nao mostram o Odonto',
+      ['conveniencia', 'adega', 'petshop'].every((r) => profileForBusinessType(r) === 'varejo'));
     check('perfil desconhecido nao reordena nada',
       priorityForBusinessType('outra coisa qualquer').length === 0);
     check('prioridade ordena mantendo o resto estavel',
@@ -100,7 +108,7 @@ async function main(): Promise<void> {
       method: 'PUT', body: JSON.stringify({ ordem: 'nao e lista' }),
     }, admin!)).status === 400);
 
-    const ORDEM = ['/admin/cobrancas', '/app/odonto/painel', '/app/pdv'];
+    const ORDEM = ['/admin/cobrancas', '/app/odonto/painel', '/app/store/pdv'];
     const salvo = await api(ROTA, {
       method: 'PUT', body: JSON.stringify({ ordem: ORDEM }),
     }, admin!);
@@ -129,7 +137,7 @@ async function main(): Promise<void> {
       !paginaOutro.includes('HOME_ORDER_KEY'));
 
     check('sem settings.edit nao salva (403)', (await api(ROTA, {
-      method: 'PUT', body: JSON.stringify({ ordem: ['/app/pdv'] }),
+      method: 'PUT', body: JSON.stringify({ ordem: ['/app/store/pdv'] }),
     }, recepcao!)).status === 403);
     const depoisDoBloqueio = await unwrap<{ ordem: string[] }>(await api(ROTA, {}, admin!));
     check('a tentativa sem permissao nao mexeu na ordem',
@@ -141,7 +149,7 @@ async function main(): Promise<void> {
     check('Recursos aparece nos cards', paginaAdmin.includes('/admin/recursos'));
     check('o card "Mais" descreve a segunda camada',
       /Usu.rios, cargos, auditoria, backup, cobran/i.test(paginaAdmin));
-    check('o atalho do card existe (icone no hover)', paginaAdmin.includes('card-more'));
+    check('os cards nao tem atalho sobreposto', !paginaAdmin.includes('card-more'));
     check('nao existe mais o olho de ocultar atalho', !paginaAdmin.includes('card-hide') && !paginaAdmin.includes('hideCard'));
     check('quem tem settings.edit pode arrastar',
       paginaAdmin.includes('const PODE_ARRUMAR_CARDS = true'));

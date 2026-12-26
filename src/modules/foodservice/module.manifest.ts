@@ -13,8 +13,8 @@ const manifest: ModuleManifest = {
   // alcançável digitando a URL, e o painel de produção ficava eternamente vazio porque
   // nenhum produto tinha sido roteado — não havia como descobrir que esse passo existia.
   menu: [
-    { label: 'Cozinha', href: '/app/foodservice/cozinha', permission: 'foodservice.kitchen.view', description: 'Painel de produção da cozinha.', icon: 'chef-hat' },
-    { label: 'Enviar para a cozinha', href: '/app/foodservice/roteamento', permission: 'foodservice.routing.manage', description: 'Escolha quais produtos geram pedido na cozinha.', icon: 'send-horizontal' },
+    { label: 'Cozinha', href: '/app/foodservice/cozinha', permission: 'foodservice.kitchen.view', capability: 'foodservice.cozinha', description: 'Painel de produção da cozinha.', icon: 'chef-hat' },
+    { label: 'Enviar para a cozinha', href: '/app/foodservice/roteamento', permission: 'foodservice.routing.manage', capability: 'foodservice.cozinha', description: 'Escolha quais produtos geram pedido na cozinha.', icon: 'send-horizontal' },
   ],
   syncTables: [
     { table: 'kitchen_routing', foreignKeys: { product_id: 'products' } },

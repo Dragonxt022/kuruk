@@ -530,21 +530,16 @@
       <% } %>
     </div>
 
-    <div class="app-grid" x-ref="grid">
+    <div class="app-grid" x-ref="grid" :class="{ arranging: dragId }">
       <template x-for="a in apps" :key="a.href">
         <div class="app-card drag-enabled" :data-href="a.href"
            x-show="matches(a.label)"
-           :class="[dragId === a.href ? 'dragging' : '', dropOverId === a.href ? 'drop-target' : '']"
+           :class="{ dragging: dragId === a.href }"
            @pointerdown="podeArrumarCards && onCardPointerDown($event, a)">
           <a class="card-link" :href="a.href" :aria-label="a.label" draggable="false"></a>
           <span class="card-icon" x-html="iconSvg(a.icon)"></span>
           <span class="card-title" x-text="a.label"></span>
           <span class="card-desc" x-text="a.description"></span>
-          <%# Atalho discreto: só aparece no hover e leva para a lista completa de recursos. %>
-          <button type="button" class="card-more" title="Ver todos os recursos"
-                  @click.prevent.stop="mostrarTudo()">
-            <span x-html="iconSvg('more')"></span>
-          </button>
         </div>
       </template>
       <%
@@ -666,6 +661,8 @@
         <p class="hint" x-show="!modulesTodos.length">Nenhum módulo contratado para personalizar.</p>
       </div>
       <div class="actions">
+        <button type="button" class="btn secondary" style="margin-right:auto" @click="voltarPadrao()"
+                title="Desfaz a arrumação: ordem dos cards e módulos voltam ao padrão do ramo">Voltar ao padrão</button>
         <button class="btn secondary" @click="$refs.dlgPersonalizar.close()">Cancelar</button>
         <button class="btn" @click="salvarModulos()" :disabled="salvandoModulos"
                 x-text="salvandoModulos ? 'Salvando…' : 'Salvar'"></button>
@@ -738,7 +735,6 @@
         // mesma ordem, sem risco de mexer na tela de todo mundo sem querer.
         podeArrumarCards: PODE_ARRUMAR_CARDS,
         dragId: null,
-        dropOverId: null,
         modulesTodos: MODULES_TODOS.slice(),
         modulosOcultos: MODULOS_OCULTOS.slice(),
         moduleSel: {},
@@ -814,20 +810,25 @@
             this.salvandoModulos = false;
           }
         },
-        /** Abre a segunda camada e leva até ela — é o atalho do ícone que aparece no hover. */
-        mostrarTudo() {
-          this.showMore = true;
-          this.q = '';
-          this.$nextTick(() => {
-            const cards = document.querySelectorAll('.app-grid .app-card');
-            const alvo = cards[cards.length - 1];
-            if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        /* Apaga o que a empresa arrumou (ordem e módulos): volta ao padrão do ramo. */
+        async voltarPadrao() {
+          if (!await window.confirmDlg('Voltar a tela inicial ao padrão? A ordem dos cards e os módulos ligados aqui voltam ao original do seu ramo.')) return;
+          const enviar = (rota, corpo) => fetch('/api/settings/interface/' + rota, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(corpo),
           });
+          const respostas = await Promise.all([enviar('cards', { ordem: [] }), enviar('modules', { visiveis: null })]);
+          if (respostas.every((r) => r.ok)) window.location.reload();
+          else showToast('Não foi possível voltar ao padrão.', 'error');
         },
-
+        /* Arrastar como no iPhone: o card levanta e segue o dedo, os outros tremem e abrem
+           espaço na hora, e ao soltar ele desliza para o lugar. O card arrastado NÃO sai da
+           grade (só ganha um transform), então o espaço dele fica marcado o tempo todo. */
         onCardPointerDown(e, a) {
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           const card = e.currentTarget;
+          const grid = this.$refs.grid;
           /* Um arraste que não gerou clique (comum no toque) deixa o supressor armado;
              sem desarmá-lo aqui, ele engoliria este novo toque no mesmo card. */
           if (card._dragClickSuppressor) {
@@ -836,59 +837,78 @@
           }
           const startX = e.clientX, startY = e.clientY;
           const rect = card.getBoundingClientRect();
-          let dragging = false;
+          const grabX = startX - rect.left, grabY = startY - rect.top;
+          const original = this.apps.slice();
+          let dragging = false, moving = false, over = null, last = { x: startX, y: startY };
 
           const suppressClick = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
-
+          /* offsetLeft/Top dão a vaga na grade sem contar transform nem animação. */
+          const follow = () => {
+            const g = grid.getBoundingClientRect();
+            const x = last.x - grabX - (g.left + card.offsetLeft);
+            const y = last.y - grabY - (g.top + card.offsetTop);
+            card.style.transform = `translate(${x}px, ${y}px) scale(1.08)`;
+          };
           const activate = () => {
+            if (dragging) return;
+            clearTimeout(timer);
             dragging = true;
             this.dragId = a.href;
-            card.style.width = rect.width + 'px';
-            card.style.height = rect.height + 'px';
-            card.style.left = rect.left + 'px';
-            card.style.top = rect.top + 'px';
-            try { card.setPointerCapture(e.pointerId); } catch {}
             card._dragClickSuppressor = suppressClick;
             card.addEventListener('click', suppressClick, { capture: true, once: true });
             if (navigator.vibrate) navigator.vibrate(12);
           };
-
           const timer = setTimeout(activate, 260);
 
-          const onMove = (ev) => {
-            const dx = ev.clientX - startX, dy = ev.clientY - startY;
+          const slotUnder = () => {
+            const g = grid.getBoundingClientRect();
+            const x = last.x - g.left, y = last.y - g.top;
+            return [...grid.querySelectorAll('.app-card[data-href]')].find((el) => el !== card && el.offsetWidth
+              && x >= el.offsetLeft && x <= el.offsetLeft + el.offsetWidth
+              && y >= el.offsetTop && y <= el.offsetTop + el.offsetHeight);
+          };
+          const onMove = async (ev) => {
+            const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+            last = { x: ev.clientX, y: ev.clientY };
             if (!dragging) {
-              if (Math.hypot(dx, dy) > 8) cleanup();
-              return;
+              if (dist <= 8) return;
+              /* No mouse, puxar já arrasta; no dedo, mexer antes do toque longo é rolagem. */
+              if (e.pointerType === 'mouse') activate(); else { cleanup(); return; }
             }
             ev.preventDefault();
-            card.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
-            const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.app-card');
-            this.dropOverId = under && under !== card && under.dataset.href ? under.dataset.href : null;
+            follow();
+            const under = slotUnder();
+            if (!under) { over = null; return; }
+            if (moving || under.dataset.href === over) return;
+            over = under.dataset.href;
+            moving = true;
+            await this.moveCard(a.href, over, card);
+            moving = false;
+            if (dragging) follow();
           };
           /* O dedo rola a home normalmente até o toque longo virar arraste. Só então a
              rolagem é cancelada — daí em diante o card precisa acompanhar o dedo. */
-          const onTouchMove = (ev) => {
-            if (dragging) ev.preventDefault();
-          };
+          const onTouchMove = (ev) => { if (dragging) ev.preventDefault(); };
           /* No toque, o menu de contexto do link (abrir em nova aba etc.) aparece no meio
              do toque longo e atrapalha o arraste. No mouse continua intacto. */
           const blockContextMenu = (ev) => { ev.preventDefault(); };
           if (e.pointerType !== 'mouse') window.addEventListener('contextmenu', blockContextMenu);
           const onUp = () => {
             cleanup();
-            if (dragging) this.finishDrag(a, card);
+            if (!dragging) return;
+            dragging = false;
+            this.dropCard(card);
+            if (this.apps.some((x, i) => x !== original[i])) this.saveOrder();
           };
-          /* O navegador tomou o gesto para rolar a página: não reordena, só devolve o card. */
+          /* O navegador tomou o gesto para rolar a página: devolve tudo como estava. */
           const onCancel = () => {
             card.removeEventListener('click', suppressClick, { capture: true });
             card._dragClickSuppressor = null;
             cleanup();
-            if (dragging) {
-              card.removeAttribute('style');
-              this.dragId = null;
-              this.dropOverId = null;
-            }
+            if (!dragging) return;
+            dragging = false;
+            this.apps = original.slice();
+            this.$nextTick(() => this.dropCard(card));
           };
           const cleanup = () => {
             clearTimeout(timer);
@@ -904,39 +924,29 @@
           window.addEventListener('pointercancel', onCancel);
           window.addEventListener('touchmove', onTouchMove, { passive: false });
         },
-        finishDrag(a, card) {
-          card.removeAttribute('style');
-          this.dragId = null;
-          const overHref = this.dropOverId;
-          this.dropOverId = null;
-          const fromIdx = this.apps.findIndex((x) => x.href === a.href);
-          const toIdx = overHref != null ? this.apps.findIndex((x) => x.href === overHref) : -1;
-          if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
-          this.reorder(fromIdx, toIdx);
-        },
-        async reorder(fromIdx, toIdx) {
-          const grid = this.$refs.grid;
-          const before = new Map();
-          grid.querySelectorAll('.app-card').forEach((el) => before.set(el, el.getBoundingClientRect()));
-
-          const [moved] = this.apps.splice(fromIdx, 1);
-          this.apps.splice(toIdx, 0, moved);
-          this.saveOrder();
+        /** Leva o card para a vaga de outro; os vizinhos deslizam até o lugar novo. */
+        async moveCard(href, overHref, dragged) {
+          const from = this.apps.findIndex((x) => x.href === href);
+          const to = this.apps.findIndex((x) => x.href === overHref);
+          if (from === -1 || to === -1 || from === to) return;
+          const cards = [...this.$refs.grid.querySelectorAll('.app-card[data-href]')].filter((el) => el !== dragged);
+          const before = new Map(cards.map((el) => [el, [el.offsetLeft, el.offsetTop]]));
+          const [moved] = this.apps.splice(from, 1);
+          this.apps.splice(to, 0, moved);
           await this.$nextTick();
-
-          grid.querySelectorAll('.app-card').forEach((el) => {
-            const prev = before.get(el);
-            if (!prev) return;
-            const next = el.getBoundingClientRect();
-            const dx = prev.left - next.left, dy = prev.top - next.top;
-            if (!dx && !dy) return;
-            el.style.transition = 'none';
-            el.style.transform = `translate(${dx}px, ${dy}px)`;
-            requestAnimationFrame(() => {
-              el.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1)';
-              el.style.transform = '';
-            });
+          cards.forEach((el) => {
+            const [x, y] = before.get(el);
+            const dx = x - el.offsetLeft, dy = y - el.offsetTop;
+            if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+              { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
           });
+        },
+        dropCard(card) {
+          const from = card.style.transform;
+          card.style.transform = '';
+          this.dragId = null;
+          card.animate([{ transform: from || 'none', zIndex: 60 }, { transform: 'none', zIndex: 60 }],
+            { duration: 320, easing: 'cubic-bezier(.3,1.35,.5,1)' });
         },
 
         init() {

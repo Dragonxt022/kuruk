@@ -15,7 +15,7 @@ const manifest: ModuleManifest = {
     },
   ],
   routes: './routes', pages: './pages', views: './views', migrations: './migrations', setup: './setup',
-  menu: [{ label: 'Mesas', href: '/app/comandas/mesas', permission: 'comandas.view', description: 'Mesas e comandas abertas.', icon: 'utensils' }],
+  menu: [{ label: 'Mesas', href: '/app/comandas/mesas', permission: 'comandas.view', capability: 'comandas.mesas', description: 'Mesas e comandas abertas.', icon: 'utensils' }],
   syncTables: [
     { table: 'store_tables' },
     { table: 'comandas', foreignKeys: { table_id: 'store_tables', customer_id: 'customers', sale_id: 'sales' }, excludeColumns: ['opened_by'] },

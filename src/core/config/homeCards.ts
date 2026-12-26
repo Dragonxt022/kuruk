@@ -47,12 +47,12 @@ export function saveCardsOrder(order: string[]): void {
  * salva, para não atropelar a arrumação que a equipe já fez.
  */
 const PRIORIDADES: { palavras: RegExp; hrefs: string[] }[] = [
-  { palavras: /odonto|dent|clinic|saude|saúde/i, hrefs: ['/app/odonto', '/app/finance', '/app/pdv', '/app/produtos'] },
-  { palavras: /merc|mercearia|supermerc|emporio|empório|hortifruti|acougue|açougue|padaria|distribuid/i, hrefs: ['/app/pdv', '/app/produtos', '/app/finance'] },
-  { palavras: /farmacia|farmácia|drogaria|perfum/i, hrefs: ['/app/pdv', '/app/produtos', '/app/finance'] },
-  { palavras: /restaurante|lanchonete|bar|pizza|food|delivery|acai|açaí|cafe|café|padaria|doceria/i, hrefs: ['/app/pdv', '/app/foodservice', '/app/produtos', '/app/finance'] },
-  { palavras: /loja|varejo|moda|roupa|calcado|calçado|presente|papelaria|pet|material/i, hrefs: ['/app/pdv', '/app/produtos', '/app/finance'] },
-  { palavras: /oficina|assistencia|assistência|servic|salão|salao|barbearia|estetica|estética/i, hrefs: ['/app/pdv', '/app/finance', '/app/produtos'] },
+  { palavras: /odonto|dent|clinic|saude|saúde/i, hrefs: ['/app/odonto', '/app/finance', '/app/store/pdv', '/app/commercial/produtos'] },
+  { palavras: /merc|mercearia|supermerc|emporio|empório|hortifruti|acougue|açougue|conveni|adega|bebida|distribuid/i, hrefs: ['/app/store/pdv', '/app/commercial/produtos', '/app/finance'] },
+  { palavras: /farmacia|farmácia|drogaria|perfum/i, hrefs: ['/app/store/pdv', '/app/commercial/produtos', '/app/finance'] },
+  { palavras: /restaurante|lanchonete|\bbar\b|pizza|food|delivery|acai|açaí|sorvet|cafe|café|padaria|doceria/i, hrefs: ['/app/store/pdv', '/app/foodservice', '/app/commercial/produtos', '/app/finance'] },
+  { palavras: /loja|varejo|moda|roupa|calcado|calçado|presente|papelaria|pet|material/i, hrefs: ['/app/store/pdv', '/app/commercial/produtos', '/app/finance'] },
+  { palavras: /oficina|assistencia|assistência|servic|salão|salao|barbearia|estetica|estética/i, hrefs: ['/app/store/pdv', '/app/finance', '/app/commercial/produtos'] },
 ];
 
 /** Hrefs preferidos para o perfil; lista vazia quando o perfil é desconhecido. */

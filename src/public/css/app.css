@@ -1270,21 +1270,34 @@ button.app-card {
 .app-card.drag-enabled:active {
   cursor: grabbing;
 }
+.app-grid { position: relative; }
 .app-card.dragging {
-  position: fixed;
-  top: 0;
-  left: 0;
   z-index: 60;
-  margin: 0;
   cursor: grabbing;
   pointer-events: none;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+  opacity: 0.95;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.28);
   transition: box-shadow 0.15s ease;
 }
-.app-card.drop-target {
-  outline: 2px dashed var(--primary);
-  outline-offset: 3px;
-  transition: outline-color 0.15s ease;
+/* Enquanto se arruma, os demais tremem de leve, como no iPhone. `rotate` e `translate` são
+   propriedades próprias: não brigam com o `transform` que move os cards. */
+.app-grid.arranging { user-select: none; }
+.app-grid.arranging .app-card:not(.dragging):hover { transform: none; }
+/* Parado 2,5 segundos sobre um módulo, ele dá uns pulinhos suaves. */
+@keyframes card-hop {
+  0%, 48%, 100% { translate: 0 0; }
+  10% { translate: 0 -7px; }
+  20% { translate: 0 0; }
+  29% { translate: 0 -4px; }
+  38% { translate: 0 0; }
+}
+@keyframes card-jiggle { from { rotate: -1.1deg; } to { rotate: 1.1deg; } }
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .app-grid:not(.arranging) .app-card:hover { animation: card-hop 1.8s ease-in-out 2.5s infinite; }
+  }
+  .app-grid.arranging .app-card:not(.dragging) { animation: card-jiggle 0.14s ease-in-out infinite alternate; }
+  .app-grid.arranging .app-card:not(.dragging):nth-child(even) { animation-delay: -0.14s; animation-duration: 0.16s; }
 }
 
 /* ─── FAB ─── */
@@ -7829,34 +7842,9 @@ button.icon-pack-card:disabled {
    card "Mais" no fim da grade. */
 .app-card { position: relative; }
 /* Link de navegação do card: cobre toda a área por cima do conteúdo. O card é um <div> para
-   poder conter os botões de hover — botão dentro de <a> é HTML inválido. */
+   ficar acima do conteúdo sem embrulhar o card inteiro num <a>. */
 .app-card .card-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; -webkit-user-drag: none; }
 .app-card .card-link:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.card-more {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-  opacity: 0;
-  cursor: pointer;
-  transition: opacity var(--transition), color var(--transition), border-color var(--transition);
-}
-.app-card:hover .card-more,
-.app-card:focus-within .card-more { opacity: 1; }
-.card-more:hover { color: var(--primary); border-color: var(--primary); }
-.card-more svg { width: 16px; height: 16px; }
-/* Toque não tem hover: no aparelho sem mouse o atalho aparece sempre, senão seria inalcançável. */
-@media (hover: none) {
-  .card-more { opacity: 0.75; }
-}
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════
    CELULAR / REDE LOCAL — casca do app, home compacta, tabelas em cartões e diálogos
@@ -8058,8 +8046,7 @@ button.icon-pack-card:disabled {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  .app-card .card-desc,
-  .app-card .card-more { display: none; }
+  .app-card .card-desc { display: none; }
   .app-card-filler { display: none !important; }
 
   /* ─── Tabelas viram cartões (uma linha = um cartão) ─── */

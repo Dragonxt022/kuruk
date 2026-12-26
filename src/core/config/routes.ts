@@ -33,7 +33,7 @@ const cardsLayoutSchema = z.object({
 
 /** Módulos que a empresa escolheu mostrar (override do padrão do ramo). */
 const modulesVisibilitySchema = z.object({
-  visiveis: z.array(z.string().min(1).max(64)).max(200),
+  visiveis: z.array(z.string().min(1).max(64)).max(200).nullable(),
 });
 
 const router = Router();
@@ -587,9 +587,9 @@ router.get('/interface/modules', requirePermission('settings.view'), (_req, res)
 });
 
 router.put('/interface/modules', requirePermission('settings.edit'), validateBody(modulesVisibilitySchema), (req, res) => {
-  const visiveis = req.body.visiveis ?? [];
+  const visiveis = req.body.visiveis as string[] | null;
   saveVisibleModules(visiveis);
-  audit(req, 'editar', 'interface_modules', 'menu', null, { visiveis: visiveis.length });
+  audit(req, 'editar', 'interface_modules', 'menu', null, { visiveis: visiveis ? visiveis.length : 'padrão do ramo' });
   res.json({ success: true, data: { visiveis: getVisibleModulesOverride() } });
 });
 
