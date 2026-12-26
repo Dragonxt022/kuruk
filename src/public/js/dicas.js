@@ -189,7 +189,7 @@
     try {
       if (Date.now() - Number(localStorage.getItem(chave) || 0) < INTERVALO) return;
       localStorage.setItem(chave, String(Date.now()));
-    } catch (e) { /* sem localStorage: vale só o limite diário do servidor */ }
+    } catch { /* sem localStorage: vale só o limite diário do servidor */ }
     indice = Math.max(0, dados.dicas.findIndex(function (d) { return d.id === dados.auto; }));
     espiar();
     dados.auto = null;
