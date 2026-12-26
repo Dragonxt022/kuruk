@@ -85,15 +85,17 @@ async function main() {
   const comanda = await unwrap<{ id: number }>(openR);
   check('comanda aberta', openR.status === 201 && !!comanda.id);
   const statusAfterOpen = await unwrap<{ id: number; status: string }[]>(await api('/api/comandas/tables/status', {}, admin!));
-  check('Mesa 1 fica ocupada', statusAfterOpen.find((t) => t.id === tableA.id)?.status === 'ocupada');
+  check('mesa só tocada, sem item, continua livre', statusAfterOpen.find((t) => t.id === tableA.id)?.status === 'livre');
   // A grade mostra "aberta há…": a hora vem gravada na própria comanda, com o total já pedido.
   const linhaMesa = statusAfterOpen.find((t) => t.id === tableA.id) as { opened_at?: string | null; total_cents?: number } | undefined;
-  check('comanda grava opened_at (UTC, sem depender da auditoria)', /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(linhaMesa?.opened_at ?? '')), String(linhaMesa?.opened_at));
-  check('grade devolve o total pedido da mesa (0 sem itens)', linhaMesa?.total_cents === 0);
+  check('mesa livre não mostra hora nem total', !linhaMesa?.opened_at && linhaMesa?.total_cents === 0, String(linhaMesa?.opened_at));
 
   // ─── Adicionar itens (normal + kit + produzido) ───
   const addSuco = await api(`/api/comandas/comandas/${comanda.id}/items`, { method: 'POST', body: JSON.stringify({ productId: suco.id, qty: 2 }) }, admin!);
   check('item suco adicionado', addSuco.status === 201);
+  const statusComItem = await unwrap<{ id: number; status: string; opened_at?: string | null }[]>(await api('/api/comandas/tables/status', {}, admin!));
+  const mesaComItem = statusComItem.find((t) => t.id === tableA.id);
+  check('mesa fica ocupada no primeiro item, com a hora dele', mesaComItem?.status === 'ocupada' && !!mesaComItem?.opened_at);
   const addKit = await api(`/api/comandas/comandas/${comanda.id}/items`, { method: 'POST', body: JSON.stringify({ productId: kit.id, qty: 1 }) }, admin!);
   check('item kit adicionado', addKit.status === 201);
   const addProduzido = await api(`/api/comandas/comandas/${comanda.id}/items`, { method: 'POST', body: JSON.stringify({ productId: produzido.id, qty: 3 }) }, admin!);
@@ -227,6 +229,7 @@ async function main() {
   const semMesaComanda = await unwrap<{ id: number }>(
     await api('/api/comandas/comandas', { method: 'POST', body: JSON.stringify({}) }, admin!),
   );
+  await api(`/api/comandas/comandas/${semMesaComanda.id}/items`, { method: 'POST', body: JSON.stringify({ productId: suco.id, qty: 1 }) }, admin!);
   const vincularR = await api(`/api/comandas/comandas/${semMesaComanda.id}/transfer`, {
     method: 'POST', body: JSON.stringify({ tableId: tableC.id }),
   }, admin!);

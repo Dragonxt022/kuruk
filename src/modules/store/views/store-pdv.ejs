@@ -205,7 +205,10 @@
               </div>
               <div>
                 <div class="prod-name" style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
-                  <span x-text="i.name" :title="i.name"></span>
+                  <span x-text="i.name" :title="i.name" @click="editComplements(idx)"
+                        :style="i.lineGroupUuid && !ehComplemento(idx) ? 'cursor:pointer' : ''"></span>
+                  <button type="button" class="prod-adicionais" x-show="i.lineGroupUuid && !ehComplemento(idx) && !slots[activeSlot].comandaId"
+                          @click="editComplements(idx)" :title="'Alterar os complementos de ' + i.name">+<span class="txt"> Complementos</span></button>
                   <span class="kitchen-tag" :class="{ sent: i.kitchenSent === true }"
                         x-show="i.goesToKitchen" x-cloak x-text="kitchenStatusLabel(i)"></span>
                 </div>
@@ -1123,7 +1126,7 @@
     <!-- ─── MODAL: Complementos / opcionais ─── -->
     <dialog x-ref="complementDlg" style="width:min(600px,94vw)">
       <h1 x-text="'Complementos — ' + (complementDlg.product?.name || '')"></h1>
-      <p class="muted">Selecione os opcionais desejados e confirme para adicionar ao carrinho.</p>
+      <p class="muted" x-text="complementDlg.editing ? 'Marque ou desmarque os opcionais deste item.' : 'Selecione os opcionais desejados e confirme para adicionar ao carrinho.'"></p>
       <template x-for="g in complementDlg.groups" :key="g.group_id">
         <div class="complement-group" style="margin:1rem 0;padding:.75rem;border:1.5px solid var(--border-light);border-radius:var(--radius)">
           <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1162,7 +1165,7 @@
         </button>
         <button class="btn" @click="confirmComplementSelection()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-          Adicionar ao carrinho
+          <span x-text="complementDlg.editing ? 'Salvar complementos' : 'Adicionar ao carrinho'">Adicionar ao carrinho</span>
         </button>
       </div>
     </dialog>
@@ -1453,7 +1456,7 @@
         prazoForm: { customerId: '', mode: 'avista', installments: 3, firstDueDate: '', amountCents: 0 }, prazoError: '',
         fidelidadeForm: { pointsUsed: 0 }, fidelidadeError: '',
         cloudOnline: false,
-        complementDlg: { product: null, groups: [], selections: {}, mainNotes: '', errors: {} },
+        complementDlg: { product: null, groups: [], selections: {}, mainNotes: '', errors: {}, editing: null },
         noteDlg: { idx: null, text: '' },
         qtyDlg: { idx: null, name: '', unit: 'un', fractional: false, raw: '', fresh: false, error: '' },
         // Ponte com o processo principal (só existe no Electron — ver preload.ts).
@@ -1469,6 +1472,7 @@
           this.complementDlg.selections = {};
           this.complementDlg.mainNotes = '';
           this.complementDlg.errors = {};
+          this.complementDlg.editing = null;
           for (const g of groups) {
             this.complementDlg.selections[g.group_id] = [];
             // Parse items JSON (vem como string do json_group_array)
@@ -1480,6 +1484,65 @@
           // campo disponível; sem os checkboxes, ele focava a observação e abria o teclado
           // no celular, cobrindo o dialog inteiro.
           this.$nextTick(() => this.$refs.complementDlg.showModal());
+        },
+        // Clique no produto do carrinho: reabre a modal com o que já foi escolhido.
+        async editComplements(idx) {
+          const line = this.cart[idx];
+          if (!line || this.slots[this.activeSlot].comandaId || this.ehComplemento(idx)) return;
+          const r = await fetch(`/api/commercial/products/${line.productId}/complement-groups`);
+          const groups = r.ok ? await r.json() : [];
+          if (!groups.length) return;
+          this.openComplementDlg({ id: line.productId, name: line.name }, groups);
+          this.complementDlg.editing = line;
+          this.complementDlg.mainNotes = line.notes || '';
+          for (const atual of this.complementosDe(line)) {
+            const g = groups.find((gr) => gr.items.some((it) => it.product_id === atual.productId));
+            const item = g && g.items.find((it) => it.product_id === atual.productId);
+            if (item) this.complementDlg.selections[g.group_id].push({ ...item, qty: atual.qty });
+          }
+        },
+        ehComplemento(idx) {
+          const g = this.cart[idx]?.lineGroupUuid;
+          return !!g && this.cart.findIndex((l) => l.lineGroupUuid === g) !== idx;
+        },
+        complementosDe(line) {
+          if (!line.lineGroupUuid) return [];
+          return this.cart.filter((l) => l !== line && l.lineGroupUuid === line.lineGroupUuid);
+        },
+        saveComplementEdit(line) {
+          const antigos = this.complementosDe(line);
+          const escolhidos = Object.values(this.complementDlg.selections).flat();
+          // Tirar ou diminuir um adicional é remover item: com PIN ligado, só pelo "×".
+          const tirou = antigos.some((a) => !escolhidos.some((s) => s.product_id === a.productId && (s.qty || 1) >= a.qty));
+          if (tirou && this.pinRequiredForRemove()) {
+            this.complementDlg.errors = { _general: 'Para tirar um adicional, use o × da linha dele (pede o PIN).' };
+            return;
+          }
+          if (!line.lineGroupUuid) line.lineGroupUuid = window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random());
+          const notes = this.complementDlg.mainNotes || null;
+          line.notes = notes;
+          for (const a of antigos) this.cart.splice(this.cart.indexOf(a), 1);
+          const inicio = this.cart.length;
+          for (const sel of escolhidos) {
+            // Adicional que não mudou mantém a linha (preço e situação na cozinha).
+            const igual = antigos.find((a) => a.productId === sel.product_id && a.qty === (sel.qty || 1));
+            if (igual) { igual.notes = notes; this.cart.push(igual); }
+            else this.addToCart(this.complementoComoProduto(sel), sel.qty || 1, line.lineGroupUuid, notes, true);
+          }
+          const novos = this.cart.splice(inicio);
+          this.cart.splice(this.cart.indexOf(line) + 1, 0, ...novos);
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
+          this.persistSlots();
+          this.$refs.complementDlg.close();
+        },
+        complementoComoProduto(sel) {
+          return {
+            id: sel.product_id,
+            name: sel.product_name,
+            price_cents: sel.price_override_cents != null ? sel.price_override_cents : sel.price_cents,
+            sku: null,
+            image_url: null,
+          };
         },
         toggleComplement(groupId, item) {
           const sel = this.complementDlg.selections[groupId];
@@ -1519,6 +1582,7 @@
         },
         confirmComplementSelection() {
           if (!this.validateComplementSelection()) return;
+          if (this.complementDlg.editing) { this.saveComplementEdit(this.complementDlg.editing); return; }
           const p = this.complementDlg.product;
           const lineGroupUuid = window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random());
           // Adiciona o produto principal
@@ -1527,13 +1591,7 @@
           for (const g of this.complementDlg.groups) {
             for (const sel of this.complementDlg.selections[g.group_id]) {
               const qty = sel.qty || 1;
-              const complementProduct = {
-                id: sel.product_id,
-                name: sel.product_name,
-                price_cents: sel.price_override_cents != null ? sel.price_override_cents : sel.price_cents,
-                sku: null,
-                image_url: null,
-              };
+              const complementProduct = this.complementoComoProduto(sel);
               // priceLocked: o preço do complemento vem do grupo (override/catálogo) e
               // não pode ser sobrescrito pelo repriceCart com o preço de catálogo do
               // produto. O servidor recalcula esse mesmo valor ao fechar a venda.
@@ -2378,9 +2436,14 @@
         qtyInCart(id) {
           return this.cart.reduce((s, i) => s + (i.productId === id ? i.qty : 0), 0);
         },
+        // Adicional sem preço próprio (ou cadastrado como complemento) só entra junto de
+        // um produto principal. Complemento que também se vende (ex.: refrigerante) passa.
+        soAdicional(p) {
+          return !!p.is_complement && (p.product_type === 'complemento' || !p.price_cents);
+        },
         browseFiltered() {
-          if (!this.browseCategoryId) return this.browseResults;
-          return this.browseResults.filter((p) => p.category_id === this.browseCategoryId);
+          return this.browseResults.filter((p) => !this.soAdicional(p)
+            && (!this.browseCategoryId || p.category_id === this.browseCategoryId));
         },
 
         highlightNext() {
@@ -2457,6 +2520,11 @@
           // digitada antes do bipe ("3*código").
           if (!fromScan && this.choiceCode) { qty = this._choiceQty; }
           if (!fromScan) this.choiceCode = '';
+          if (this.soAdicional(p)) {
+            this.beep(false);
+            showToast('“' + p.name + '” é um adicional: clique no produto principal no carrinho para incluir.', 'warning');
+            return;
+          }
           // Por peso/volume, o preço é por kg/L: lançar "1" sem perguntar cobraria o quilo
           // inteiro. Sem quantidade digitada ("0,215*código"), pede o peso antes de entrar.
           if (qty == null && this.isFractionalUnit(p.unit)) return this.openWeighDlg(p, fromScan);

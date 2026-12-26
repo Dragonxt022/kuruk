@@ -167,6 +167,12 @@ export const comandasController = {
     res.json(tables.map((t) => {
       const comandaId = Number(t.comanda_id);
       const temComanda = Number.isFinite(comandaId) && comandaId > 0;
+      if (temComanda && comandaRepository.findEmptyByTable(Number(t.id)) === comandaId) {
+        return {
+          ...t, status: 'livre', comanda_id: null, comanda_opened_at: null, ready_for_payment_at: null,
+          kitchen_ready_count: 0, opened_at: null, total_cents: 0, items_count: 0,
+        };
+      }
       return {
         ...t,
         kitchen_ready_count: temComanda ? (readyByComanda.get(comandaId) ?? 0) : 0,
@@ -250,7 +256,9 @@ export const comandasController = {
       "SELECT id, status FROM store_tables WHERE id = ? AND deleted_at IS NULL", id,
     ) as { id: number; status: string } | undefined;
     if (!existing) { res.status(404).json({ error: 'Mesa nao encontrada.' }); return; }
-    if (existing.status !== 'livre') { res.status(400).json({ error: 'Mesa ocupada nao pode ser removida.' }); return; }
+    const vazia = comandaRepository.findEmptyByTable(id);
+    if (existing.status !== 'livre' && !vazia) { res.status(400).json({ error: 'Mesa ocupada nao pode ser removida.' }); return; }
+    if (vazia) comandaRepository.cancel(vazia);
     storeTableRepository.softDelete(id);
     audit(req, 'remover_mesa', 'table', id);
     notifyTableEvents();

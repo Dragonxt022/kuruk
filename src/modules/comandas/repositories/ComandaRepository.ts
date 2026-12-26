@@ -22,6 +22,30 @@ export class ComandaRepository extends BaseRepository {
     );
   }
 
+  /**
+   * Conta aberta na mesa sem nada dentro (só tocaram nela). Para a loja a mesa continua
+   * livre: ocupa de verdade no primeiro item, pedido do QR, cliente ou observação.
+   */
+  findEmptyByTable(tableId: number): number | null {
+    const row = this.rawOne(
+      `SELECT c.id FROM comandas c
+        WHERE c.table_id = ? AND c.status = 'aberta' AND c.deleted_at IS NULL
+          AND c.customer_id IS NULL AND COALESCE(c.notes, '') = '' AND c.ready_for_payment_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM comanda_items i
+                           WHERE i.comanda_id = c.id AND i.voided_at IS NULL AND i.deleted_at IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM qr_orders q
+                           WHERE q.comanda_id = c.id AND q.status = 'pendente' AND q.deleted_at IS NULL)
+        ORDER BY c.id DESC LIMIT 1`,
+      tableId,
+    ) as { id: number } | undefined;
+    return row ? Number(row.id) : null;
+  }
+
+  /** O "aberta há…" da mesa conta a partir do primeiro item. */
+  restartClock(id: number): void {
+    this.rawRun("UPDATE comandas SET opened_at = datetime('now'), updated_at = datetime('now') WHERE id = ?", id);
+  }
+
   close(id: number, saleId: number): void {
     this.rawRun(
       "UPDATE comandas SET status = 'fechada', sale_id = ?, closed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?",

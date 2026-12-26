@@ -3148,6 +3148,18 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
 .pdv-browse-list .pdv-codigo { white-space: nowrap; font-size: 0.8rem; }
 .pdv-browse-list .pdv-codigo small { display: block; font-size: 0.72rem; }
 
+/* Atalho para rever os complementos do item principal. */
+.cart-line .prod-adicionais {
+  flex: none; border: 1px solid var(--primary); background: transparent; color: var(--primary);
+  border-radius: 999px; padding: 0.05rem 0.55rem; font: inherit; font-size: 0.72rem; cursor: pointer;
+}
+
+/* Em tela estreita fica só o "+", para o preço por unidade não ser cortado. */
+@media (max-width: 1399px) {
+  .cart-line .prod-adicionais { min-width: 1.7rem; font-size: 0.95rem; padding: 0 0.4rem; }
+  .cart-line .prod-adicionais .txt { display: none; }
+}
+
 /* Total numa linha só, mesmo com milhares: a letra cabe na largura da coluna. */
 .pdv-right .pdv-card { container-type: inline-size; }
 @media (min-width: 900px) {

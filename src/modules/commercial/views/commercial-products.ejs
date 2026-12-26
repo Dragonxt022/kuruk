@@ -107,6 +107,7 @@
           <% } %>
           <th></th>
           <th @click="sortCycle('name')" class="sortable">Produto<span class="sort-arrow" x-text="sortArrow('name')"></span></th>
+          <th>SKU / Código</th>
           <th @click="sortCycle('category')" class="sortable">Categoria<span class="sort-arrow" x-text="sortArrow('category')"></span></th>
           <th @click="sortCycle('price')" class="sortable">Preço<span class="sort-arrow" x-text="sortArrow('price')"></span></th>
           <th @click="sortCycle('cost')" class="sortable">Custo<span class="sort-arrow" x-text="sortArrow('cost')"></span></th>
@@ -140,9 +141,13 @@
                 <span x-html="typeIcon(p.product_type)"></span>
                 <span x-text="p.name"></span>
               </span>
-              <div class="muted text-xs" x-show="p.barcode" :title="p.barcode" style="font-family:var(--font-mono,monospace)" x-text="p.barcode"></div>
               <span class="badge off" x-show="p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty < 0" style="margin-left:.4rem">estoque negativo</span>
               <span class="badge off" x-show="p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty >= 0 && p.stock_qty <= p.min_stock" style="margin-left:.4rem">estoque baixo</span>
+            </td>
+            <td class="muted text-xs" style="white-space:nowrap">
+              <div x-show="p.sku" :title="'SKU: ' + p.sku" x-text="p.sku && p.sku.length > 14 ? p.sku.slice(0, 6) + '…' + p.sku.slice(-5) : p.sku"></div>
+              <div x-show="p.barcode" :title="'Código de barras: ' + p.barcode" style="font-family:var(--font-mono,monospace)" x-text="p.barcode && p.barcode.length > 14 ? p.barcode.slice(0, 6) + '…' + p.barcode.slice(-5) : p.barcode"></div>
+              <span x-show="!p.sku && !p.barcode">—</span>
             </td>
             <td class="muted" x-text="p.category ?? '—'"></td>
             <td x-text="brl(p.price_cents)"></td>
@@ -204,7 +209,7 @@
             </td>
           </tr>
         </template>
-        <tr x-show="!displayRows.length"><td colspan="10"><%- include('partials/empty-state', { message: 'Nenhum produto cadastrado ainda.' }) %></td></tr>
+        <tr x-show="!displayRows.length"><td colspan="11"><%- include('partials/empty-state', { message: 'Nenhum produto cadastrado ainda.' }) %></td></tr>
       </tbody>
     </table>
     <%- include('partials/pager') %>

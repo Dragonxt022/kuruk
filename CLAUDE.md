@@ -11,8 +11,13 @@
 - **Produto por peso/volume (kg, g, L, ml) pede o peso antes de entrar na venda.** Nunca lançar "1" sozinho: o preço é por quilo (R$ 65/kg viraria R$ 65 de sorvete).
 - **Pesagem nunca soma.** Cada pesagem é uma linha própria (PDV, Mesas, cupom, devolução). Só item por unidade inteira pode agrupar.
 - **Complemento depende do item principal.** Removendo o principal, os complementos saem juntos. Complemento não fica solto na venda.
+- **Adicional não entra como item avulso** (sem preço próprio ou cadastrado como complemento): só dentro de um produto principal.
+- **Clicar no produto do carrinho** (ou em "+ Complementos") reabre a modal para alterar os complementos.
 - **Dá para desfazer um lançamento** direto na lista "Adicionar produtos", sem sair dela.
-- A lista de produtos mostra **SKU e código de barras** (código grande aparece abreviado) e a **quantidade na venda** bem visível.
+- Toda tabela de produtos (PDV e cadastro) mostra **SKU e código de barras** (código grande aparece abreviado) e a **quantidade na venda** bem visível.
+
+### Mesas
+- **Mesa só fica ocupada quando tem item.** Tocar na mesa e sair sem lançar nada a deixa livre, com R$ 0,00 nunca aparecendo como ocupada. O tempo "aberta há" conta do primeiro item.
 
 ### Caixa
 - **Fundo de troco já vem preenchido** com o valor contado no último fechamento; na primeira vez, 0,00.

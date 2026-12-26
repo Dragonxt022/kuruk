@@ -170,6 +170,7 @@ export function addItem(req: Request, comandaId: number, params: AddItemParams):
     : resolveLineUnitPrice(
         pricing, comanda, product.id, qty, params.lineGroupUuid ?? null,
       );
+  if (!comandaItemRepository.listActiveByComanda(comandaId).length) comandaRepository.restartClock(comandaId);
   const itemId = comandaItemRepository.create({
     comanda_id: comandaId,
     product_id: product.id,
@@ -467,7 +468,12 @@ export function transfer(req: Request, comandaId: number, targetTableId: number)
         targetTableId,
       ) as { id: number; status: string } | undefined;
       if (!target) throw new Error('Mesa destino nao encontrada.');
-      if (target.status !== 'livre') throw new Error('Mesa destino esta ocupada.');
+      if (target.status !== 'livre') {
+        // Conta vazia não segura a mesa: é descartada para a outra entrar.
+        const vazia = comandaRepository.findEmptyByTable(targetTableId);
+        if (!vazia || vazia === comandaId) throw new Error('Mesa destino esta ocupada.');
+        comandaRepository.cancel(vazia);
+      }
       if (comanda.table_id) storeTableRepository.free(comanda.table_id);
       storeTableRepository.occupy(targetTableId);
       comandaRepository.transferTable(comandaId, targetTableId);
