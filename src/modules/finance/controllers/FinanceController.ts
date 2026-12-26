@@ -81,7 +81,7 @@ export const financeController = {
 
   getCurrentCash(_req: Request, res: Response) {
     const reg = currentRegister();
-    if (!reg) { res.json({ open: false }); return; }
+    if (!reg) { res.json({ open: false, suggestedOpeningCents: cashRegisterRepository.lastCountedCents() }); return; }
     const reminderEnabled = settingsRepository.getBool('caixa.lembrete_24h', true);
     const openedMs = new Date(reg.opened_at.replace(' ', 'T') + 'Z').getTime();
     const openTooLong = reminderEnabled && Date.now() - openedMs > 24 * 3600e3;

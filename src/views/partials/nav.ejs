@@ -776,10 +776,18 @@
           if (!dlg) return;
           // `showModal()` num diálogo já aberto lança InvalidStateError: a revalidação
           // (ex.: depois de abrir/fechar o caixa) pode disparar o watcher de novo.
-          if (v && !dlg.open) dlg.showModal();
-          else if (!v && dlg.open) dlg.close();
+          if (!v) { if (dlg.open) dlg.close(); return; }
+          if (dlg.open) return;
+          // A janela aparece uma vez por dia para cada turno: repetir a cada tela atrapalha
+          // a venda. O sino continua avisando até o caixa ser fechado.
+          const marca = new Date().toLocaleDateString('pt-BR') + '#' + (v.register?.id ?? '');
+          try {
+            if (localStorage.getItem('kuruk-aviso-caixa') === marca) return;
+            localStorage.setItem('kuruk-aviso-caixa', marca);
+          } catch (e) { /* sem armazenamento: mostra como antes */ }
+          dlg.showModal();
         })"
-        @close="cashAlert = null">
+        >
   <div class="dialog-body-center" style="padding:1.25rem">
     <div class="dialog-icon-sm dialog-icon-warning">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
@@ -791,7 +799,7 @@
       Não esqueça de fechar o caixa. Deixá-lo aberto por muito tempo dificulta a conferência dos valores.
     </p>
     <div class="actions actions-center">
-      <button class="btn secondary" @click="cashAlert = null; $refs.cashAlertDlg.close()">
+      <button class="btn secondary" @click="$refs.cashAlertDlg.close()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
         Depois
       </button>

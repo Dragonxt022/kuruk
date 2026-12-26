@@ -31,6 +31,17 @@ window.maskCEP = function (v) {
   return d.replace(/^(\d{5})(\d)/, '$1-$2');
 };
 
+/** Fundo de troco sugerido na abertura: o contado no último fechamento, ou 0,00. */
+window.sugestaoFundoTroco = async function () {
+  try {
+    const r = await fetch('/api/finance/cash/current');
+    const d = r.ok ? await r.json() : null;
+    return window.maskMoney(String(d?.suggestedOpeningCents ?? 0)) || '0,00';
+  } catch {
+    return '0,00';
+  }
+};
+
 /** Digitação estilo caixa: dígitos viram centavos (123 → 1,23). */
 window.maskMoney = function (v) {
   const d = String(v || '').replace(/\D/g, '');

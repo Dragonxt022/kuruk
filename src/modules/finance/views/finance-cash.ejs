@@ -10,6 +10,19 @@
   <script nonce="<%= cspNonce %>" defer src="/vendor/alpine.min.js"></script>
   <script nonce="<%= cspNonce %>" src="/js/datetime.js"></script>
   <style>
+    /* ─── Modal de suprimento e sangria ─── */
+    .mv-dlg { width: min(440px, 96vw); }
+    .mv-dlg .mv-head { padding: 0 0 1rem; }
+    .mv-dlg .cc-head-icon.saida { background: var(--danger-bg); color: var(--danger); }
+    .mv-dlg .mv-valor { font-size: 1.6rem; font-weight: 800; text-align: right; }
+    .mv-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .45rem 0 .9rem; }
+    .mv-chips button { border: 1px solid var(--border); background: transparent; color: var(--text-muted); border-radius: 999px;
+      padding: .3rem .75rem; font: inherit; font-size: .8rem; cursor: pointer; }
+    .mv-chips button:hover { border-color: var(--primary); color: var(--primary); }
+    .mv-saldo > div { display: flex; flex-direction: column; }
+    .mv-saldo > div:last-child { text-align: right; }
+    .mv-saldo strong { font-size: 1.15rem; }
+    .mv-saldo strong.negativo { color: var(--danger); }
     /* ─── Modal de fechamento de caixa ─── */
     .cash-close-dlg { width: min(560px, 96vw); }
     .cc-head { display: flex; gap: .75rem; align-items: flex-start; padding: 1.25rem 1.5rem .35rem; }
@@ -157,7 +170,8 @@
     <dialog x-ref="openDlg">
       <h1>Abrir caixa</h1>
       <label>Fundo de troco (R$)</label>
-      <input type="text" x-model="opening" placeholder="0,00" @input="opening = maskMoney(opening)" autofocus />
+      <input x-ref="openInput" type="text" x-model="opening" placeholder="0,00" @input="opening = maskMoney(opening)" @keydown.enter.prevent="openCash()" autofocus />
+      <p class="hint">Vem preenchido com o valor contado no último fechamento. Confira a gaveta antes de abrir.</p>
       <div class="error" x-text="error"></div>
       <div class="actions">
         <button class="btn secondary" @click="$refs.openDlg.close()">
@@ -171,21 +185,47 @@
       </div>
     </dialog>
 
-    <dialog x-ref="mv">
-      <h1 x-text="move.type === 'suprimento' ? 'Suprimento (entrada)' : 'Sangria (saída)'"></h1>
-      <label>Valor (R$)</label><input type="text" x-model="move.amount" placeholder="0,00" @input="move.amount = maskMoney(move.amount)" />
-      <label>Descrição</label><input type="text" x-model="move.description" />
-      <div class="error" x-text="mvError"></div>
-      <div class="actions">
-        <button class="btn secondary" @click="$refs.mv.close()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
-          Cancelar
-        </button>
-        <button class="btn" @click="saveMove()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-          Confirmar
-        </button>
-      </div>
+    <dialog x-ref="mv" class="mv-dlg">
+      <form @submit.prevent="saveMove()">
+        <div class="cc-head mv-head">
+          <div class="cc-head-icon" :class="{ saida: move.type === 'sangria' }">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path :d="move.type === 'sangria' ? 'M12 19V5m-6 6 6-6 6 6' : 'M12 5v14m-6-6 6 6 6-6'"/></svg>
+          </div>
+          <div class="cc-head-text">
+            <h1 x-text="move.type === 'suprimento' ? 'Suprimento (entrada)' : 'Sangria (saída)'"></h1>
+            <p class="page-subtitle" x-text="move.type === 'suprimento' ? 'Dinheiro que entra na gaveta, como reforço de troco.' : 'Dinheiro que sai da gaveta.'"></p>
+          </div>
+        </div>
+        <label for="mv-valor">Valor (R$)</label>
+        <input id="mv-valor" x-ref="mvValor" class="mv-valor" type="text" inputmode="numeric" x-model="move.amount" placeholder="0,00" @input="move.amount = maskMoney(move.amount)" />
+        <div class="mv-chips">
+          <template x-for="v in [10, 20, 50, 100]" :key="v">
+            <button type="button" @click="move.amount = maskMoney(String(v * 100))" x-text="'R$ ' + v"></button>
+          </template>
+        </div>
+        <label for="mv-desc">Descrição</label>
+        <input id="mv-desc" type="text" x-model="move.description" />
+        <div class="mv-chips">
+          <template x-for="m in move.type === 'suprimento' ? ['Reforço de troco', 'Moedas'] : ['Retirada para o cofre', 'Pagamento de fornecedor', 'Despesa da loja']" :key="m">
+            <button type="button" @click="move.description = m" x-text="m"></button>
+          </template>
+        </div>
+        <div class="cc-expected mv-saldo">
+          <div><span class="cc-expected-label">Na gaveta agora</span><strong x-text="brl(expected)"></strong></div>
+          <div><span class="cc-expected-label">Depois</span><strong :class="{ negativo: depois() < 0 }" x-text="brl(depois())"></strong></div>
+        </div>
+        <div class="error" x-text="mvError"></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" @click="$refs.mv.close()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+            Cancelar
+          </button>
+          <button type="submit" class="btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span x-text="move.type === 'suprimento' ? 'Registrar entrada' : 'Registrar saída'"></span>
+          </button>
+        </div>
+      </form>
     </dialog>
 
     <dialog x-ref="close" class="dialog-fixed cash-close-dlg">
@@ -435,7 +475,13 @@
           return '/api/finance/cash/movements/export.csv' + (qs ? '?' + qs : '');
         },
         cents(s) { const n = parseFloat(String(s || '0').replace(/\./g, '').replace(',', '.')); return Math.round(n * 100); },
-        openOpenDlg() { this.opening = ''; this.error = ''; this.$refs.openDlg.showModal(); },
+        async openOpenDlg() {
+          this.opening = ''; this.error = ''; this.$refs.openDlg.showModal();
+          const v = await window.sugestaoFundoTroco();
+          if (this.opening) return; // já começou a digitar
+          this.opening = v;
+          this.$nextTick(() => this.$refs.openInput.select());
+        },
         async load() {
           const params = new URLSearchParams(location.search);
           // O período do topo vale para a tela inteira: movimentos do turno e histórico de
@@ -492,7 +538,8 @@
             body: JSON.stringify({ openingCents: this.cents(this.opening) }) });
           if (r.ok) { this.$refs.openDlg.close(); this.load(); window.dispatchEvent(new CustomEvent('kuruk-cash-changed')); showToast('Caixa aberto.', 'success'); } else showToast((await r.json()).error, 'error');
         },
-        openMove(type) { this.move = { type, amount: '', description: '' }; this.mvError = ''; this.$refs.mv.showModal(); },
+        openMove(type) { this.move = { type, amount: '', description: '' }; this.mvError = ''; this.$refs.mv.showModal(); this.$nextTick(() => this.$refs.mvValor.focus()); },
+        depois() { const v = this.cents(this.move.amount); return this.expected + (this.move.type === 'sangria' ? -v : v); },
         async saveMove() {
           const r = await fetch('/api/finance/cash/movement', { method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ type: this.move.type, amountCents: this.cents(this.move.amount), description: this.move.description || undefined }) });

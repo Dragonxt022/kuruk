@@ -35,6 +35,11 @@ function cashRegisterInlineOpenMixin() {
       this.openRegisterForm = { opening: '', error: '' };
       this.$refs.openRegisterDlg.showModal();
       this.$nextTick(() => this.$refs.openRegisterInput?.focus());
+      window.sugestaoFundoTroco().then((v) => {
+        if (this.openRegisterForm.opening) return; // já começou a digitar
+        this.openRegisterForm.opening = v;
+        this.$nextTick(() => this.$refs.openRegisterInput?.select());
+      });
     },
     async confirmOpenRegisterInline(onSuccess) {
       const r = await fetch('/api/finance/cash/open', {

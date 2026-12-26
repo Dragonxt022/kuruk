@@ -515,16 +515,26 @@
 
       <div class="pdv-browse-list" x-show="productView === 'list'" x-cloak>
         <table class="table-dense">
-          <thead><tr><th>Produto</th><th>Categoria</th><th class="num">Estoque</th><th class="num">Preço</th><th class="num">Na venda</th></tr></thead>
+          <thead><tr><th>Produto</th><th>SKU / Código</th><th>Categoria</th><th class="num">Estoque</th><th class="num">Preço</th><th class="num">Na venda</th></tr></thead>
           <tbody>
             <template x-for="p in browseFiltered()" :key="p.id">
               <tr class="clicavel" tabindex="0" @click="add(p)" @keydown.enter.prevent="add(p)">
                 <td><span x-text="p.name"></span> <span class="kitchen-tag" x-show="p.goes_to_kitchen" x-cloak>Cozinha</span></td>
+                <td class="muted pdv-codigo">
+                  <span x-show="p.sku" x-text="abreviar(p.sku)" :title="'SKU: ' + p.sku"></span>
+                  <small x-show="p.barcode || p.parent_barcode" x-text="abreviar(p.barcode || p.parent_barcode)" :title="'Código de barras: ' + (p.barcode || p.parent_barcode)"></small>
+                  <span x-show="!p.sku && !p.barcode && !p.parent_barcode">—</span>
+                </td>
                 <td class="muted" x-text="p.category || ''"></td>
                 <td class="num" :style="p.track_stock && KURUK_ESTOQUE_ATIVO && p.stock_qty <= 3 ? 'color:var(--danger)' : ''"
                     x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? fmtQty(p.stock_qty) : '—'"></td>
                 <td class="num" x-text="brl(p.price_cents)"></td>
-                <td class="num"><strong class="pdv-na-venda" x-show="qtyInCart(p.id)" x-text="'✓ ' + fmtQty(qtyInCart(p.id))"></strong></td>
+                <td class="num pdv-na-venda-cel">
+                  <button type="button" class="pdv-menos" x-show="qtyInCart(p.id) && !slots[activeSlot].comandaId"
+                          @click.stop="tirarDaVenda(p.id)" @keydown.enter.stop
+                          :title="'Tirar um ' + p.name" :aria-label="'Tirar um ' + p.name">−</button>
+                  <strong class="pdv-na-venda" x-show="qtyInCart(p.id)" x-text="'✓ ' + fmtQty(qtyInCart(p.id))"></strong>
+                </td>
               </tr>
             </template>
           </tbody>
@@ -590,9 +600,9 @@
     </dialog>
 
     <!-- ─── MODAL: Quantidade (teclado grande + teclado físico) ─── -->
-    <dialog x-ref="qtyDlg" style="width:min(430px,94vw)" @close="qtyDlg.idx = null"
+    <dialog x-ref="qtyDlg" style="width:min(430px,94vw)" @close="qtyDlg.idx = null; qtyDlg.novo = null"
             @keydown="qtyKeyboard($event)">
-      <h1>Quantidade</h1>
+      <h1 x-text="qtyDlg.novo ? 'Informe o peso' : 'Quantidade'">Quantidade</h1>
       <p class="muted" style="margin:-.25rem 0 .5rem" x-text="qtyDlg.name"></p>
       <div class="qty-dlg-display" :class="{ 'has-error': !!qtyDlg.error }">
         <span x-text="qtyDlg.raw || '0'" :class="{ 'qty-dlg-selected': qtyDlg.fresh }"></span>
@@ -600,6 +610,10 @@
       </div>
       <p class="muted text-xs qty-dlg-hint"
          x-text="(qtyDlg.fractional ? 'Aceita vírgula ou ponto — ex.: 0,240' : 'Esta unidade só aceita quantidade inteira.')"></p>
+      <p class="qty-dlg-total" x-show="qtyDlg.novo" style="text-align:center;margin:.25rem 0">
+        <span class="muted" x-text="brl(qtyDlg.price || 0) + ' / ' + qtyDlg.unit + ' · '"></span>
+        <strong x-text="brl(Math.round((qtyDlg.price || 0) * (parseQty(qtyDlg.raw) || 0)))"></strong>
+      </p>
       <div class="qty-dlg-error" x-text="qtyDlg.error"></div>
       <div class="qty-keypad">
         <button type="button" @click="qtyKey('7')">7</button>
@@ -631,7 +645,7 @@
         </button>
         <span style="flex:1"></span>
         <button type="button" class="btn secondary" @click="$refs.qtyDlg.close()">Cancelar</button>
-        <button type="button" class="btn" @click="saveQtyDlg()">Salvar quantidade</button>
+        <button type="button" class="btn" @click="saveQtyDlg()" x-text="qtyDlg.novo ? 'Adicionar' : 'Salvar quantidade'">Salvar quantidade</button>
       </div>
     </dialog>
 
@@ -1508,7 +1522,7 @@
           const p = this.complementDlg.product;
           const lineGroupUuid = window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random());
           // Adiciona o produto principal
-          this.addToCart(p, 1, lineGroupUuid, this.complementDlg.mainNotes || null);
+          this.addToCart(p, this._complementQty || 1, lineGroupUuid, this.complementDlg.mainNotes || null);
           // Adiciona cada complemento selecionado
           for (const g of this.complementDlg.groups) {
             for (const sel of this.complementDlg.selections[g.group_id]) {
@@ -1570,8 +1584,9 @@
         cleanQuery() { return this.q.trim().replace(/^(\d+(?:[.,]\d+)?)\s*[*x]\s*/i, ''); },
         parseQtyPrefix() {
           const m = /^(\d+(?:[.,]\d+)?)\s*[*x]\s*/i.exec(this.q.trim());
-          const n = m ? parseFloat(m[1].replace(',', '.')) : 1;
-          return Number.isFinite(n) && n > 0 ? n : 1;
+          const n = m ? parseFloat(m[1].replace(',', '.')) : NaN;
+          // null = o operador não digitou quantidade (item por peso ainda vai perguntar).
+          return Number.isFinite(n) && n > 0 ? n : null;
         },
         async toggleFullscreen() {
           try {
@@ -1605,6 +1620,25 @@
               this.dropDuplicateComandas();
             }
           } catch (e) {}
+        },
+        // Carrinho salvo com complemento sem o item principal (removido antes de os dois
+        // saírem juntos): o servidor cobraria outro preço e a venda não fechava.
+        dropOrphanComplements() {
+          let total = 0;
+          for (const slot of this.slots) {
+            if (slot.comandaId) continue;
+            const primeiro = new Map();
+            for (const i of slot.cart || []) {
+              if (i.lineGroupUuid && !primeiro.has(i.lineGroupUuid)) primeiro.set(i.lineGroupUuid, i);
+            }
+            const ficam = (slot.cart || []).filter((i) => {
+              const p = i.lineGroupUuid && primeiro.get(i.lineGroupUuid);
+              return !(p && p.priceLocked && !p.priceOverridden);
+            });
+            total += (slot.cart || []).length - ficam.length;
+            slot.cart = ficam;
+          }
+          return total;
         },
         // Versões antigas abriam a mesma comanda em várias abas. Fica uma só: a que já tem
         // pagamento lançado ou, sem nenhuma, a primeira.
@@ -1671,6 +1705,7 @@
           if (this._initDone) return;
           this._initDone = true;
           this.restoreSlots();
+          const soltos = this.dropOrphanComplements();
           // O carrinho é a ÚNICA razão para validar produtos no boot. Antes a tela baixava
           // o catálogo vendável inteiro (e todos os clientes) a cada abertura, mesmo com o
           // carrinho vazio — no celular pela rede local isso dominava o tempo de carga.
@@ -1710,6 +1745,11 @@
                 if (!item.unit) item.unit = prod.unit || 'un';
               }
             });
+            this.persistSlots();
+          }
+          // Depois das formas de pagamento: o valor lançado acompanha o total sem os soltos.
+          if (soltos) {
+            this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
             this.persistSlots();
           }
           await this.resolveSlotCustomerNames();
@@ -2412,11 +2452,15 @@
           }
         },
         // `fromScan`: o campo já foi esvaziado e pode conter o próximo bipe; não mexer nele.
-        async add(p, qty = 1, fromScan = false) {
+        async add(p, qty = null, fromScan = false) {
           // Escolha feita na lista de um código repetido (clique ou Enter): vale a quantidade
           // digitada antes do bipe ("3*código").
-          if (!fromScan && this.choiceCode) { qty = this._choiceQty || 1; }
+          if (!fromScan && this.choiceCode) { qty = this._choiceQty; }
           if (!fromScan) this.choiceCode = '';
+          // Por peso/volume, o preço é por kg/L: lançar "1" sem perguntar cobraria o quilo
+          // inteiro. Sem quantidade digitada ("0,215*código"), pede o peso antes de entrar.
+          if (qty == null && this.isFractionalUnit(p.unit)) return this.openWeighDlg(p, fromScan);
+          qty = qty ?? 1;
           // Item vendido por peso/volume (kg, g, L, ml) NUNCA soma na linha existente: cada
           // pesagem é uma venda própria (0,222 kg + 0,256 kg são duas linhas). Somar mistura
           // pesagens de clientes diferentes e, com preço por faixa de quantidade, a primeira
@@ -2436,6 +2480,7 @@
           const r = await fetch(`/api/commercial/products/${p.id}/complement-groups`);
           const groups = r.ok ? await r.json() : [];
           if (groups.length > 0) {
+            this._complementQty = this.isFractionalUnit(p.unit) ? qty : 1;
             this.openComplementDlg(p, groups);
             return;
           }
@@ -2540,6 +2585,16 @@
           if (n % 1 === 0) return String(n);
           return n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
         },
+        // Mesma janela da quantidade, antes de o item existir. A fila do leitor espera
+        // a janela fechar para passar ao próximo bipe.
+        openWeighDlg(p, fromScan) {
+          this.qtyDlg = {
+            idx: null, novo: { p, fromScan }, name: p.name, unit: p.unit, price: p.price_cents,
+            fractional: true, raw: '', fresh: false, error: '',
+          };
+          this.$refs.qtyDlg.showModal();
+          return new Promise((resolve) => this.$refs.qtyDlg.addEventListener('close', resolve, { once: true }));
+        },
         openQtyDlg(idx) {
           const item = this.cart[idx];
           if (!item) return;
@@ -2637,8 +2692,9 @@
           }
         },
         saveQtyDlg() {
+          const novo = this.qtyDlg.novo;
           const item = this.cart[this.qtyDlg.idx];
-          if (!item) { this.$refs.qtyDlg.close(); return; }
+          if (!item && !novo) { this.$refs.qtyDlg.close(); return; }
           const qty = this.parseQty(this.qtyDlg.raw);
           if (!Number.isFinite(qty) || !(qty > 0)) {
             this.qtyDlg.error = 'Digite uma quantidade maior que zero.';
@@ -2651,6 +2707,12 @@
           // Arredonda o PESO para a mesma precisão que aparece no visor (3 casas).
           // Antes o total usava 0,2345 kg enquanto a tela mostrava 0,235 kg, e o
           // valor saía alguns centavos diferente do que o operador via.
+          if (novo) {
+            const peso = Math.round(qty * 1000) / 1000;
+            this.$refs.qtyDlg.close();
+            this.add(novo.p, peso, novo.fromScan);
+            return;
+          }
           item.qty = this.qtyDlg.fractional ? Math.round(qty * 1000) / 1000 : qty;
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
@@ -2730,9 +2792,31 @@
             this.sendingKitchen = false;
           }
         },
+        // Tirar o item principal leva junto os complementos dele: sozinhos eles
+        // ficariam na venda como se fossem produtos avulsos.
+        dropLine(idx) {
+          const grupo = this.cart[idx]?.lineGroupUuid;
+          const principal = !!grupo && this.cart.findIndex((l) => l.lineGroupUuid === grupo) === idx;
+          for (let k = this.cart.length - 1; k >= idx; k--) {
+            if (k === idx || (principal && this.cart[k].lineGroupUuid === grupo)) this.cart.splice(k, 1);
+          }
+        },
+        // "−" da lista de produtos: desfaz o último lançamento daquele produto. Item por
+        // peso sai a linha inteira (cada pesagem é uma linha própria).
+        tirarDaVenda(id) {
+          const idx = this.cart.map((i) => i.productId).lastIndexOf(id);
+          if (idx < 0) return;
+          const i = this.cart[idx];
+          if (!this.isFractionalUnit(i.unit) && Number(i.qty) > 1) this.qtyMinus(idx);
+          else this.removeItem(idx);
+        },
+        abreviar(codigo) {
+          const s = String(codigo ?? '');
+          return s.length > 10 ? s.slice(0, 3) + '…' + s.slice(-5) : s;
+        },
         removeItem(idx) {
           if (this.pinRequiredForRemove()) { this.openPinConfirm(idx); return; }
-          this.cart.splice(idx, 1);
+          this.dropLine(idx);
           this.resetPaymentsIfEmpty();
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
@@ -2762,7 +2846,7 @@
           });
           const body = r.ok ? await r.json() : { ok: false };
           if (body.ok) {
-            this.cart.splice(this.pendingRemoveIdx, 1);
+            this.dropLine(this.pendingRemoveIdx);
             this.resetPaymentsIfEmpty();
             this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
             this.persistSlots();
@@ -3921,6 +4005,11 @@
           this.openRegisterForm = { opening: '', error: '' };
           this.$refs.openRegisterDlg.showModal();
           this.$nextTick(() => this.$refs.openRegisterInput.focus());
+          window.sugestaoFundoTroco().then((v) => {
+            if (this.openRegisterForm.opening) return; // já começou a digitar
+            this.openRegisterForm.opening = v;
+            this.$nextTick(() => this.$refs.openRegisterInput.select());
+          });
         },
         async confirmOpenRegister() {
           const r = await fetch('/api/finance/cash/open', {

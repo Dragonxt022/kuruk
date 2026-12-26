@@ -2962,6 +2962,9 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
   .cart-line .prod-unit { flex: 1; font-size: 0.75rem; }
   .cart-line .prod-notes { display: none; }
   .cart-line .prod-note-btn { margin: 0; font-size: 0; gap: 0; }
+  /* A miniatura do complemento só some da vista: se saísse da grade, o nome cairia
+     na coluna de 26px dela e viraria uma letra por linha. */
+  .cart-items .cart-line-complement .cart-line-thumb { display: block; visibility: hidden; height: 0; }
 }
 
 /* Ações do resumo: nome embaixo do ícone, neutras; só "Limpar" em vermelho. */
@@ -3134,6 +3137,16 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
   display: inline-block; min-width: 3.2rem; padding: 0.1rem 0.6rem; border-radius: 999px;
   background: var(--primary); color: #fff; font-size: 1rem; line-height: 1.4; text-align: center; white-space: nowrap;
 }
+
+/* Desfazer um lançamento sem sair da lista de produtos. */
+.pdv-browse-list .pdv-na-venda-cel { white-space: nowrap; }
+.pdv-browse-list .pdv-menos {
+  width: 2rem; height: 2rem; margin-right: 0.4rem; border-radius: 999px; vertical-align: middle;
+  border: 1px solid var(--primary); background: transparent; color: var(--primary);
+  font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.pdv-browse-list .pdv-codigo { white-space: nowrap; font-size: 0.8rem; }
+.pdv-browse-list .pdv-codigo small { display: block; font-size: 0.72rem; }
 
 /* Total numa linha só, mesmo com milhares: a letra cabe na largura da coluna. */
 .pdv-right .pdv-card { container-type: inline-size; }

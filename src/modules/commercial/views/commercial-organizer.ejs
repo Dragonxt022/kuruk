@@ -38,6 +38,7 @@
         <nav class="org-tabs" role="tablist" aria-label="Assuntos">
           <template x-for="t in tabs()" :key="t.id">
             <button type="button" role="tab" class="org-tab" :class="{ active: tab === t.id }" :aria-selected="tab === t.id ? 'true' : 'false'" @click="tab = t.id">
+              <span class="org-ico" x-html="icones[t.id]" aria-hidden="true"></span>
               <span x-text="t.label"></span>
               <b x-show="t.n" x-text="t.n"></b>
             </button>
@@ -53,8 +54,7 @@
                 <p class="muted">Confira a sugestão, troque se quiser e aceite.</p>
               </div>
               <% if (podeEditar) { %>
-              <button type="button" class="btn" :disabled="busy || !prontos().length" @click="aceitarCategorias(prontos())"
-                      x-text="'Aceitar todas (' + prontos().length + ')'"></button>
+              <button type="button" class="btn" :disabled="busy || !prontos().length" @click="aceitarCategorias(prontos())"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span x-text="'Aceitar todas (' + prontos().length + ')'"></span></button>
               <% } %>
             </header>
             <table>
@@ -77,7 +77,7 @@
                     <td class="muted" x-text="s.motivo"></td>
                     <td class="text-right">
                       <% if (podeEditar) { %>
-                      <button type="button" class="btn small" :disabled="busy || !escolha[s.id]" @click="aceitarCategorias([s])">Aceitar</button>
+                      <button type="button" class="btn small" :disabled="busy || !escolha[s.id]" @click="aceitarCategorias([s])"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Aceitar</button>
                       <% } %>
                     </td>
                   </tr>
@@ -99,7 +99,7 @@
                     <td><strong x-text="g.manter.name"></strong></td>
                     <td x-text="nomes(g.juntar)"></td>
                     <td class="text-right">
-                      <% if (podeExcluir) { %><button type="button" class="btn small" :disabled="busy" @click="juntar(g)">Juntar</button><% } %>
+                      <% if (podeExcluir) { %><button type="button" class="btn small" :disabled="busy" @click="juntar(g)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l4 4 4-4"/><path d="M12 10v10"/><path d="M5 20h14"/></svg>Juntar</button><% } %>
                     </td>
                   </tr>
                 </template>
@@ -114,7 +114,7 @@
                 <p class="muted">Nenhum produto usa.</p>
               </div>
               <% if (podeExcluir) { %>
-              <button type="button" class="btn secondary" :disabled="busy" @click="excluirVazias(a.categorias.vazias)">Excluir todas</button>
+              <button type="button" class="btn secondary" :disabled="busy" @click="excluirVazias(a.categorias.vazias)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Excluir todas</button>
               <% } %>
             </header>
             <table>
@@ -123,7 +123,7 @@
                   <tr>
                     <td x-text="c.name"></td>
                     <td class="text-right">
-                      <% if (podeExcluir) { %><button type="button" class="btn small secondary" :disabled="busy" @click="excluirVazias([c])">Excluir</button><% } %>
+                      <% if (podeExcluir) { %><button type="button" class="btn small secondary" :disabled="busy" @click="excluirVazias([c])"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Excluir</button><% } %>
                     </td>
                   </tr>
                 </template>
@@ -144,7 +144,7 @@
                     <h2 class="section-title">Está acabando</h2>
                     <p class="muted">A quantidade sugerida cobre cerca de 15 dias.</p>
                   </div>
-                  <% if (pode('commercial.purchases.view')) { %><a class="btn secondary" href="/app/commercial/compras">Abrir compras</a><% } %>
+                  <% if (pode('commercial.purchases.view')) { %><a class="btn secondary" href="/app/commercial/compras"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l3 12h11l2-8H6"/></svg>Abrir compras</a><% } %>
                 </header>
                 <table>
                   <thead><tr><th>Produto</th><th class="text-right">Tem</th><th class="text-right">Dura</th><th class="text-right">Comprar</th></tr></thead>
@@ -168,8 +168,7 @@
                     <p class="muted">Sem mínimo, o sistema não avisa quando está acabando. A sugestão cobre 7 dias de venda.</p>
                   </div>
                   <% if (podeEditar) { %>
-                  <button type="button" class="btn" :disabled="busy" @click="aceitarMinimos(a.estoque.minimos)"
-                          x-text="'Aceitar todos (' + a.estoque.minimos.length + ')'"></button>
+                  <button type="button" class="btn" :disabled="busy" @click="aceitarMinimos(a.estoque.minimos)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span x-text="'Aceitar todos (' + a.estoque.minimos.length + ')'"></span></button>
                   <% } %>
                 </header>
                 <table>
@@ -180,7 +179,7 @@
                         <td x-text="p.produto"></td>
                         <td class="text-right" x-text="fmtQty(p.minimo) + ' ' + p.unidade"></td>
                         <td class="text-right">
-                          <% if (podeEditar) { %><button type="button" class="btn small" :disabled="busy" @click="aceitarMinimos([p])">Aceitar</button><% } %>
+                          <% if (podeEditar) { %><button type="button" class="btn small" :disabled="busy" @click="aceitarMinimos([p])"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Aceitar</button><% } %>
                         </td>
                       </tr>
                     </template>
@@ -226,7 +225,7 @@
                     <td class="text-right" x-text="c.margem === null ? 'falta custo' : c.margem + '%'"></td>
                     <td class="text-right" x-show="a.combos.combos.length" x-text="c.juntos"></td>
                     <td class="text-right">
-                      <% if (podeCombo) { %><button type="button" class="btn small" :disabled="busy" @click="abrirCombo(c)">Criar combo</button><% } %>
+                      <% if (podeCombo) { %><button type="button" class="btn small" :disabled="busy" @click="abrirCombo(c)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Criar combo</button><% } %>
                     </td>
                   </tr>
                 </template>
@@ -241,14 +240,14 @@
         <div x-show="tab === 'cadastro'">
           <template x-for="b in blocosCadastro()" :key="b.titulo">
             <section class="org-block">
-              <header><div><h2 class="section-title" x-text="b.titulo"></h2><p class="muted" x-text="b.dica"></p></div></header>
+              <header><div><h2 class="section-title org-titulo"><span class="org-ico" x-html="icones.aviso" aria-hidden="true"></span><span x-text="b.titulo"></span></h2><p class="muted" x-text="b.dica"></p></div></header>
               <table>
                 <tbody>
                   <template x-for="p in b.itens" :key="p.id">
                     <tr>
                       <td x-text="p.name"></td>
                       <td class="text-right muted" x-text="p.info || ''"></td>
-                      <td class="text-right"><a class="btn small secondary" :href="'/app/commercial/produtos?editar=' + p.id">Abrir</a></td>
+                      <td class="text-right"><a class="btn small secondary" :href="'/app/commercial/produtos?editar=' + p.id"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>Abrir</a></td>
                     </tr>
                   </template>
                 </tbody>
@@ -316,6 +315,12 @@
     .org-block > header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
     .org-block > header .section-title { margin: 0; }
     .org-block > header p { margin: .15rem 0 0; }
+    .org-ico { display: inline-flex; }
+    .org-page { padding-bottom: 5rem; } /* o botão de ajuda não cobre a última linha */
+    .org-titulo { display: flex; align-items: center; gap: .45rem; }
+    /* Os botões das linhas ficavam encostados um no outro, de cima a baixo. */
+    .org-block td { padding-top: .6rem; padding-bottom: .6rem; }
+    .org-block td .btn { display: inline-flex; align-items: center; gap: .4rem; }
     .org-block select { width: 100%; min-width: 10rem; min-height: 2.4rem; padding: .4rem .6rem; border: 1px solid var(--border);
       border-radius: 8px; background: var(--surface); color: inherit; font: inherit; }
     .org-block select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -326,6 +331,14 @@
     function organizerPage() {
       return {
         a: null, tab: 'categorias', loading: false, busy: false, error: '', dlgError: '',
+        icones: {
+          categorias: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+          estoque: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+          combos: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+          cadastro: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M9 5H5v16h14V5h-4"/><path d="M9 13l2 2 4-4"/></svg>',
+          abc: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+          aviso: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>',
+        },
         escolha: {}, combo: { ids: [], produtos: '', separado: 0, nome: '', preco: '' },
 
         async load() {

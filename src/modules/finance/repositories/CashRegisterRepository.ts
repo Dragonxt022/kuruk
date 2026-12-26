@@ -11,6 +11,14 @@ export class CashRegisterRepository extends BaseRepository {
     );
   }
 
+  /** Valor contado no último fechamento (0 se nunca houve): é o fundo de troco sugerido. */
+  lastCountedCents(): number {
+    const row = this.rawOne(
+      "SELECT counted_cents FROM cash_registers WHERE status = 'fechado' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1",
+    );
+    return Number(row?.counted_cents ?? 0);
+  }
+
   findDetail(id: number): Row | undefined {
     const row = this.rawOne(
       `SELECT r.id, r.status, r.opening_cents, r.opened_at, ou.username AS opened_by_name,
