@@ -141,14 +141,16 @@ async function main() {
     await api('/api/comandas/comandas', { method: 'POST', body: JSON.stringify({ tableId: tableD.id }) }, admin));
   check('Comanda A aberta', !!comandaA.id);
 
-  // Verificar mesa ocupada
+  // Sem item a mesa continua livre: só ocupa quando o primeiro é lançado.
   const statusAfterOpen = await unwrap<{ id: number; status: string }[]>(await api('/api/comandas/tables/status', {}, admin));
-  check('Mesa E2E ocupada', statusAfterOpen.find((t) => t.id === tableD.id)?.status === 'ocupada');
+  check('Mesa E2E livre antes do primeiro item', statusAfterOpen.find((t) => t.id === tableD.id)?.status === 'livre');
 
   // Adicionar itens
   const add1 = await api(`/api/comandas/comandas/${comandaA.id}/items`, { method: 'POST', body: JSON.stringify({ productId: prodA.id, qty: 2 }) }, admin);
   const add2 = await api(`/api/comandas/comandas/${comandaA.id}/items`, { method: 'POST', body: JSON.stringify({ productId: prodB.id, qty: 1 }) }, admin);
   check('Itens adicionados', add1.status === 201 && add2.status === 201);
+  const statusComItens = await unwrap<{ id: number; status: string }[]>(await api('/api/comandas/tables/status', {}, admin));
+  check('Mesa E2E ocupada', statusComItens.find((t) => t.id === tableD.id)?.status === 'ocupada');
 
   // Ir para o PDV via URL (simula click "Fechar comanda" → redirect)
   await page.goto(`${BASE}/app/store/pdv?comandaId=${comandaA.id}`, { waitUntil: 'load', timeout: 15000 });

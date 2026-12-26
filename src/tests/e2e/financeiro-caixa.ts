@@ -84,7 +84,7 @@ async function main(): Promise<void> {
     await page.waitForSelector('dialog[x-ref="mv"][open]', { state: 'visible', timeout: 8000 });
     await page.fill('dialog[x-ref="mv"] input[x-model="move.amount"]', '50,00');
     await page.fill('dialog[x-ref="mv"] input[x-model="move.description"]', 'Reforço de troco');
-    await page.locator('dialog[x-ref="mv"] button:has-text("Confirmar")').click();
+    await page.locator('dialog[x-ref="mv"] .actions button[type="submit"]').click();
     await wait(page, 700);
     reporter.check(
       'suprimento eleva o esperado para R$ 150,00',
@@ -99,7 +99,7 @@ async function main(): Promise<void> {
     await page.waitForSelector('dialog[x-ref="mv"][open]', { state: 'visible', timeout: 8000 });
     await page.fill('dialog[x-ref="mv"] input[x-model="move.amount"]', '30,00');
     await page.fill('dialog[x-ref="mv"] input[x-model="move.description"]', 'Retirada para o cofre');
-    await page.locator('dialog[x-ref="mv"] button:has-text("Confirmar")').click();
+    await page.locator('dialog[x-ref="mv"] .actions button[type="submit"]').click();
     await wait(page, 700);
     reporter.check(
       'sangria reduz o esperado para R$ 120,00',

@@ -249,7 +249,7 @@ async function testMovimentarEstoque(page: Page) {
   await wait(page, 1000);
 
   // Verificar estoque
-  const stockCell = page.locator('tr:has-text("Coca-Cola") td:nth-child(7)').first();
+  const stockCell = page.locator('tr:has-text("Coca-Cola") td:nth-child(8)').first();
   const stockText = await stockCell.textContent();
   check('Movimentação de estoque realizada', stockText !== null && stockText !== '—' && parseInt(stockText) >= 50);
   await snap(page, 'estoque-atualizado');
