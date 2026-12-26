@@ -167,12 +167,15 @@ async function main(): Promise<void> {
     items = await getComanda(comanda.id);
     check('principal atualizado para 2 sem perder o preço',
       items.find((i) => i.product_id === principal.id)?.unit_price_cents === 2500);
-    check('complementos intactos após mexer no principal',
+    check('adicionais acompanham o principal (1→2 lanches: 3→6 bacon, 1→2 cheddar)',
+      items.find((i) => i.product_id === adicional.id)?.qty === 6
+        && items.find((i) => i.product_id === adicionalCatalogo.id)?.qty === 2);
+    check('preço dos complementos intacto após mexer no principal',
       items.find((i) => i.product_id === adicional.id)?.unit_price_cents === 450
         && items.find((i) => i.product_id === adicionalCatalogo.id)?.unit_price_cents === 300);
 
     const totalComanda = total(items);
-    check('total final da comanda (2×2500 + 3×450 + 300 = 6650)', totalComanda === 6650, `total=${totalComanda}`);
+    check('total final da comanda (2×2500 + 6×450 + 2×300 = 8300)', totalComanda === 8300, `total=${totalComanda}`);
 
     const methods = await unwrap<{ id: number; type: string }[]>(await api('/api/store/payment-methods'));
     const pix = methods.find((method) => method.type === 'pix')!;
@@ -194,10 +197,10 @@ async function main(): Promise<void> {
     const saleCatalogo = sale.items.find((i) => i.product_name === 'Cheddar')!;
     check('venda/cupom contabiliza o override do adicional (450)', saleAdicional?.unit_price_cents === 450,
       `unit=${saleAdicional?.unit_price_cents}`);
-    check('venda/cupom soma 3×450 no adicional', saleAdicional?.total_cents === 1350, `total=${saleAdicional?.total_cents}`);
+    check('venda/cupom soma 6×450 no adicional', saleAdicional?.total_cents === 2700, `total=${saleAdicional?.total_cents}`);
     check('venda/cupom contabiliza o complemento de catálogo (300)', saleCatalogo?.unit_price_cents === 300,
       `unit=${saleCatalogo?.unit_price_cents}`);
-    check('total da venda bate com a comanda (6650)', sale.total_cents === 6650, `total=${sale.total_cents}`);
+    check('total da venda bate com a comanda (8300)', sale.total_cents === 8300, `total=${sale.total_cents}`);
 
     // Venda direta do PDV (balcão): sem unitPriceCents, o servidor ainda acha o
     // complemento pelo lineGroupUuid e aplica o override do grupo.
