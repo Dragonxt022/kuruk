@@ -364,6 +364,8 @@
     /* Coluna de Total fixa à direita: continua legível ao rolar na horizontal. */
     .nfe-table th:last-child, .nfe-table td:last-child { position:sticky; right:0; background:var(--surface);
       box-shadow:inset 1px 0 0 var(--border-light); }
+    .nfe-table tbody tr:nth-child(even of tr:not([style*='display: none'])) > td:last-child {
+      background:color-mix(in srgb, var(--text) 6%, var(--surface)); }
     .nfe-table thead th:last-child { background:var(--surface-hover); }
     .nfe-table tfoot td:last-child { background:var(--surface-hover); }
     .nfe-table th { text-align:left; font-size:.68rem; text-transform:uppercase; letter-spacing:.04em;

@@ -3085,13 +3085,7 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
   .pdv-right .pdv-scroll-body .pdv-total-row:not(.final) .value { font-size: 0.95rem; line-height: 1.4; }
   button.cart-clear-link { display: none !important; }
 }
-/* Total embaixo dos detalhes, perto do botão de pagar. */
 @media (min-width: 900px) {
-  .pdv-right .pdv-scroll-body { display: flex; flex-direction: column; }
-  .pdv-right .pdv-scroll-body .pdv-totals { display: contents; }
-  .pdv-right .pdv-scroll-body .pdv-totals .pdv-total-row.final { order: 2; margin-top: auto; margin-bottom: 0; border-bottom: 0; border-top: 1px solid var(--border-light); padding-top: 0.45rem; padding-bottom: 0; }
-  .pdv-right .pdv-scroll-body .pdv-payment-summary { order: 1; }
-  .pdv-right .pdv-scroll-body .pdv-pay-list { order: 1; }
   .pdv-right .pdv-checkout-footer .pdv-actions { margin-block: 0.5rem; }
   .pdv-right .pdv-checkout-footer .pdv-condicional-btn { margin-bottom: 0.5rem; }
 }
@@ -3120,4 +3114,18 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
   .pdv-right .pdv-card .pdv-scroll-body::-webkit-scrollbar { display: none; }
   .pdv-right .pdv-card .pdv-scroll-body .pdv-totals .pdv-total-row.final { padding-top: 0; }
   .pdv-right .pdv-card .pdv-scroll-body .pdv-payment-summary { padding-block: 0; }
+}
+
+/* Total no alto da coluna; os detalhes vêm embaixo, em letra bem menor. */
+@media (min-width: 900px) {
+  .pdv-right .pdv-card .pdv-scroll-body .pdv-total-row:not(.final),
+  .pdv-right .pdv-card .pdv-scroll-body .pdv-total-row:not(.final) .label,
+  .pdv-right .pdv-card .pdv-scroll-body .pdv-total-row:not(.final) .value { font-size: 0.74rem; line-height: 1.45; }
+}
+/* Total e detalhes juntos, no meio do espaço acima dos botões. */
+@media (min-width: 900px) {
+  .pdv-right .pdv-card .pdv-scroll-body { display: flex; flex-direction: column; }
+  .pdv-right .pdv-card .pdv-scroll-body .pdv-totals { display: contents; }
+  .pdv-right .pdv-card .pdv-scroll-body .pdv-totals .pdv-total-row.final { margin-top: auto; }
+  .pdv-right .pdv-card .pdv-scroll-body .pdv-payment-summary { flex: 0 0 auto; margin-bottom: auto; }
 }

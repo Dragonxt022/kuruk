@@ -1616,8 +1616,16 @@ td {
 tr:last-child td {
   border-bottom: 0;
 }
+/* Linhas zebradas: ajudam o olho a seguir a linha até o preço. `of tr:not(…)` conta só as
+   visíveis (a busca esconde linhas com x-show e o x-for deixa um <template> no <tbody>); o
+   :where() deixa a especificidade mínima, para as cores de estado de cada tela valerem. */
+@media screen {
+  :where(tbody > tr:nth-child(even of tr:not([style*='display: none']))) > td {
+    background: color-mix(in srgb, var(--text) 6%, var(--surface));
+  }
+}
 tbody tr:hover td {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
 }
 thead tr:first-child th:first-child {
   border-radius: var(--radius) 0 0 0;

@@ -29,6 +29,8 @@
     .log-row .chev { display: inline-flex; transition: transform var(--transition); color: var(--text-muted); }
     .log-row.aberto .chev { transform: rotate(90deg); }
     .log-detail > td { background: var(--surface-hover); border-top: 0; }
+    /* Aqui é um <tbody> por registro: a zebra alterna o bloco, não a linha. */
+    tbody:nth-of-type(even) > .log-row:not(:hover) > td { background: color-mix(in srgb, var(--text) 6%, var(--surface)); }
     .diff { padding: 4px 2px 8px; }
     .diff-table { width: auto; min-width: 60%; border-collapse: collapse; font-size: .82rem; }
     .diff-table th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); padding: 2px 12px 4px 0; }
