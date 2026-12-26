@@ -2844,6 +2844,8 @@ dialog .btn .kbd-hint {
     font-size: 0.9rem;
   }
   .pdv-mobile-bar-spacer { height: 4.4rem; }
+  /* A barra fixa já tem "Editar" e "Finalizar": o resumo não repete os dois. */
+  .pdv-card .pdv-checkout-actions { display: none; }
 
   .pdv-footer-bar { font-size: 0.72rem; }
 }
@@ -2968,15 +2970,12 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
 }
 
 /* Ações do resumo: nome embaixo do ícone, neutras; só "Limpar" em vermelho. */
-.pdv-action-label { display: none; }
-@media (min-width: 600px) {
-  .pdv-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
-  .pdv-actions .pdv-action { flex-direction: column; gap: 0.1rem; min-height: 44px; padding: 0.3rem;
-    background: var(--surface-hover); color: var(--text-secondary); border: 1px solid var(--border-light); box-shadow: none; }
-  .pdv-actions .pdv-action[aria-label="Limpar carrinho"] { color: var(--danger); }
-  .pdv-actions .pdv-action-icon svg { width: 17px; height: 17px; }
-  .pdv-action-label { display: block; font-size: 0.7rem; font-weight: 600; }
-}
+.pdv-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
+.pdv-actions .pdv-action { flex-direction: column; gap: 0.1rem; min-height: 44px; padding: 0.3rem;
+  background: var(--surface-hover); color: var(--text-secondary); border: 1px solid var(--border-light); box-shadow: none; }
+.pdv-actions .pdv-action[aria-label="Limpar carrinho"] { color: var(--danger); }
+.pdv-actions .pdv-action-icon svg { width: 17px; height: 17px; }
+.pdv-action-label { display: block; font-size: 0.7rem; font-weight: 600; }
 /* Catálogo em tabela */
 .pdv-browse-list { max-height: calc(100dvh - 19rem); }
 .pdv-browse-list tr.clicavel { cursor: pointer; }
@@ -3036,6 +3035,8 @@ dialog.pay-modal[open] { gap: 0.55rem; padding-block: 1rem; }
 
 /* Linhas do resumo sempre no lugar; zeradas ficam apagadas. */
 .pdv-totals .pdv-total-row.zero .label, .pdv-totals .pdv-total-row.zero .value, .pdv-payment-summary .pdv-total-row.zero .label, .pdv-payment-summary .pdv-total-row.zero .value { color: var(--text-muted); opacity: 0.7; font-weight: 500; }
+/* No escuro o cinza apagado sumia no fundo: linha zerada continua legível. */
+:root[data-theme='dark'] .pdv-totals .pdv-total-row.zero .label, :root[data-theme='dark'] .pdv-totals .pdv-total-row.zero .value, :root[data-theme='dark'] .pdv-payment-summary .pdv-total-row.zero .label, :root[data-theme='dark'] .pdv-payment-summary .pdv-total-row.zero .value { color: var(--text-secondary); opacity: 0.9; }
 /* Total primeiro; Subtotal, Desconto, Acréscimo, Pago e Restante embaixo, sem rolar. */
 .pdv-right .pdv-totals { display: flex; flex-direction: column; }
 .pdv-right .pdv-totals .pdv-total-row.final { order: -1; margin-top: 0; }

@@ -226,7 +226,7 @@
                   <span x-text="i.priceOverridden ? 'Preço alterado' : 'Alterar preço'"></span>
                 </button>
               </div>
-              <div class="qty-wrap" x-show="!slots[activeSlot].comandaId">
+              <div class="qty-wrap" x-show="!comandaEnded">
                 <button type="button" @click="qtyMinus(idx)" :disabled="i.qty <= 0.001" title="Diminuir quantidade">−</button>
                 <button type="button" class="qty-open-btn" @click="openQtyDlg(idx)"
                         :title="'Alterar quantidade de ' + i.name"
@@ -234,9 +234,9 @@
                         x-text="fmtQty(i.qty)"></button>
                 <button type="button" @click="qtyPlus(idx)" title="Aumentar quantidade">+</button>
               </div>
-              <span class="qty-wrap" x-show="slots[activeSlot].comandaId" x-text="fmtQty(i.qty)"></span>
+              <span class="qty-wrap" x-show="comandaEnded" x-text="fmtQty(i.qty)"></span>
               <span class="prod-total" x-text="brl(Math.round(i.price_cents * i.qty))"></span>
-              <button class="remove-btn" @click="removeItem(idx)" title="Remover" x-show="!slots[activeSlot].comandaId">×</button>
+              <button class="remove-btn" @click="removeItem(idx)" title="Remover" x-show="!comandaEnded">×</button>
             </div>
           </template>
 
@@ -533,7 +533,7 @@
                     x-text="p.track_stock && KURUK_ESTOQUE_ATIVO ? fmtQty(p.stock_qty) : '—'"></td>
                 <td class="num" x-text="brl(p.price_cents)"></td>
                 <td class="num pdv-na-venda-cel">
-                  <button type="button" class="pdv-menos" x-show="qtyInCart(p.id) && !slots[activeSlot].comandaId"
+                  <button type="button" class="pdv-menos" x-show="qtyInCart(p.id) && !comandaEnded"
                           @click.stop="tirarDaVenda(p.id)" @keydown.enter.stop
                           :title="'Tirar um ' + p.name" :aria-label="'Tirar um ' + p.name">−</button>
                   <strong class="pdv-na-venda" x-show="qtyInCart(p.id)" x-text="'✓ ' + fmtQty(qtyInCart(p.id))"></strong>
@@ -1982,7 +1982,7 @@
         },
         comandaCart(c) {
           return (c.items || []).map((i) => ({
-            productId: i.product_id, name: i.product_name, price_cents: i.unit_price_cents, qty: i.qty,
+            id: i.id, productId: i.product_id, name: i.product_name, price_cents: i.unit_price_cents, qty: i.qty,
             unit: i.unit || 'un',
             sku: i.sku || null, image_url: i.image_url || null,
             lineGroupUuid: i.line_group_uuid || null, notes: i.notes || null,
@@ -1996,7 +1996,8 @@
           aqui (garçom lança, anula, cancela; outro caixa recebe). Confere a aba ativa com o
           servidor; sem rede, mantém o que está na tela.
         */
-        async syncComanda() {
+        // `proprio`: a mudança partiu desta tela, sem o aviso de que a mesa mudou.
+        async syncComanda(proprio = false) {
           const slot = this.slots[this.activeSlot];
           const id = slot?.comandaId;
           if (!id || slot.comandaEnded || this.saving) return;
@@ -2024,8 +2025,9 @@
           if (JSON.stringify(cart) === JSON.stringify(slot.cart)) return;
           const antes = this.total();
           slot.cart = cart;
+          if (!cart.length) this.resetPaymentsIfEmpty();
           if (this.total() !== antes) {
-            showToast('A mesa mudou: o total agora é ' + this.brl(this.total()) + '.', 'info');
+            if (!proprio) showToast('A mesa mudou: o total agora é ' + this.brl(this.total()) + '.', 'info');
             this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           }
           this.persistSlots();
@@ -2083,6 +2085,37 @@
             await this.syncComanda();
           });
           return this._comandaQueue;
+        },
+        // Remover e mudar quantidade no caixa valem na MESA, na mesma fila dos lançamentos.
+        // Só confere com o servidor quando a fila esvazia, para cliques seguidos somarem.
+        changeComanda(method, itemPath, body) {
+          const id = this.slots[this.activeSlot].comandaId;
+          this._comandaPendentes = (this._comandaPendentes || 0) + 1;
+          this._comandaQueue = (this._comandaQueue || Promise.resolve()).then(async () => {
+            try {
+              const r = await fetch(`/api/comandas/comandas/${id}/items/${itemPath}`, {
+                method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
+              });
+              const res = await r.json().catch(() => ({}));
+              if (!r.ok) showToast(res.error || res.data?.error || 'Não foi possível alterar o item na mesa.', 'error');
+              else if ((res.data ?? res).kitchen === 'ja_em_producao') showToast('A cozinha já está preparando este item: avise sobre a mudança.', 'warning');
+            } catch {
+              showToast('Sem conexão: a mesa não foi alterada.', 'error');
+            }
+            if (--this._comandaPendentes === 0) await this.syncComanda(true);
+          });
+          return this._comandaQueue;
+        },
+        setComandaQty(line, qty) {
+          line.qty = qty;
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
+          return this.changeComanda('PUT', line.id + '/qty', { qty });
+        },
+        removeComandaLine(line) {
+          this.dropLine(this.cart.indexOf(line));
+          this.resetPaymentsIfEmpty();
+          this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
+          return this.changeComanda('DELETE', line.id);
         },
         // ─── Orçamento ↔ PDV ───
         // Reabre o orçamento no carrinho para o operador ajustar e faturar. Os preços vêm
@@ -2627,7 +2660,9 @@
           const i = this.cart[idx];
           if (!i) return;
           const step = this.qtyUnitStep(i.unit);
-          i.qty = Math.round((Number(i.qty) + step) * 1000) / 1000;
+          const qty = Math.round((Number(i.qty) + step) * 1000) / 1000;
+          if (this.slots[this.activeSlot].comandaId) return this.setComandaQty(i, qty);
+          i.qty = qty;
           this.persistSlots();
           this.repriceCart();
         },
@@ -2636,7 +2671,9 @@
           if (!i) return;
           const step = this.qtyUnitStep(i.unit);
           const min = this.isFractionalUnit(i.unit) ? 0.001 : 1;
-          i.qty = Math.max(min, Math.round((Number(i.qty) - step) * 1000) / 1000);
+          const qty = Math.max(min, Math.round((Number(i.qty) - step) * 1000) / 1000);
+          if (this.slots[this.activeSlot].comandaId) return this.setComandaQty(i, qty);
+          i.qty = qty;
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
           this.repriceCart();
@@ -2781,7 +2818,13 @@
             this.add(novo.p, peso, novo.fromScan);
             return;
           }
-          item.qty = this.qtyDlg.fractional ? Math.round(qty * 1000) / 1000 : qty;
+          const nova = this.qtyDlg.fractional ? Math.round(qty * 1000) / 1000 : qty;
+          if (this.slots[this.activeSlot].comandaId) {
+            this.$refs.qtyDlg.close();
+            this.setComandaQty(item, nova);
+            return;
+          }
+          item.qty = nova;
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
           this.repriceCart();
@@ -2884,10 +2927,17 @@
         },
         removeItem(idx) {
           if (this.pinRequiredForRemove()) { this.openPinConfirm(idx); return; }
+          if (this.slots[this.activeSlot].comandaId) return this.confirmComandaRemove(this.cart[idx]);
           this.dropLine(idx);
           this.resetPaymentsIfEmpty();
           this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
           this.persistSlots();
+        },
+        async confirmComandaRemove(line) {
+          if (!line) return;
+          const comComplementos = !this.ehComplemento(this.cart.indexOf(line)) && this.complementosDe(line).length;
+          const pergunta = comComplementos ? `Remover ${line.name} e os complementos da comanda?` : `Remover ${line.name} da comanda?`;
+          if (await window.confirmDlg(pergunta)) this.removeComandaLine(line);
         },
         // Pagamentos lançados não podem sobreviver ao carrinho vazio: sem isso a tela
         // mostraria "Excedente" e um "Finalizar venda" desabilitado sem venda nenhuma.
@@ -2903,7 +2953,7 @@
           return this.appSettings?.find((s) => s.key === 'seguranca.pin_remover_item')?.value === '1';
         },
         openPinConfirm(idx) {
-          this.pendingRemoveIdx = idx; this.pinInput = ''; this.pinError = '';
+          this.pendingRemoveIdx = idx; this.pendingRemoveLine = this.cart[idx]; this.pinInput = ''; this.pinError = '';
           this.$refs.pinDlg.showModal();
           this.$nextTick(() => this.$refs.pinInput.focus());
         },
@@ -2913,7 +2963,12 @@
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: this.pinInput }),
           });
           const body = r.ok ? await r.json() : { ok: false };
-          if (body.ok) {
+          if (body.ok && this.slots[this.activeSlot].comandaId) {
+            // A lista pode ter sido relida da mesa enquanto o PIN era digitado.
+            const line = this.cart.find((l) => l.id === this.pendingRemoveLine?.id);
+            if (line) this.removeComandaLine(line);
+            this.$refs.pinDlg.close();
+          } else if (body.ok) {
             this.dropLine(this.pendingRemoveIdx);
             this.resetPaymentsIfEmpty();
             this.notifyReconciledPayments(this.reconcilePaymentsToTotal());
@@ -3918,6 +3973,7 @@
         },
         async finish() {
           if (this.saving || !this.canConfirm()) return;
+          if (this.slots[this.activeSlot].comandaId) await this._comandaQueue;
           await this.syncComanda();
           if (this.saving || !this.canConfirm()) return;
           this.saving = true; this.payError = ''; this.error = '';

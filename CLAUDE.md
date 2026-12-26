@@ -16,6 +16,8 @@
 - **Dá para desfazer um lançamento** direto na lista "Adicionar produtos", sem sair dela.
 - Toda tabela de produtos (PDV e cadastro) mostra **SKU e código de barras** (código grande aparece abreviado) e a **quantidade na venda** bem visível.
 
+- **No fechamento da comanda o caixa inclui, remove e muda a quantidade** ali mesmo; a mudança vale na mesa. Remover pede confirmação (ou o PIN, se ligado).
+
 ### Mesas
 - **Mesa só fica ocupada quando tem item.** Tocar na mesa e sair sem lançar nada a deixa livre, com R$ 0,00 nunca aparecendo como ocupada. O tempo "aberta há" conta do primeiro item.
 
@@ -31,6 +33,8 @@
 - Botões com ícone e com espaço entre eles; nada colado.
 - Nome de item nunca cortado ou quebrado letra por letra.
 - Tabelas com linhas zebradas.
+- Botões de ação mostram o **nome junto do ícone**, também no celular; texto apagado continua legível no modo escuro.
+- No celular, **"Finalizar" e "Editar" aparecem uma vez só** (na barra fixa de baixo).
 - O botão de ajuda (chat) não fica em cima de botão importante, também no celular e tablet.
 - Ao falar de uma tela, abrir a tela para o Bruno ver.
 
